@@ -96,13 +96,10 @@
     --color-red-200: #ffcaca;
     --color-red-300: #ffa3a3;
     --color-red-400: #ff6568;
-    --color-red-500: #fb2c36;
     --color-red-600: #e40014;
     --color-red-800: #9f0712;
     --color-red-900: #82181a;
-    --color-red-950: #460809;
-    --color-green-400: #05df72;
-    --color-gray-900: #101828;
+    --color-gray-500: #6a7282;
     --color-black: #000;
     --color-white: #fff;
     --spacing: .25rem;
@@ -145,6 +142,7 @@
     --leading-normal: 1.5;
     --leading-relaxed: 1.625;
     --radius-xs: .125rem;
+    --radius-2xl: 1rem;
     --radius-3xl: 1.5rem;
     --ease-in-out: cubic-bezier(.4, 0, .2, 1);
     --animate-spin: spin 1s linear infinite;
@@ -161,18 +159,15 @@
 
   @supports (color: lab(0% 0 0)) {
     :root, :host {
-      --color-red-50: lab(96.5005% 4.18511 1.52329);
+      --color-red-50: lab(96.5005% 4.18508 1.52328);
       --color-red-100: lab(92.243% 10.2865 3.83865);
       --color-red-200: lab(86.017% 19.8815 7.75869);
-      --color-red-300: lab(76.5514% 36.4219 15.5335);
-      --color-red-400: lab(63.7053% 60.7449 31.3109);
-      --color-red-500: lab(55.4814% 75.0732 48.8528);
+      --color-red-300: lab(76.5514% 36.422 15.5335);
+      --color-red-400: lab(63.7053% 60.745 31.3109);
       --color-red-600: lab(48.4493% 77.4328 61.5452);
       --color-red-800: lab(33.7174% 55.8993 41.0293);
       --color-red-900: lab(28.5139% 44.5539 29.0463);
-      --color-red-950: lab(13.003% 29.04 16.7519);
-      --color-green-400: lab(78.503% -64.9265 39.7492);
-      --color-gray-900: lab(8.11897% .811279 -12.254);
+      --color-gray-500: lab(47.7841% -.393182 -10.0268);
     }
   }
 }
@@ -550,6 +545,10 @@
     top: 100%;
   }
 
+  .-right-2 {
+    right: calc(var(--spacing) * -2);
+  }
+
   .-right-3 {
     right: calc(var(--spacing) * -3);
   }
@@ -730,6 +729,10 @@
 
   .-mt-4 {
     margin-top: calc(var(--spacing) * -4);
+  }
+
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
   }
 
   .mt-1\.5 {
@@ -943,6 +946,10 @@
     height: calc(var(--spacing) * 2.5);
   }
 
+  .h-3 {
+    height: calc(var(--spacing) * 3);
+  }
+
   .h-3\.5 {
     height: calc(var(--spacing) * 3.5);
   }
@@ -983,6 +990,10 @@
     height: calc(var(--spacing) * 16);
   }
 
+  .h-32 {
+    height: calc(var(--spacing) * 32);
+  }
+
   .h-64 {
     height: calc(var(--spacing) * 64);
   }
@@ -993,6 +1004,10 @@
 
   .h-\[1\.15rem\] {
     height: 1.15rem;
+  }
+
+  .h-\[250px\] {
+    height: 250px;
   }
 
   .h-\[300px\] {
@@ -1367,6 +1382,10 @@
     cursor: default;
   }
 
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
   .cursor-text {
     cursor: text;
   }
@@ -1589,6 +1608,10 @@
     overflow-y: auto;
   }
 
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+
   .rounded-3xl {
     border-radius: var(--radius-3xl);
   }
@@ -1703,6 +1726,16 @@
 
   .border-\(--color-border\) {
     border-color: var(--color-border);
+  }
+
+  .border-accent\/20 {
+    border-color: var(--accent);
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-accent\/20 {
+      border-color: color-mix(in oklab, var(--accent) 20%, transparent);
+    }
   }
 
   .border-border {
@@ -1877,10 +1910,6 @@
 
   .bg-foreground {
     background-color: var(--foreground);
-  }
-
-  .bg-gray-900 {
-    background-color: var(--color-gray-900);
   }
 
   .bg-input {
@@ -2418,6 +2447,10 @@
     .text-foreground\/50 {
       color: color-mix(in oklab, var(--foreground) 50%, transparent);
     }
+  }
+
+  .text-gray-500 {
+    color: var(--color-gray-500);
   }
 
   .text-muted-foreground {
@@ -3206,12 +3239,6 @@
   }
 
   @media (hover: hover) {
-    .hover\:bg-red-50:hover {
-      background-color: var(--color-red-50);
-    }
-  }
-
-  @media (hover: hover) {
     .hover\:bg-red-200:hover {
       background-color: var(--color-red-200);
     }
@@ -3254,12 +3281,6 @@
   }
 
   @media (hover: hover) {
-    .hover\:text-green-400:hover {
-      color: var(--color-green-400);
-    }
-  }
-
-  @media (hover: hover) {
     .hover\:text-muted-foreground:hover {
       color: var(--muted-foreground);
     }
@@ -3272,12 +3293,6 @@
   }
 
   @media (hover: hover) {
-    .hover\:text-red-500:hover {
-      color: var(--color-red-500);
-    }
-  }
-
-  @media (hover: hover) {
     .hover\:text-sidebar-accent-foreground:hover {
       color: var(--sidebar-accent-foreground);
     }
@@ -3286,6 +3301,12 @@
   @media (hover: hover) {
     .hover\:underline:hover {
       text-decoration-line: underline;
+    }
+  }
+
+  @media (hover: hover) {
+    .hover\:opacity-80:hover {
+      opacity: .8;
     }
   }
 
@@ -4775,6 +4796,18 @@
   }
 
   @media (min-width: 64rem) {
+    .lg\:w-1\/3 {
+      width: 33.3333%;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .lg\:w-2\/3 {
+      width: 66.6667%;
+    }
+  }
+
+  @media (min-width: 64rem) {
     .lg\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -4789,6 +4822,12 @@
   @media (min-width: 64rem) {
     .lg\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .lg\:flex-row {
+      flex-direction: row;
     }
   }
 
@@ -4892,18 +4931,6 @@
     @supports (color: color-mix(in lab, red, red)) {
       .dark\:hover\:bg-red-900\/30:is(.dark *):hover {
         background-color: color-mix(in oklab, var(--color-red-900) 30%, transparent);
-      }
-    }
-  }
-
-  @media (hover: hover) {
-    .dark\:hover\:bg-red-950\/30:is(.dark *):hover {
-      background-color: #4608094d;
-    }
-
-    @supports (color: color-mix(in lab, red, red)) {
-      .dark\:hover\:bg-red-950\/30:is(.dark *):hover {
-        background-color: color-mix(in oklab, var(--color-red-950) 30%, transparent);
       }
     }
   }
@@ -5740,15 +5767,15 @@
     --popover: lab(100% 0 0);
     --popover-foreground: lab(1.98454% 0 0);
     --primary: lab(28.863% 39.3156 -78.1153);
-    --primary-foreground: lab(98.84% 0 0);
+    --primary-foreground: lab(98.84% .0000298023 -.0000119209);
     --secondary: lab(96.4931% .0267327 -1.89825);
     --secondary-foreground: lab(1.98454% 0 0);
     --muted: lab(96.4931% .0267327 -1.89825);
-    --muted-foreground: lab(44.233% .184 -5.63699);
+    --muted-foreground: lab(44.233% .18397 -5.63699);
     --accent: lab(39.4641% 53.7521 -90.9388);
-    --accent-foreground: lab(98.84% 0 0);
+    --accent-foreground: lab(98.84% .0000298023 -.0000119209);
     --destructive: lab(45.5382% 69.8881 46.2994);
-    --destructive-foreground: lab(98.84% 0 0);
+    --destructive-foreground: lab(98.84% .0000298023 -.0000119209);
     --border: lab(90.6931% .0271499 -1.89799);
     --input: lab(90.6931% .0271499 -1.89799);
     --ring: lab(28.863% 39.3156 -78.1153);
@@ -5760,7 +5787,7 @@
     --sidebar: lab(100% 0 0);
     --sidebar-foreground: lab(1.98454% 0 0);
     --sidebar-primary: lab(28.863% 39.3156 -78.1153);
-    --sidebar-primary-foreground: lab(98.84% 0 0);
+    --sidebar-primary-foreground: lab(98.84% .0000298023 -.0000119209);
     --sidebar-accent: lab(96.4931% .0267327 -1.89825);
     --sidebar-accent-foreground: lab(1.98454% 0 0);
     --sidebar-border: lab(90.6931% .0271499 -1.89799);
@@ -5812,15 +5839,15 @@
     --popover: lab(1.95834% .105061 -1.66215);
     --popover-foreground: lab(97.68% -.0000298023 .0000119209);
     --primary: lab(47.5931% 36.3894 -88.5479);
-    --primary-foreground: lab(98.84% 0 0);
+    --primary-foreground: lab(98.84% .0000298023 -.0000119209);
     --secondary: lab(5.15808% .562236 -6.58819);
     --secondary-foreground: lab(97.68% -.0000298023 .0000119209);
     --muted: lab(5.15808% .562236 -6.58819);
-    --muted-foreground: lab(55.8028% .265419 -7.5058);
+    --muted-foreground: lab(55.8028% .265449 -7.5058);
     --accent: lab(51.0915% 53.7112 -97.8033);
-    --accent-foreground: lab(98.84% 0 0);
+    --accent-foreground: lab(98.84% .0000298023 -.0000119209);
     --destructive: lab(39.7145% 70.0599 49.6254);
-    --destructive-foreground: lab(98.84% 0 0);
+    --destructive-foreground: lab(98.84% .0000298023 -.0000119209);
     --border: lab(5.15808% .562236 -6.58819);
     --input: lab(5.15808% .562236 -6.58819);
     --ring: lab(47.5931% 36.3894 -88.5479);
@@ -5832,7 +5859,7 @@
     --sidebar: lab(1.95834% .105061 -1.66215);
     --sidebar-foreground: lab(97.68% -.0000298023 .0000119209);
     --sidebar-primary: lab(47.5931% 36.3894 -88.5479);
-    --sidebar-primary-foreground: lab(98.84% 0 0);
+    --sidebar-primary-foreground: lab(98.84% .0000298023 -.0000119209);
     --sidebar-accent: lab(5.15808% .562236 -6.58819);
     --sidebar-accent-foreground: lab(97.68% -.0000298023 .0000119209);
     --sidebar-border: lab(5.15808% .562236 -6.58819);
