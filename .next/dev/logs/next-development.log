@@ -1,30 +1,8 @@
-[00:00:01.661] Server  LOG      ✓ Ready in 1288ms
-[00:00:04.691] Server  LOG      ○ Compiling / ...
-[00:00:09.209] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:09.209] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:09.209] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:00:09.209] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763500044658}
-[00:00:14.851] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763500050994}
-[00:00:24.826] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:29.261] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:29.885] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:30.627] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:31.091] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:31.667] Browser LOG     Login: {"email":"ww@gmail.com","password":"www"}
-[00:00:56.981] Server  LOG      ○ Compiling /dashboard ...
-[00:00:57.859] Server  WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:00:57.970] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:58.194] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:00:58.194] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:00:58.194] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:58.194] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboard","route":"/dashboard"}
-[00:00:58.194] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763500094337}
+[00:00:00.956] Server  LOG      ✓ Ready in 472ms
+[00:00:07.635] Server  LOG      ○ Compiling / ...
+[00:00:12.709] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:12.709] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:12.709] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
+[00:00:12.709] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763502509767}
+[00:00:16.577] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763502515462}
+[00:00:21.595] Server  LOG      ✓ Compiled in 107ms
