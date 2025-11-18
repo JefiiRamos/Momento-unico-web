@@ -1,0 +1,120 @@
+'use client'
+
+import { useState } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+
+export default function ForgotPassword() {
+  const [email, setEmail] = useState('')
+  const [isSubmitted, setIsSubmitted] = useState(false)
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    // Aqui você pode adicionar a lógica de recuperação de senha
+    console.log('Recuperação de senha:', { email })
+    setIsSubmitted(true)
+  }
+
+  if (isSubmitted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="w-full max-w-md">
+          <Card className="shadow-lg">
+            <CardHeader className="space-y-1 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-primary"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              </div>
+              <CardTitle className="text-2xl font-bold">Email enviado!</CardTitle>
+              <CardDescription>
+                Enviamos um link de recuperação para <strong>{email}</strong>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-center text-muted-foreground">
+                Verifique sua caixa de entrada e siga as instruções para redefinir sua senha.
+              </p>
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  className="w-full"
+                  size="lg"
+                  onClick={() => {
+                    setIsSubmitted(false)
+                    setEmail('')
+                  }}
+                >
+                  Enviar novamente
+                </Button>
+                <Link href="/sigin" className="block">
+                  <Button type="button" variant="outline" className="w-full" size="lg">
+                    Voltar para o login
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <Card className="shadow-lg">
+          <CardHeader className="space-y-1 text-center">
+            <CardTitle className="text-2xl font-bold">Recuperar senha</CardTitle>
+            <CardDescription>
+              Digite seu email para receber um link de recuperação
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full"
+                />
+              </div>
+              <Button type="submit" className="w-full" size="lg">
+                Enviar link de recuperação
+              </Button>
+            </form>
+            <div className="mt-6 text-center text-sm">
+              <Link
+                href="/sigin"
+                className="text-primary font-medium hover:underline"
+              >
+                ← Voltar para o login
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+

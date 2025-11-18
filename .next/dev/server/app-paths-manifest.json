@@ -1,0 +1,15 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/agendas/page": "app/agendas/page.js",
+  "/clients/page": "app/clients/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/forgotPassword/page": "app/forgotPassword/page.js",
+  "/notifications/page": "app/notifications/page.js",
+  "/page": "app/page.js",
+  "/payments/page": "app/payments/page.js",
+  "/price/page": "app/price/page.js",
+  "/profile/page": "app/profile/page.js",
+  "/register/page": "app/register/page.js",
+  "/sidebar/page": "app/sidebar/page.js",
+  "/sigin/page": "app/sigin/page.js"
+}
