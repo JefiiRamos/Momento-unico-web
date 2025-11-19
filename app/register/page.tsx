@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
 export default function Register() {
+  const [userType, setUserType] = useState<"prestador" | "cliente">("cliente");
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,8 +37,50 @@ export default function Register() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+          
+            <div className="flex flex-col gap-3">
+              <label className="text-sm font-medium text-gray-700">
+                Tipo de usuário
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Prestador */}
+                <div
+                  className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
+                  ${userType === "prestador" ? "border-blue-600 bg-blue-50" : "border-gray-300 hover:bg-gray-100"}
+                  `}
+                  onClick={() => setUserType("prestador")}
+                >
+                  <span
+                    className={`font-medium ${
+                      userType === "prestador" ? "text-blue-600" : "text-gray-700"
+                    }`}
+                  >
+                    Prestador
+                  </span>
+                </div>
+
+                {/* Cliente */}
+                <div
+                  className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
+                  ${userType === "cliente" ? "border-blue-600 bg-blue-50" : "border-gray-300 hover:bg-gray-100"}
+                  `}
+                  onClick={() => setUserType("cliente")}
+                >
+                  <span
+                    className={`font-medium ${
+                      userType === "cliente" ? "text-blue-600" : "text-gray-700"
+                    }`}
+                  >
+                    Cliente
+                  </span>
+                </div>
+              </div>
+            </div>
+
+
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
+              <div className="space-y-2 gap-3">
                 <Label htmlFor="name">Nome completo</Label>
                 <Input
                   id="name"
