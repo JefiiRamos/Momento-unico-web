@@ -7,7 +7,10 @@ import Sidebar from "@/app/sidebar/page"
 export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background flex">
-      <Sidebar />
+      
+
+  <Sidebar />
+
       
       <div className="flex-1 flex flex-col">
         <main className="flex-1 container mx-auto px-4 py-8 space-y-8">

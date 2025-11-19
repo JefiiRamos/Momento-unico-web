@@ -1,6 +1,8 @@
 {
   "/dashboard/page": "app/dashboard/page.js",
+  "/freelancers/page": "app/freelancers/page.js",
   "/page": "app/page.js",
-  "/register/page": "app/register/page.js",
-  "/sigin/page": "app/sigin/page.js"
+  "/payments/page": "app/payments/page.js",
+  "/price/page": "app/price/page.js",
+  "/worksfreela/page": "app/worksfreela/page.js"
 }
