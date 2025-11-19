@@ -21,9 +21,7 @@ export function CTASection() {
                   <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="font-semibold text-base bg-transparent text-primary-foreground border-primary-foreground/20 hover:bg-primary-foreground/10">
-                Falar com Vendas
-              </Button>
+
             </div>
           </div>
           

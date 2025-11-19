@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button"
 import { ArrowRight, Camera } from 'lucide-react'
 import Link from "next/link"
 
+
+
 export function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
@@ -19,7 +21,7 @@ export function HeroSection() {
           {/* Heading */}
           <h1 className="text-5xl md:text-7xl font-bold leading-tight text-balance">
             Conecte-se com os{" "}
-            <span className="text-primary">melhores fotógrafos</span> do Brasil
+            <span className="text-primary ">melhores fotógrafos</span> do Brasil
           </h1>
 
           {/* Description */}
