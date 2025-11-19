@@ -31,3 +31,46 @@
 [00:20:26.426] Server  LOG      ✓ Compiled in 68ms
 [00:20:40.818] Server  LOG      ✓ Compiled in 76ms
 [00:20:50.099] Server  LOG      ✓ Compiled in 110ms
+[00:26:01.177] Server  LOG      ✓ Compiled in 77ms
+[00:28:27.235] Server  LOG      ✓ Compiled in 71ms
+[00:28:29.006] Server  LOG      ✓ Compiled in 81ms
+[00:28:32.901] Server  LOG      ✓ Compiled in 71ms
+[00:28:38.973] Server  LOG      ✓ Compiled in 74ms
+[00:28:43.918] Server  LOG      ✓ Compiled in 120ms
+[00:28:44.940] Server  LOG      ✓ Compiled in 66ms
+[00:29:14.047] Server  LOG      ✓ Compiled in 67ms
+[00:29:17.503] Server  LOG      ✓ Compiled in 67ms
+[00:29:26.425] Server  LOG      ✓ Compiled in 148ms
+[00:29:26.809] Browser ERROR   ./app/register/page.tsx:44:23
+Parsing ecmascript source code failed
+  42 |               <Label className="text-sm font-medium text-gray-700">
+  43 |                 Tipo de usuário
+> 44 |               </label>
+     |                       ^
+> 45 |
+     | ^
+> 46 |               <div className="grid grid-cols-2 gap-3 mb-4">
+     | ^^^^^^^^^^^^^^^
+  47 |                 {/* Prestador */}
+  48 |                 <div
+  49 |                   className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
+
+Expected '</', got 'jsx text (
+
+              )'
+
+Import traces:
+  Client Component Browser:
+    ./app/register/page.tsx [Client Component Browser]
+    ./app/register/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/register/page.tsx [Client Component SSR]
+    ./app/register/page.tsx [Server Component]
+[00:29:30.943] Browser WARN    Console Ninja failed to send logs, refreshing the page may help; also see https://tinyurl.com/37x8b79t: logger websocket error
+[00:29:35.438] Server  LOG      ✓ Compiled in 68ms
+[00:29:36.654] Server  LOG      ✓ Compiled in 82ms
+[00:29:52.877] Server  LOG      ✓ Compiled in 68ms
+[00:30:34.724] Server  LOG      ✓ Compiled in 57ms
+[00:30:36.509] Server  LOG      ✓ Compiled in 100ms
+[00:31:01.515] Server  LOG      ✓ Compiled in 93ms

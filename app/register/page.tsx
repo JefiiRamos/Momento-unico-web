@@ -39,11 +39,11 @@ export default function Register() {
           <CardContent>
           
             <div className="flex flex-col gap-3">
-              <label className="text-sm font-medium text-gray-700">
+              <Label className="text-sm font-medium">
                 Tipo de usuário
-              </label>
+              </Label>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 mb-4">
                 {/* Prestador */}
                 <div
                   className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
@@ -77,6 +77,32 @@ export default function Register() {
                 </div>
               </div>
             </div>
+
+            {userType === "prestador" && (
+  <div className="space-y-4">
+    {/* Tipo de Foto */}
+    <div className="space-y-2">
+      <Label htmlFor="tipoFoto">Tipo de foto</Label>
+      <Input
+        id="tipoFoto"
+        type="text"
+        placeholder="Casamento, aniversário, batizado..."
+        className="w-full"
+      />
+    </div>
+
+    {/* Equipamento */}
+    <div className="space-y-2 mb-4">
+      <Label htmlFor="equipamento">Equipamento</Label>
+      <Input
+        id="equipamento"
+        type="text"
+        placeholder="Ex.: Canon R6, Sony A7III..."
+        className="w-full"
+      />
+    </div>
+  </div>
+)}
 
 
             <form onSubmit={handleSubmit} className="space-y-4">
