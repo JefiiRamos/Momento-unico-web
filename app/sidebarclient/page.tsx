@@ -1,88 +1,49 @@
-"use client";
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import Sidebarclient from "../sidebarclient/page";
+import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, LogOut, FileText, Info  } from "lucide-react";
 import Link from "next/link";
 
-export default function ScheduledServicesPage() {
-  // Mock data for contracted services
-  const contractedServices = [
-    {
-      id: "serv-001",
-      title: "Ensaio de Família - Parque Ibirapuera",
-      photographer: "Ana Paula Fotografia",
-      date: "20/08/2024",
-      status: "Aguardando Aprovação",
-      statusColor: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    },
-    {
-      id: "serv-002",
-      title: "Cobertura de Aniversário Infantil - João (5 anos)",
-      photographer: "Estúdio Kids",
-      date: "10/07/2024",
-      status: "Concluído",
-      statusColor: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    },
-    {
-      id: "serv-003",
-      title: "Fotos de Produto - Loja Online 'Doce Lar'",
-      photographer: "Foto Estúdio SP",
-      date: "01/09/2024",
-      status: "Em Andamento",
-      statusColor: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-    },
-    {
-      id: "serv-004",
-      title: "Ensaio Gestante - Mariana",
-      photographer: "Luz e Amor Fotografia",
-      date: "05/07/2024",
-      status: "Cancelado",
-      statusColor: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    },
-  ];
-
+export default function Sidebarclient() {
   return (
-    <div className="flex min-h-screen bg-background">
-      <Sidebarclient />
-      <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
-        <h1 className="text-3xl font-bold text-foreground text-center">Meus Serviços Agendados</h1>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {contractedServices.map((service) => (
-            <Card key={service.id} className="flex flex-col">
-              <CardHeader>
-                <CardTitle className="text-lg">{service.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex-grow space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">Fotógrafo:</span> {service.photographer}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">Data do Serviço:</span> {service.date}
-                </p>
-                <div className="flex items-center gap-2 pt-2">
-                  <span className="font-semibold text-foreground text-sm">Status:</span>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${service.statusColor}`}>
-                    {service.status}
-                  </span>
-                </div>
-              </CardContent>
-              <div className="p-6 pt-0 flex flex-col gap-2">
-                <Link href={`/client/services/${service.id}`}>
-                  <Button variant="outline" className="w-full">Ver Detalhes</Button>
-                </Link>
-                {service.status === 'Concluído' && (
-                  <>
-                    <Button className="w-full">Visualizar fotos</Button>
-                    <Button variant="secondary" className="w-full">Avaliar fotógrafo</Button>
-                  </>
-                )}
-              </div>
-            </Card>
-          ))}
+    <aside className="w-64 h-screen bg-card border-r border-border p-6 flex flex-col gap-6 shadow-lg sticky top-0 rounded-r-xl">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
+          <Camera className="h-6 w-6 text-primary-foreground" />
         </div>
-      </main>
-    </div>
+        <div>
+          <h1 className="text-xl font-semibold text-foreground">Momento Único</h1>
+          <p className="text-sm text-muted-foreground">Painel Client</p>
+        </div>
+      </div>
+
+      <nav className="flex flex-col gap-3 text-sm flex-1">
+        <Link href="/dashboardclient" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Home size={18} /> Dashboard
+        </Link>
+
+        <Link href="servicosagendados" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Users size={18} /> Serviços Agendados
+        </Link>
+
+        <Link href="/notificationsclient" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Bell size={18} /> Notificações 
+        </Link>
+
+        <Link href="/notafiscalclient" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <FileText size={18} /> Nota Fiscal
+        </Link>
+      </nav>
+
+      <Link href="/Suporte" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+        <Info   size={18} /> Suporte
+      </Link>
+
+      <div className="mt-auto flex gap-3">
+        <Link href="profileclient" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap text-sm flex-1">
+          <User size={18} /> Perfil
+        </Link>
+        <Link href="/" className="flex items-center justify-center bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3 hover:bg-red-200 dark:hover:bg-red-900/30 transition-colors whitespace-nowrap text-sm">
+          <LogOut size={18} />
+        </Link>
+      </div>
+    </aside>
   );
 }

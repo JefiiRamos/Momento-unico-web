@@ -1,4 +1,4 @@
-import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, LogOut } from "lucide-react";
+import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, LogOut, StickyNote } from "lucide-react";
 import Link from "next/link";
 
 export default function Sidebar() {
@@ -30,19 +30,27 @@ export default function Sidebar() {
           <Users size={18} /> Freelancers
         </Link>
 
-        <Link href="/price" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+        {/* <Link href="/price" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <ClipboardList size={18} /> Cotação e Melhoria
-        </Link>
+        </Link> */}
 
         <Link href="/notifications" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <Bell size={18} /> Notificações
         </Link>
+
+        <Link href="/works" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <ClipboardList size={18} /> Trabalhos
+        </Link>
+
+        <Link href="/notafiscal" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <StickyNote  size={18} /> Notas Fiscais
+        </Link>
       </nav>
 
       <div className="mt-auto flex gap-3">
-        <Link href="profile" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap text-sm flex-1">
+        {/* <Link href="profile" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap text-sm flex-1">
           <User size={18} /> Perfil
-        </Link>
+        </Link> */}
         <Link href="/" className="flex items-center justify-center bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3 hover:bg-red-200 dark:hover:bg-red-900/30 transition-colors whitespace-nowrap text-sm">
           <LogOut size={18} />
         </Link>

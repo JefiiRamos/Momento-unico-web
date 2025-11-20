@@ -15,7 +15,7 @@ export function CTASection() {
               Junte-se a centenas de empresas que já transformaram sua gestão de fotografia com a Momento Único
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-              <Link href="/dashboard">
+              <Link href="/sigin">
                 <Button size="lg" variant="secondary" className="font-semibold text-base group">
                   Criar Conta Grátis
                   <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />

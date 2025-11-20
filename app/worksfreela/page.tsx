@@ -37,6 +37,8 @@ export default function WorksFreelaPage() {
       details: "Sessão de fotos para o novo site e material de marketing da Tech Solutions. Inclui retratos da equipe e fotos do escritório.",
       urgency: "Média",
       difficulty: "Média",
+      technicalDescription: "Utilizar lente 50mm para retratos e 24-70mm para fotos de ambiente. Iluminação principal com softbox.",
+      location: "Escritório da Tech Solutions, Av. Paulista, 123",
     },
     {
       id: "job-002",
@@ -47,6 +49,8 @@ export default function WorksFreelaPage() {
       details: "Cobertura fotográfica completa do evento de lançamento do novo software da empresa, incluindo fotos do público, palestrantes e networking.",
       urgency: "Alta",
       difficulty: "Difícil",
+      technicalDescription: "Duas câmeras com lentes diferentes para garantir cobertura. Usar flash externo para preenchimento.",
+      location: "Centro de Convenções, Sala A",
     },
     {
       id: "job-003",
@@ -57,6 +61,8 @@ export default function WorksFreelaPage() {
       details: "Fotografia de interiores e exteriores de um apartamento de alto padrão para catálogo de vendas. Foco em iluminação e ângulos amplos.",
       urgency: "Baixa",
       difficulty: "Fácil",
+      technicalDescription: "Lente grande angular (16-35mm) é essencial. Utilizar tripé para longas exposições se necessário.",
+      location: "Condomínio Luxo, Rua das Flores, 456",
     },
     {
       id: "job-004",
@@ -67,6 +73,8 @@ export default function WorksFreelaPage() {
       details: "Fotografia de produtos (roupas e acessórios) em estúdio com fundo branco para a loja virtual da VesteBem. Edição e tratamento de imagens inclusos.",
       urgency: "Média",
       difficulty: "Média",
+      technicalDescription: "Fundo infinito branco. Iluminação de 3 pontos. Câmera em tripé para consistência.",
+      location: "Estúdio do Fotógrafo",
     },
     {
       id: "job-005",
@@ -77,6 +85,8 @@ export default function WorksFreelaPage() {
       details: "Sessão de retratos individuais para perfis de LinkedIn dos fundadores e equipe. Foco em profissionalismo e acessibilidade.",
       urgency: "Baixa",
       difficulty: "Fácil",
+      technicalDescription: "Fundo neutro, luz suave e difusa. Direção para poses que transmitam confiança.",
+      location: "Escritório da Startup Connect",
     },
   ];
 
@@ -149,7 +159,7 @@ export default function WorksFreelaPage() {
                   {/* Dialog for "Ler mais" */}
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="outline" className="w-1/2">Ler mais</Button>
+                      <Button variant="outline" className="flex-1">Ler mais</Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                       <DialogHeader>
@@ -163,8 +173,10 @@ export default function WorksFreelaPage() {
                         <p><span className="font-semibold">Data de Entrega:</span> {job.date}</p>
                         <p><span className="font-semibold">Status:</span> {job.status}</p>
                         <p><span className="font-semibold">Urgência:</span> {job.urgency}</p>
+                        <p><span className="font-semibold">Local:</span> {job.location}</p>
                         <p><span className="font-semibold">Dificuldade:</span> {job.difficulty}</p>
                         <p><span className="font-semibold">Descrição:</span> {job.details}</p>
+                        <p><span className="font-semibold">Descrição Técnica:</span> {job.technicalDescription}</p>
                       </div>
                       <div className="flex justify-end pt-4 border-t">
                         <Button className="w-full">Enviar e Finalizar</Button>
@@ -172,10 +184,31 @@ export default function WorksFreelaPage() {
                     </DialogContent>
                   </Dialog>
 
+                  {/* Dialog for "Registro de Andamento" */}
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" className="flex-1">Registro de Andamento</Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                      <DialogHeader>
+                        <DialogTitle>Registro de Andamento: {job.title}</DialogTitle>
+                        <DialogDescription>
+                          Adicione e visualize o progresso da tarefa.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="grid gap-4 py-4">
+                        {/* Placeholder for progress log */}
+                        <p className="text-sm text-muted-foreground">Aqui será exibido o histórico de andamento.</p>
+                        <Textarea placeholder="Adicionar nova atualização..." />
+                      </div>
+                      <div className="flex justify-end"><Button>Salvar Andamento</Button></div>
+                    </DialogContent>
+                  </Dialog>
+
                   {/* Dialog for "Upload e Finalizar" */}
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button className="w-1/2">Upload e Finalizar</Button>
+                      <Button className="flex-1">Upload e Finalizar</Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                       <DialogHeader>

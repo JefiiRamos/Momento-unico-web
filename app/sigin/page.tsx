@@ -105,7 +105,7 @@ export default function SignIn() {
                 </div>
               </div>
               <Button type="submit" className="w-full" size="lg">
-                <a href="dashboard">Entrar</a>
+                <a href="dashboardclient">Entrar</a>
               </Button>
             </form>
             <div className="mt-6 text-center text-sm">
