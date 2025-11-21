@@ -1,5 +1,4 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
   "/clients/page": "app/clients/page.js",
   "/dashboard/page": "app/dashboard/page.js",
   "/dashboardclient/page": "app/dashboardclient/page.js",
@@ -13,10 +12,7 @@
   "/notificationsfreela/page": "app/notificationsfreela/page.js",
   "/page": "app/page.js",
   "/payments/page": "app/payments/page.js",
-  "/price/page": "app/price/page.js",
-  "/profile/page": "app/profile/page.js",
-  "/profileclient/page": "app/profileclient/page.js",
-  "/profilefreela/page": "app/profilefreela/page.js",
+  "/register/page": "app/register/page.js",
   "/servicosagendados/page": "app/servicosagendados/page.js",
   "/sigin/page": "app/sigin/page.js",
   "/works/page": "app/works/page.js",
