@@ -9,7 +9,6 @@ import { Calendar, Camera, Bell, Users } from "lucide-react";
 import Image from "next/image";
 
 export default function ClientDashboardPage() {
-  // Mock data
   const clientName = "Ana Clara";
 
   const nextEvent = {

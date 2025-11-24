@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+ //S url      = env("DATABASE_URL")
+}
+
+
+model Client {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String    // hash da senha
+  phone     String?   // opcional
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relações com as outras "pastas"/funcionalidades
+  agendas       Agenda[]
+  bookings      ServiceAgendado[]
+  notifications NotificationClient[]
+  payments      Payment[]
+  works         Work[]
+}
+
+// ------------------------------------------------------
+// AGENDA DO CLIENTE (pasta: agendas)
+// ------------------------------------------------------
+model Agenda {
+  id        Int      @id @default(autoincrement())
+  title     String
+  date      DateTime
+  notes     String?
+
+  clientId  Int
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+
+model User { 
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  phone     String?
+  role      UserRole  @default(CLIENTE)   // cliente ou prestador
+
+  // Relacionamento opcional com Prestador
+  prestador Prestador?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Prestador {
+  id          Int    @id @default(autoincrement())
+  cpf         String
+  cnpj        String?
+  equipamento String?
+
+  user   User @relation(fields: [userId], references: [id])
+  userId Int  @unique      // <-- obrigatório para 1:1
+}
+
+
+enum UserRole {
+  CLIENTE
+  PRESTADOR
+}
+
+// ------------------------------------------------------
+// SERVIÇOS AGENDADOS (pasta: servicosagendados)
+// ------------------------------------------------------
+model ServiceAgendado {
+  id          Int      @id @default(autoincrement())
+  description String
+  date        DateTime
+  status      String   // ex: "PENDENTE", "CONCLUIDO"
+
+  clientId    Int
+  client      Client   @relation(fields: [clientId], references: [id])
+
+  createdAt   DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// NOTIFICAÇÕES DO CLIENTE (pasta: notificationsclient)
+// ------------------------------------------------------
+model NotificationClient {
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+
+  clientId  Int
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// PAGAMENTOS (pasta: payments)
+// ------------------------------------------------------
+model Payment {
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  method    String    // ex: "PIX", "CARTAO"
+  status    String    // ex: "PAGO", "PENDENTE"
+
+  clientId  Int
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// TRABALHOS/PROJETOS DO CLIENTE (pasta: works / worksfreela)
+// ------------------------------------------------------
+model Work {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  status      String    // ex: "ABERTO", "EM_ANDAMENTO", "CONCLUIDO"
+
+  clientId    Int
+  client      Client   @relation(fields: [clientId], references: [id])
+
+  createdAt   DateTime @default(now())
+}
+
+enum Role {
+    ADMIN
+    FREELANCER
+    CLIENT
+}

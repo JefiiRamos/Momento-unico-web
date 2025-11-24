@@ -1,82 +1,23 @@
-[00:00:02.738] Server  LOG      ✓ Ready in 1707ms
-[00:00:07.150] Server  LOG      ○ Compiling / ...
-[00:00:08.704] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:08.950] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:08.950] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:00:08.950] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665145544}
-[00:01:44.224] Server  WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:01:45.023] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:01:45.405] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:01:45.406] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:01:45.517] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:01:45.517] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboard","route":"/dashboard"}
-[00:01:45.517] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665242119}
-[00:01:59.811] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/payments color: rgb(120, 120, 120) color: inherit {"dp":"/payments","o":"http://localhost:3000/payments","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665256412}
-[00:02:06.079] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/clients color: rgb(120, 120, 120) color: inherit {"dp":"/clients","o":"http://localhost:3000/clients","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665262652}
-[00:02:17.106] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665273692}
-[00:02:29.357] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notifications color: rgb(120, 120, 120) color: inherit {"dp":"/notifications","o":"http://localhost:3000/notifications","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665285952}
-[00:02:34.329] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665290876}
-[00:02:50.197] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notafiscal color: rgb(120, 120, 120) color: inherit {"dp":"/notafiscal","o":"http://localhost:3000/notafiscal","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665306790}
-[00:02:59.767] Server  WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:03:03.945] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:03:04.098] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:03:04.098] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboardfreela","route":"/dashboardfreela"}
-[00:03:04.098] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardfreela color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardfreela","o":"http://localhost:3000/dashboardfreela","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665320697}
-[00:03:10.065] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665326610}
-[00:03:16.589] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notificationsfreela color: rgb(120, 120, 120) color: inherit {"dp":"/notificationsfreela","o":"http://localhost:3000/notificationsfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665333185}
-[00:03:24.116] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notafiscalfreela color: rgb(120, 120, 120) color: inherit {"dp":"/notafiscalfreela","o":"http://localhost:3000/notafiscalfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665340710}
-[00:03:29.612] Server  WARN    The width(-1) and height(-1) of chart should be greater than 0,
-       please check the style of container, or the props width(100%) and height(100%),
-       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
-       height and width.
-[00:03:32.724] Server  WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:32.726] Server  WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:32.727] Server  WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:32.728] Server  WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:32.730] Server  WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:32.735] Server  WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.018] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
-Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:03:33.208] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:03:33.208] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboardclient","route":"/dashboardclient"}
-[00:03:33.208] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardclient color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardclient","o":"http://localhost:3000/dashboardclient","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665349807}
-[00:03:38.983] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/servicosagendados color: rgb(120, 120, 120) color: inherit {"dp":"/servicosagendados","o":"http://localhost:3000/servicosagendados","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665355573}
-[00:03:42.752] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notificationsclient color: rgb(120, 120, 120) color: inherit {"dp":"/notificationsclient","o":"http://localhost:3000/notificationsclient","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665359351}
-[00:03:46.867] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notafiscalclient color: rgb(120, 120, 120) color: inherit {"dp":"/notafiscalclient","o":"http://localhost:3000/notafiscalclient","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665363449}
-[00:05:17.563] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:05:17.769] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:05:17.769] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:05:17.769] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665454368}
-[00:10:56.788] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665793388}
-[00:10:59.618] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763665796218}
+[00:00:02.482] Server  LOG      ✓ Ready in 1777ms
+[00:00:09.959] Server  LOG      ○ Compiling / ...
+[00:00:11.570] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
+[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985090125}
+[00:00:14.019] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985092309}
+[00:00:19.093] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985097391}
+[00:02:18.112] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\client.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.114] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\[root-of-the-server]__d87c5454._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.115] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\[turbopack]_runtime.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.214] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.230] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\node_modules_next_dist_6919d953._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.235] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.239] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.241] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.245] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.248] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.251] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:02:18.255] Server  ERROR    ⨯ PrismaClientConstructorValidationError: Using engine type "client" requires either "adapter" or "accelerateUrl" to be provided to PrismaClient constructor.
+Read more at https://pris.ly/d/client-constructor
+[00:02:18.376] Browser ERROR   unhandledRejection: PrismaClientConstructorValidationError: Using engine type "client" requires either "adapter" or "accelerateUrl" to be provided to PrismaClient constructor.
+Read more at https://pris.ly/d/client-constructor

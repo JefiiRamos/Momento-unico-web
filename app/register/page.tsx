@@ -1,13 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { registerUser } from './actions'
 
 export default function Register() {
+  const router = useRouter()
   const [userType, setUserType] = useState<"prestador" | "cliente">("cliente");
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -15,15 +18,37 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [cpf, setCpf] = useState('')
+  const [cnpj, setCnpj] = useState('')
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // Adicionei o estado para o campo de equipamento
+  const [equipamento, setEquipamento] = useState('')
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // Aqui você pode adicionar a lógica de registro
     if (password !== confirmPassword) {
       alert('As senhas não coincidem')
       return
     }
-    console.log('Registro:', { name, email, password })
+
+    const registrationData = {
+      name,
+      email,
+      password,
+      userType,
+      cpf,
+      cnpj,
+      equipamento,
+    }
+
+    const result = await registerUser(registrationData)
+
+    if (result?.error) {
+      alert(result.error)
+    } else if (result?.success) {
+      alert('Conta criada com sucesso!')
+      router.push('/sigin') // Redireciona para a página de login
+    }
   }
 
   return (
@@ -80,8 +105,31 @@ export default function Register() {
 
             {userType === "prestador" && (
   <div className="space-y-4">
-    {/* Tipo de Foto */}
     <div className="space-y-2">
+      <Label htmlFor="cpf">CPF</Label>
+      <Input
+        id="cpf"
+        type="number"
+        placeholder="000.000.000-00"
+        value={cpf}
+        onChange={(e) => setCpf(e.target.value)}
+        className="w-full"
+      />
+    </div>
+
+    <div className="space-y-2">
+      <Label htmlFor="cnpj">CNPJ</Label>
+      <Input
+        id="cnpj"
+        type="number"
+        placeholder="00.000.000/0000-00"
+        value={cnpj}
+        onChange={(e) => setCnpj(e.target.value)}
+        className="w-full"
+      />
+    </div>
+
+    {/* <div className="space-y-2">
       <Label htmlFor="tipoFoto">Tipo de foto</Label>
       <Input
         id="tipoFoto"
@@ -89,15 +137,16 @@ export default function Register() {
         placeholder="Casamento, aniversário, batizado..."
         className="w-full"
       />
-    </div>
+    </div> */}
 
-    {/* Equipamento */}
     <div className="space-y-2 mb-4">
       <Label htmlFor="equipamento">Equipamento</Label>
       <Input
         id="equipamento"
         type="text"
         placeholder="Ex.: Canon R6, Sony A7III..."
+        value={equipamento}
+        onChange={(e) => setEquipamento(e.target.value)}
         className="w-full"
       />
     </div>
@@ -320,4 +369,3 @@ export default function Register() {
     </div>
   )
 }
-

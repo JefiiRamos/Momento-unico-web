@@ -1,20 +1,5 @@
 {
-  "/clients/page": "app/clients/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/dashboardclient/page": "app/dashboardclient/page.js",
-  "/dashboardfreela/page": "app/dashboardfreela/page.js",
-  "/freelancers/page": "app/freelancers/page.js",
-  "/notafiscal/page": "app/notafiscal/page.js",
-  "/notafiscalclient/page": "app/notafiscalclient/page.js",
-  "/notafiscalfreela/page": "app/notafiscalfreela/page.js",
-  "/notifications/page": "app/notifications/page.js",
-  "/notificationsclient/page": "app/notificationsclient/page.js",
-  "/notificationsfreela/page": "app/notificationsfreela/page.js",
   "/page": "app/page.js",
-  "/payments/page": "app/payments/page.js",
   "/register/page": "app/register/page.js",
-  "/servicosagendados/page": "app/servicosagendados/page.js",
-  "/sigin/page": "app/sigin/page.js",
-  "/works/page": "app/works/page.js",
-  "/worksfreela/page": "app/worksfreela/page.js"
+  "/sigin/page": "app/sigin/page.js"
 }

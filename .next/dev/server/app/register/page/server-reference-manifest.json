@@ -1,4 +1,20 @@
 {
-  "node": {},
+  "node": {
+    "40dc2b58d9e06e16b1a3a59b7655b633467448b8c7": {
+      "workers": {
+        "app/register/page": {
+          "moduleId": "[project]/.next-internal/server/app/register/page/actions.js { ACTIONS_MODULE0 => \"[project]/app/register/actions.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false,
+          "exportedName": "registerUser",
+          "filename": "app/register/actions.ts"
+        }
+      },
+      "layer": {
+        "app/register/page": "action-browser"
+      },
+      "exportedName": "registerUser",
+      "filename": "app/register/actions.ts"
+    }
+  },
   "edge": {}
 }
