@@ -1,5 +1,4 @@
 {
-  "/dashboardclient/page": "app/dashboardclient/page.js",
   "/register/page": "app/register/page.js",
   "/sigin/page": "app/sigin/page.js"
 }
