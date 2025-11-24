@@ -4,137 +4,105 @@ generator client {
 
 datasource db {
   provider = "mysql"
- //S url      = env("DATABASE_URL")
 }
 
-
 model Client {
-  id        Int       @id @default(autoincrement())
-  name      String
-  email     String    @unique
-  password  String    // hash da senha
-  phone     String?   // opcional
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  // Relações com as outras "pastas"/funcionalidades
+  id            Int                  @id @default(autoincrement())
+  name          String
+  email         String               @unique
+  password      String
+  phone         String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
   agendas       Agenda[]
-  bookings      ServiceAgendado[]
   notifications NotificationClient[]
   payments      Payment[]
+  bookings      ServiceAgendado[]
   works         Work[]
 }
 
-// ------------------------------------------------------
-// AGENDA DO CLIENTE (pasta: agendas)
-// ------------------------------------------------------
 model Agenda {
   id        Int      @id @default(autoincrement())
   title     String
   date      DateTime
   notes     String?
-
   clientId  Int
+  createdAt DateTime @default(now())
   client    Client   @relation(fields: [clientId], references: [id])
 
-  createdAt DateTime @default(now())
+  @@index([clientId], map: "Agenda_clientId_fkey")
 }
 
-
-model User { 
-  id        Int      @id @default(autoincrement())
+model User {
+  id        Int        @id @default(autoincrement())
   name      String
-  email     String    @unique
+  email     String     @unique
   password  String
   phone     String?
-  role      UserRole  @default(CLIENTE)   // cliente ou prestador
-
-  // Relacionamento opcional com Prestador
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  role      UserRole   @default(CLIENTE)
   prestador Prestador?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 model Prestador {
-  id          Int    @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   cpf         String
   cnpj        String?
   equipamento String?
-
-  user   User @relation(fields: [userId], references: [id])
-  userId Int  @unique      // <-- obrigatório para 1:1
+  userId      Int     @unique
+  user        User    @relation(fields: [userId], references: [id])
 }
 
-
-enum UserRole {
-  CLIENTE
-  PRESTADOR
-}
-
-// ------------------------------------------------------
-// SERVIÇOS AGENDADOS (pasta: servicosagendados)
-// ------------------------------------------------------
 model ServiceAgendado {
   id          Int      @id @default(autoincrement())
   description String
   date        DateTime
-  status      String   // ex: "PENDENTE", "CONCLUIDO"
-
+  status      String
   clientId    Int
+  createdAt   DateTime @default(now())
   client      Client   @relation(fields: [clientId], references: [id])
 
-  createdAt   DateTime @default(now())
+  @@index([clientId], map: "ServiceAgendado_clientId_fkey")
 }
 
-// ------------------------------------------------------
-// NOTIFICAÇÕES DO CLIENTE (pasta: notificationsclient)
-// ------------------------------------------------------
 model NotificationClient {
   id        Int      @id @default(autoincrement())
   title     String
   message   String
   read      Boolean  @default(false)
-
   clientId  Int
+  createdAt DateTime @default(now())
   client    Client   @relation(fields: [clientId], references: [id])
 
-  createdAt DateTime @default(now())
+  @@index([clientId], map: "NotificationClient_clientId_fkey")
 }
 
-// ------------------------------------------------------
-// PAGAMENTOS (pasta: payments)
-// ------------------------------------------------------
 model Payment {
   id        Int      @id @default(autoincrement())
   amount    Float
-  method    String    // ex: "PIX", "CARTAO"
-  status    String    // ex: "PAGO", "PENDENTE"
-
+  method    String
+  status    String
   clientId  Int
+  createdAt DateTime @default(now())
   client    Client   @relation(fields: [clientId], references: [id])
 
-  createdAt DateTime @default(now())
+  @@index([clientId], map: "Payment_clientId_fkey")
 }
 
-// ------------------------------------------------------
-// TRABALHOS/PROJETOS DO CLIENTE (pasta: works / worksfreela)
-// ------------------------------------------------------
 model Work {
   id          Int      @id @default(autoincrement())
   title       String
   description String?
-  status      String    // ex: "ABERTO", "EM_ANDAMENTO", "CONCLUIDO"
-
+  status      String
   clientId    Int
+  createdAt   DateTime @default(now())
   client      Client   @relation(fields: [clientId], references: [id])
 
-  createdAt   DateTime @default(now())
+  @@index([clientId], map: "Work_clientId_fkey")
 }
 
-enum Role {
-    ADMIN
-    FREELANCER
-    CLIENT
+enum UserRole {
+  CLIENTE
+  PRESTADOR
 }
