@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Search, MoreHorizontal } from "lucide-react";
 import Sidebar from "../sidebar/page";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 export default function NotaFiscalFreelaPage() {
   const [clientName, setClientName] = useState("");
@@ -76,7 +78,7 @@ export default function NotaFiscalFreelaPage() {
       value,
       issueDate,
     });
-    alert("Nota Fiscal simulada emitida! Verifique o console para os dados.");
+    toast.success("Nota Fiscal simulada emitida! Verifique o console para os dados.");
     // Resetar formulário
     setClientName("");
     setClientDoc("");

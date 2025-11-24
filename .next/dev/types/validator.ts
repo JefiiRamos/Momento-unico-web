@@ -317,6 +317,33 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/freelancers/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/freelancers/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/freelancers/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/freelancers/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/freelancers">> = Specific
+  const handler = {} as typeof import("../../../app/api/freelancers/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/login/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/login">> = Specific
+  const handler = {} as typeof import("../../../app/api/login/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 
 
 

@@ -6,16 +6,58 @@ export const preferredRegion = "auto";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const clients = await prisma.client.findMany();
-  return Response.json(clients);
+  try {
+    const clients = await prisma.user.findMany({
+      where: {
+        role: "CLIENTE",
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        createdAt: true,
+      },
+    });
+
+    console.log("GET /api/clients → clientes encontrados:", clients.length);
+
+    return Response.json(clients);
+
+  } catch (error) {
+    console.error("GET /api/clients error:", error);
+    return Response.json({ error: "Erro ao buscar clientes" }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {
-  const data = await req.json();
+  try {
+    const data = await req.json();
 
-  const client = await prisma.client.create({
-    data,
-  });
+    if (!data.name || !data.email || !data.password) {
+      return Response.json(
+        { error: "Campos obrigatórios estão faltando." },
+        { status: 400 }
+      );
+    }
 
-  return Response.json(client);
+    const newClient = await prisma.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        password: data.password, // lembre-se de hashear!
+        phone: data.phone ?? null,
+        role: "CLIENTE",
+      },
+    });
+
+    return Response.json(newClient);
+
+  } catch (error) {
+    console.error("POST /api/clients error:", error);
+    return Response.json(
+      { error: "Erro ao criar cliente" },
+      { status: 500 }
+    );
+  }
 }

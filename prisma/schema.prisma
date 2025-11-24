@@ -7,20 +7,25 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String
+  email     String     @unique
+  password  String
+  phone     String?
+  address   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  role      UserRole   @default(CLIENTE)
+  active    Boolean    @default(true)
 
-model Client {
-  id            Int                  @id @default(autoincrement())
-  name          String
-  email         String               @unique
-  password      String
-  phone         String?
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
-  agendas       Agenda[]
-  notifications NotificationClient[]
-  payments      Payment[]
-  bookings      ServiceAgendado[]
-  works         Work[]
+  // Relations
+  prestador      Prestador?
+  agendas        Agenda[]
+  notifications  NotificationClient[]
+  payments       Payment[]
+  bookings       ServiceAgendado[]
+  works          Work[]
 }
 
 model Agenda {
@@ -28,23 +33,11 @@ model Agenda {
   title     String
   date      DateTime
   notes     String?
-  clientId  Int
+  userId    Int
   createdAt DateTime @default(now())
-  client    Client   @relation(fields: [clientId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([clientId], map: "Agenda_clientId_fkey")
-}
-
-model User {
-  id        Int        @id @default(autoincrement())
-  name      String
-  email     String     @unique
-  password  String
-  phone     String?
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  role      UserRole   @default(CLIENTE)
-  prestador Prestador?
+  @@index([userId])
 }
 
 model Prestador {
@@ -54,6 +47,7 @@ model Prestador {
   equipamento String?
   userId      Int     @unique
   user        User    @relation(fields: [userId], references: [id])
+  active      Boolean  @default(true)
 }
 
 model ServiceAgendado {
@@ -61,11 +55,11 @@ model ServiceAgendado {
   description String
   date        DateTime
   status      String
-  clientId    Int
+  userId      Int
   createdAt   DateTime @default(now())
-  client      Client   @relation(fields: [clientId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
 
-  @@index([clientId], map: "ServiceAgendado_clientId_fkey")
+  @@index([userId])
 }
 
 model NotificationClient {
@@ -73,11 +67,11 @@ model NotificationClient {
   title     String
   message   String
   read      Boolean  @default(false)
-  clientId  Int
+  userId    Int
   createdAt DateTime @default(now())
-  client    Client   @relation(fields: [clientId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([clientId], map: "NotificationClient_clientId_fkey")
+  @@index([userId])
 }
 
 model Payment {
@@ -85,11 +79,11 @@ model Payment {
   amount    Float
   method    String
   status    String
-  clientId  Int
+  userId    Int
   createdAt DateTime @default(now())
-  client    Client   @relation(fields: [clientId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([clientId], map: "Payment_clientId_fkey")
+  @@index([userId])
 }
 
 model Work {
@@ -97,11 +91,11 @@ model Work {
   title       String
   description String?
   status      String
-  clientId    Int
+  userId      Int
   createdAt   DateTime @default(now())
-  client      Client   @relation(fields: [clientId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
 
-  @@index([clientId], map: "Work_clientId_fkey")
+  @@index([userId])
 }
 
 enum UserRole {
