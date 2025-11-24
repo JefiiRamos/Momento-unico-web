@@ -1,23 +1,45 @@
-[00:00:02.482] Server  LOG      ✓ Ready in 1777ms
-[00:00:09.959] Server  LOG      ○ Compiling / ...
-[00:00:11.570] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:00:11.833] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985090125}
-[00:00:14.019] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985092309}
-[00:00:19.093] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763985097391}
-[00:02:18.112] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\client.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.114] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\[root-of-the-server]__d87c5454._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.115] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\[turbopack]_runtime.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.214] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.230] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\ssr\node_modules_next_dist_6919d953._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.235] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.239] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.241] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.245] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.248] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.251] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:02:18.255] Server  ERROR    ⨯ PrismaClientConstructorValidationError: Using engine type "client" requires either "adapter" or "accelerateUrl" to be provided to PrismaClient constructor.
-Read more at https://pris.ly/d/client-constructor
-[00:02:18.376] Browser ERROR   unhandledRejection: PrismaClientConstructorValidationError: Using engine type "client" requires either "adapter" or "accelerateUrl" to be provided to PrismaClient constructor.
-Read more at https://pris.ly/d/client-constructor
+[00:00:01.030] Server  LOG      ✓ Ready in 686ms
+[00:00:07.072] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:07.246] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:07.246] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/register","route":"/register"}
+[00:00:07.246] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763993664994}
+[00:01:46.499] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:46.916] Server  LOG     prisma:query "SELECT `momentoUnico`.`Client`.`id`, `momentoUnico`.`Client`.`name`, `momentoUnico`.`Client`.`email`, `momentoUnico`.`Client`.`password`, `momentoUnico`.`Client`.`phone`, `momentoUnico`.`Client`.`createdAt`, `momentoUnico`.`Client`.`updatedAt` FROM `momentoUnico`.`Client` WHERE (`momentoUnico`.`Client`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:47.211] Server  LOG     prisma:query "BEGIN"
+[00:01:47.595] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`User` (`id`,`name`,`email`,`password`,`createdAt`,`updatedAt`,`role`) VALUES (?,?,?,?,?,?,?)"
+[00:01:48.129] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` = ? LIMIT ? OFFSET ?"
+[00:01:48.660] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`Prestador` (`id`,`cpf`,`cnpj`,`equipamento`,`userId`) VALUES (?,?,?,?,?)"
+[00:01:49.118] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
+[00:01:49.345] Server  LOG     prisma:query "COMMIT"
+[00:01:51.345] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763993769094}
+[00:02:08.639] Server  WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.642] Server  WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.645] Server  WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.646] Server  WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.647] Server  WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.647] Server  WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:08.873] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
+Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
+[00:02:09.030] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[00:02:09.030] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:02:09.030] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboardclient","route":"/dashboardclient"}
+[00:02:09.030] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardclient color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardclient","o":"http://localhost:3000/dashboardclient","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763993786786}
+[00:09:11.521] Server  LOG      ✓ Compiled in 107ms

@@ -1,11 +1,9 @@
-// prisma.config.ts
-import 'dotenv/config'; // <- carrega o .env
-import { defineConfig, env } from 'prisma/config'; // ou de '@prisma/config' se for essa a versão
+import 'dotenv/config'
+import { defineConfig, env } from 'prisma/config'
 
 export default defineConfig({
-    schema: './prisma/schema.prisma',
-    datasource: {
-        // Lê da variável de ambiente de forma segura
-        url: env('DATABASE_URL'),
-    },
-});
+  schema: './prisma/schema.prisma',
+  datasource: {
+    url: env('DATABASE_URL'),
+  },
+})

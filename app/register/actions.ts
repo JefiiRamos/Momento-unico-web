@@ -29,13 +29,14 @@ export async function registerUser(data: RegistrationData) {
         return { error: 'CPF é obrigatório para prestadores.' }
       }
 
-      // Usamos uma transação para garantir que ambos os registros sejam criados com sucesso.
+      // Transação para criar o User + Prestador
       const newUser = await prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             name,
             email,
             password: hashedPassword,
+            role: 'PRESTADOR', // ⭐ DEFINIMOS AQUI
           },
         })
 
@@ -43,22 +44,25 @@ export async function registerUser(data: RegistrationData) {
           data: {
             userId: user.id,
             cpf,
-            cnpj: cnpj || null, // Garante que seja null se estiver vazio
+            cnpj: cnpj || null,
             equipamento: equipamento || null,
           },
         })
         return user
       })
+
       return { success: true, userId: newUser.id }
     } else {
-      // Lógica para criar um usuário 'cliente'
+      // Criação de CLIENTE
       const newUser = await prisma.user.create({
         data: {
           name,
           email,
           password: hashedPassword,
+          role: 'CLIENTE', // ⭐ DEFINIMOS AQUI
         },
       })
+
       return { success: true, userId: newUser.id }
     }
   } catch (error) {
