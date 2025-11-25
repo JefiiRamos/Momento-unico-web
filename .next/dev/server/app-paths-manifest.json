@@ -1,6 +1,5 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
-  "/api/freelancers/[id]/route": "app/api/freelancers/[id]/route.js",
-  "/api/freelancers/route": "app/api/freelancers/route.js",
-  "/freelancers/page": "app/freelancers/page.js"
+  "/api/notifications/route": "app/api/notifications/route.js",
+  "/notifications/page": "app/notifications/page.js",
+  "/works/page": "app/works/page.js"
 }
