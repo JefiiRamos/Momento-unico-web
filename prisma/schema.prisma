@@ -8,24 +8,17 @@ datasource db {
 }
 
 model User {
-  id        Int        @id @default(autoincrement())
-  name      String
-  email     String     @unique
-  password  String
-  phone     String?
-  address   String?
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  role      UserRole   @default(CLIENTE)
-  active    Boolean    @default(true)
+  id    Int    @id @default(autoincrement())
+  name  String
+  email String @unique
 
-  // Relations
-  prestador      Prestador?
-  agendas        Agenda[]
-  notifications  NotificationClient[]
-  payments       Payment[]
-  bookings       ServiceAgendado[]
-  works          Work[]
+  bookings ServiceAgendado[]
+  works    Work[]
+
+  agendas       Agenda[] // <--- adicionando relação inversa
+  prestador     Prestador? // <--- 1:1 (pois userId é unique)
+  notifications NotificationClient[] // <--- relação inversa
+  payments      Payment[] // <--- relação inversa
 }
 
 model Agenda {
@@ -47,7 +40,7 @@ model Prestador {
   equipamento String?
   userId      Int     @unique
   user        User    @relation(fields: [userId], references: [id])
-  active      Boolean  @default(true)
+  active      Boolean @default(true)
 }
 
 model ServiceAgendado {
@@ -91,11 +84,16 @@ model Work {
   title       String
   description String?
   status      String
-  userId      Int
   createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+}
+
+enum WorkStatus {
+  PENDENTE
+  EM_ANDAMENTO
+  CONCLUIDO
 }
 
 enum UserRole {

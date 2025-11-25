@@ -1,5 +1,4 @@
 {
-  "/api/notifications/route": "app/api/notifications/route.js",
-  "/notifications/page": "app/notifications/page.js",
+  "/api/works/route": "app/api/works/route.js",
   "/works/page": "app/works/page.js"
 }
