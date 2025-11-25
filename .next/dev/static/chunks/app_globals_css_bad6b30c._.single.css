@@ -694,10 +694,6 @@
     order: 9999;
   }
 
-  .col-span-3 {
-    grid-column: span 3 / span 3;
-  }
-
   .col-start-2 {
     grid-column-start: 2;
   }
@@ -1493,10 +1489,6 @@
 
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .grid-cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .grid-cols-\[0_1fr\] {
@@ -3381,18 +3373,6 @@
   }
 
   @media (hover: hover) {
-    .hover\:\!bg-red-500\/10:hover {
-      background-color: #fb2c361a !important;
-    }
-
-    @supports (color: color-mix(in lab, red, red)) {
-      .hover\:\!bg-red-500\/10:hover {
-        background-color: color-mix(in oklab, var(--color-red-500) 10%, transparent) !important;
-      }
-    }
-  }
-
-  @media (hover: hover) {
     .hover\:bg-accent:hover {
       background-color: var(--accent);
     }
@@ -3497,12 +3477,6 @@
   @media (hover: hover) {
     .hover\:bg-sidebar-accent:hover {
       background-color: var(--sidebar-accent);
-    }
-  }
-
-  @media (hover: hover) {
-    .hover\:\!text-red-500:hover {
-      color: var(--color-red-500) !important;
     }
   }
 

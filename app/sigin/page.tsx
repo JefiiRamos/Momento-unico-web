@@ -15,9 +15,11 @@ export default function SignIn() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    setIsLoading(true) // Inicia o estado de carregamento
 
     try {
       const res = await fetch('/api/login', {
@@ -46,6 +48,8 @@ export default function SignIn() {
 
     } catch (error) {
       toast.error('Erro ao conectar ao servidor')
+    } finally {
+      setIsLoading(false) // Finaliza o estado de carregamento, independente do sucesso ou falha
     }
   }
 
@@ -96,13 +100,14 @@ export default function SignIn() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    disabled={isLoading}
                   >
                     {showPassword ? '👁️' : '🙈'}
                   </button>
                 </div>
               </div>
 
-              <Button type="submit" className="w-full" size="lg">
+              <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
                 Entrar
               </Button>
 

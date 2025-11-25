@@ -11,14 +11,17 @@ model User {
   id    Int    @id @default(autoincrement())
   name  String
   email String @unique
+  password String
+  role  UserRole @default(CLIENTE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   bookings ServiceAgendado[]
   works    Work[]
-
-  agendas       Agenda[] // <--- adicionando relação inversa
-  prestador     Prestador? // <--- 1:1 (pois userId é unique)
-  notifications NotificationClient[] // <--- relação inversa
-  payments      Payment[] // <--- relação inversa
+  agendas       Agenda[]
+  prestador     Prestador?
+  notifications NotificationClient[]
+  payments      Payment[]
 }
 
 model Agenda {
@@ -29,6 +32,7 @@ model Agenda {
   userId    Int
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+  // role
 
   @@index([userId])
 }
@@ -37,10 +41,13 @@ model Prestador {
   id          Int     @id @default(autoincrement())
   cpf         String
   cnpj        String?
+  email String @unique
+  password String
   equipamento String?
   userId      Int     @unique
   user        User    @relation(fields: [userId], references: [id])
   active      Boolean @default(true)
+  
 }
 
 model ServiceAgendado {

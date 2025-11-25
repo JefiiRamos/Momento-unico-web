@@ -1,320 +1,43 @@
-[00:00:01.283] Server  LOG      ✓ Ready in 847ms
-[00:00:05.147] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:05.675] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:05.675] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
-[00:00:05.675] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764041757593}
-[00:01:28.876] Server  LOG      ✓ Compiled in 217ms
-[00:01:29.766] Browser ERROR   ./app/works/page.tsx:86:3
-Parsing ecmascript source code failed
-  84 |       technicalDescription: "Duas câmeras...",
-  85 |       observation: "Palco com pouca luz."
-> 86 |   async function loadWorks() {
-     |   ^^^^^
-  87 |     try {
-  88 |       setIsLoading(true);
-  89 |       const response = await fetch('/api/works');
-
-Expected ',', got 'async'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:36.699] Server  LOG      ✓ Compiled in 188ms
-[00:01:37.858] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:44.368] Server  ERROR    ⨯ ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-
-
-[00:01:44.486] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:45.174] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:45.174] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:45.558] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:45.961] Browser ERROR   uncaughtError: Error: ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-
-
-[00:01:46.178] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:01:46.265] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:02:27.793] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:02:41.359] Browser ERROR   ./app/works/page.tsx:399:10
-Parsing ecmascript source code failed
-  397 |             );
-  398 |           })
-> 399 |         </div>
-      |          ^^^^^
-  400 |
-  401 |         {/* modal de leitura/edição */}
-  402 |         {selectedJob && (
-
-Unterminated regexp literal
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:02:44.079] Browser ERROR   ./app/works/page.tsx:398:13
-Parsing ecmascript source code failed
-  396 |               </Card>
-  397 |             );
-> 398 |           })}
-      |             ^
-  399 |         </div>
-  400 |
-  401 |         {/* modal de leitura/edição */}
-
-Expected '</', got '}'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:02:45.410] Browser ERROR   ./app/works/page.tsx:86:3
-Parsing ecmascript source code failed
-  84 |       technicalDescription: "Duas câmeras...",
-  85 |       observation: "Palco com pouca luz."
-> 86 |   async function loadWorks() {
-     |   ^^^^^
-  87 |     try {
-  88 |       setIsLoading(true);
-  89 |       const response = await fetch('/api/works');
-
-Expected ',', got 'async'
-
-Import traces:
-  Client Component Browser:
-    ./app/works/page.tsx [Client Component Browser]
-    ./app/works/page.tsx [Server Component]
-
-  Client Component SSR:
-    ./app/works/page.tsx [Client Component SSR]
-    ./app/works/page.tsx [Server Component]
-[00:02:46.666] Server  LOG      ✓ Compiled in 73ms
-[00:02:47.334] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:02:47.855] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:02:47.855] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
-[00:02:47.855] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764041919772}
-[00:03:28.986] Server  LOG      ✓ Compiled in 243ms
-[00:20:27.939] Server  LOG      ✓ Compiled in 166ms
-[00:20:33.473] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__96613cfa._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.502] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.529] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.541] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\node_modules_next_969b5b63._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.547] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.552] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.564] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.565] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.567] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.570] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:20:33.575] Server  ERROR   PrismaClientInitializationError: 
-Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].work.findMany()` invocation in
-C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__96613cfa._.js:83:152
-
-  80 ;
-  81 ;
-  82 async function GET() {
-→ 83     const works = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].work.findMany(
-Can't reach database server at `217.196.51.2:3310`
-
-Please make sure your database server is running at `217.196.51.2:3310`.
-[00:20:33.690] Browser ERROR   unhandledRejection: SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+[00:00:01.480] Server  LOG      ✓ Ready in 949ms
+[00:00:05.526] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
+[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087435439}
+[00:00:09.148] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
+[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087438919}
+[00:00:23.595] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/forgotPassword color: rgb(120, 120, 120) color: inherit {"dp":"/forgotPassword","o":"http://localhost:3000/forgotPassword","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087453144}
+[00:00:24.526] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087454082}
+[00:00:25.916] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087455468}
+[00:00:54.843] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087484397}
+[00:01:12.791] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:12.947] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\node_modules_04a202b1._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.948] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__a0da455f._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.976] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.984] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.992] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.995] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:12.996] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.001] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.002] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.007] Server  WARN    Error: Route "/api/login" used `cookies().set`. `cookies()` returns a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:01:13.008] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__a0da455f._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.009] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.010] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\node_modules_04a202b1._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.010] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.011] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.011] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.012] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.013] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.013] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:13.014] Server  ERROR   Erro na API de login: TypeError: cookieStore.set is not a function
+[00:07:33.564] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
+[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087883335}
+[00:07:46.617] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:07:47.555] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardfreela color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardfreela","o":"http://localhost:3000/dashboardfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087897100}
+[00:08:02.333] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087911886}
+[00:08:11.072] Server  LOG     prisma:query "SELECT 1"
+[00:08:11.267] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"

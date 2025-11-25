@@ -1,73 +1,75 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import bcrypt from "bcryptjs";
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import bcrypt from 'bcryptjs'
+import jwt from 'jsonwebtoken'
+import { cookies } from 'next/headers'
+import type { User } from '@prisma/client' 
 
-export async function POST(req: Request) {
+export async function POST(request: Request) {
   try {
-    console.log("📥 [LOGIN] Requisição recebida");
-
-    const body = await req.json();
-    console.log("📩 [LOGIN] Body recebido:", body);
-
-    const { email, password } = body;
+    const body = await request.json()
+    const { email, password } = body
 
     if (!email || !password) {
-      console.warn("⚠️ [LOGIN] Campos faltando:", { email, password });
       return NextResponse.json(
-        { success: false, message: "Email e senha são obrigatórios." },
+        { success: false, message: 'Email e senha são obrigatórios.' },
         { status: 400 }
-      );
+      )
     }
 
-    console.log("🔎 [LOGIN] Buscando usuário com email:", email);
-
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: { prestador: true },
-    });
-
-    console.log("📘 [LOGIN] Resultado da busca do usuário:", user);
+    const user: User | null = await prisma.user.findUnique({
+      where: { email }
+    })
 
     if (!user) {
-      console.warn("❌ [LOGIN] Usuário não encontrado:", email);
       return NextResponse.json(
-        { success: false, message: "Usuário não encontrado." },
-        { status: 400 }
-      );
+        { success: false, message: 'Credenciais inválidas.' },
+        { status: 401 }
+      )
     }
 
-    console.log("🔐 [LOGIN] Validando senha...");
-
-    const isValid = await bcrypt.compare(password, user.password);
-
-    console.log("🔍 [LOGIN] Resultado da validação da senha:", isValid);
-
-    if (!isValid) {
-      console.warn("❌ [LOGIN] Senha incorreta para usuário:", email);
+    if (!user.password) {
       return NextResponse.json(
-        { success: false, message: "Senha incorreta." },
-        { status: 400 }
-      );
+        { success: false, message: 'Erro interno no usuário.' },
+        { status: 500 }
+      )
     }
 
-    console.log("✅ [LOGIN] Login realizado com sucesso! Usuário:", {
-      id: user.id,
-      role: user.role,
-      email: user.email,
-    });
+    const isPasswordValid = await bcrypt.compare(password, user.password)
+
+    if (!isPasswordValid) {
+      return NextResponse.json(
+        { success: false, message: 'Credenciais inválidas.' },
+        { status: 401 }
+      )
+    }
+
+    const jwtSecret = process.env.JWT_SECRET
+    if (!jwtSecret) {
+      console.error("JWT_SECRET não está definida no .env.local")
+      return NextResponse.json(
+        { success: false, message: 'Erro do servidor.' },
+        { status: 500 }
+      )
+    }
+
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, role: user.role },
+      jwtSecret,
+      { expiresIn: '7d' }
+    )
 
     return NextResponse.json({
       success: true,
-      message: "Login realizado com sucesso!",
-      role: user.role,
-      userId: user.id,
-    });
+      message: 'Login realizado com sucesso!',
+      role: user.role
+    })
 
   } catch (error) {
-    console.error("🔥 [LOGIN] Erro inesperado no login:", error);
+    console.error('Erro na API de login:', error)
     return NextResponse.json(
-      { success: false, message: "Erro interno no servidor." },
+      { success: false, message: 'Erro interno do servidor.' },
       { status: 500 }
-    );
+    )
   }
 }
