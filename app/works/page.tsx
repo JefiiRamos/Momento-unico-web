@@ -45,7 +45,7 @@ interface Job {
   observation: string;
 }
 
-export default function WorksFreelaPage() {
+export default function Works() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -99,8 +99,16 @@ export default function WorksFreelaPage() {
 
   // Filtros
   const filteredJobs = useMemo(() => {
-    const parseDate = (str: string) => {
+    // CORREÇÃO APLICADA AQUI: Garante que a data não é undefined antes de usar split
+    const parseDate = (str: string | undefined): number => {
+      if (!str || typeof str !== 'string' || !str.includes('/')) {
+        return 0; // Retorna 0 para que a ordenação não quebre
+      }
+
       const [d, m, y] = str.split("/").map(Number);
+      if (isNaN(d) || isNaN(m) || isNaN(y)) {
+        return 0; 
+      }
       return new Date(y, m - 1, d).getTime();
     };
 

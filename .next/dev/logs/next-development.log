@@ -1,43 +1,135 @@
-[00:00:01.480] Server  LOG      ✓ Ready in 949ms
-[00:00:05.526] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
-[00:00:06.125] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087435439}
-[00:00:09.148] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
-[00:00:09.365] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087438919}
-[00:00:23.595] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/forgotPassword color: rgb(120, 120, 120) color: inherit {"dp":"/forgotPassword","o":"http://localhost:3000/forgotPassword","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087453144}
-[00:00:24.526] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087454082}
-[00:00:25.916] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087455468}
-[00:00:54.843] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087484397}
-[00:01:12.791] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:01:12.947] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\node_modules_04a202b1._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.948] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__a0da455f._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.976] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.984] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.992] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.995] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:12.996] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.001] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.002] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.007] Server  WARN    Error: Route "/api/login" used `cookies().set`. `cookies()` returns a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
-[00:01:13.008] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__a0da455f._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.009] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.010] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\node_modules_04a202b1._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.010] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.011] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.011] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.012] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.013] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.013] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
-[00:01:13.014] Server  ERROR   Erro na API de login: TypeError: cookieStore.set is not a function
-[00:07:33.564] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
-[00:07:33.787] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087883335}
-[00:07:46.617] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:07:47.555] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardfreela color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardfreela","o":"http://localhost:3000/dashboardfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087897100}
-[00:08:02.333] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764087911886}
-[00:08:11.072] Server  LOG     prisma:query "SELECT 1"
-[00:08:11.267] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:00:01.511] Server  LOG      ✓ Ready in 1026ms
+[00:00:05.543] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:06.248] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__4a0cd2fb._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:00:06.277] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:00:06.279] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:00:06.281] Server  ERROR   TypeError: Cannot read properties of undefined (reading 'id')
+[00:00:06.284] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:06.285] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:00:06.285] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764099741477}
+[00:00:07.185] Browser ERROR   unhandledRejection: SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+[00:03:51.560] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:03:51.822] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:03:51.822] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:03:51.822] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764099967302}
+[00:03:58.453] Browser ERROR   `value` prop on `%s` should not be null. Consider using an empty string to clear the component or `undefined` for uncontrolled components. textarea
+[00:03:58.453] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:03:58.453] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:04:13.347] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:04:13.347] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:04:30.382] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:04:30.619] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:04:30.619] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:04:30.619] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100006093}
+[00:04:53.627] Server  ERROR    ⨯ Detected default export in '[project]/app/api/works/[id]/route.ts'. Export a named export for each HTTP method instead.
+[00:04:53.628] Server  ERROR    ⨯ No HTTP methods exported in '[project]/app/api/works/[id]/route.ts'. Export a named export for each HTTP method.
+[00:04:56.554] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:04:56.809] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:04:56.809] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:04:56.809] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100032276}
+[00:05:25.962] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:05:26.199] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:05:26.199] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:05:26.199] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100061674}
+[00:05:29.304] Browser ERROR   `value` prop on `%s` should not be null. Consider using an empty string to clear the component or `undefined` for uncontrolled components. textarea
+[00:05:29.304] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:05:29.304] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:05:46.004] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:05:46.005] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__e468ea29._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:05:46.006] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:05:46.007] Server  WARN    Error: Route "/api/works/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:07:44.009] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:07:44.249] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:07:44.249] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:07:44.249] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100199728}
+[00:07:48.427] Browser ERROR   `value` prop on `%s` should not be null. Consider using an empty string to clear the component or `undefined` for uncontrolled components. textarea
+[00:07:48.427] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:07:48.427] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:07:51.515] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:07:51.736] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:07:51.736] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:07:51.736] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100207215}
+[00:07:54.117] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:54.118] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__e468ea29._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:54.119] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:54.120] Server  WARN    Error: Route "/api/works/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:11:12.660] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:11:12.915] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:11:12.915] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:11:12.916] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100408385}
+[00:11:17.356] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:11:17.357] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__e468ea29._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:11:17.358] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:11:17.360] Server  WARN    Error: Route "/api/works/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:12:18.388] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100473861}
+[00:12:20.683] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:12:21.053] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:14:52.725] Server  LOG     prisma:query "SELECT 1"
+[00:14:53.050] Server  LOG     prisma:query "BEGIN"
+[00:14:53.763] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`User` (`id`,`name`,`email`,`password`,`createdAt`,`updatedAt`,`role`) VALUES (?,?,?,?,?,?,?)"
+[00:14:54.441] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` = ? LIMIT ? OFFSET ?"
+[00:14:54.734] Server  LOG     prisma:query "COMMIT"
+[00:14:55.027] Server  LOG     prisma:query "BEGIN"
+[00:14:55.580] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`Prestador` (`id`,`cpf`,`cnpj`,`equipamento`,`userId`,`active`) VALUES (?,?,?,?,?,?)"
+[00:14:56.154] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
+[00:14:56.778] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:14:56.972] Server  LOG     prisma:query "COMMIT"
+[00:14:57.378] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:14:57.709] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:16:11.291] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:16:11.704] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:16:11.705] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:16:11.705] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100707175}
+[00:16:12.208] Server  LOG     prisma:query "SELECT 1"
+[00:16:12.466] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:16:12.695] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:16:28.166] Server  LOG     prisma:query "SELECT 1"
+[00:16:28.185] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:16:28.185] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:16:28.185] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100723399}
+[00:16:28.485] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:16:28.799] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:16:29.102] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:16:29.392] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:16:32.428] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100727899}
+[00:16:37.081] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:16:37.081] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:16:37.081] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764100732415}
+[00:16:37.179] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:16:37.510] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:16:37.826] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:16:38.115] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:21:43.738] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\ssr\[root-of-the-server]__de04400c._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:21:43.740] Server  ERROR    ⨯ TypeError: Cannot read properties of undefined (reading 'toString')
+[00:21:44.193] Browser ERROR   uncaughtError: TypeError: Cannot read properties of undefined (reading 'toString')
+[00:22:07.815] Server  LOG      ✓ Compiled in 110ms
+[00:22:08.509] Server  WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:22:09.111] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:22:09.812] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:22:09.812] Browser WARN    The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+[00:22:09.930] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:22:09.930] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboard","route":"/dashboard"}
+[00:22:09.930] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764101065404}
+[00:22:10.821] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:22:11.178] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"

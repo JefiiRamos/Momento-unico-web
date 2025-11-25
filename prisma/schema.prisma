@@ -1,109 +1,117 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id    Int    @id @default(autoincrement())
-  name  String
-  email String @unique
-  password String
-  role  UserRole @default(CLIENTE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  bookings ServiceAgendado[]
-  works    Work[]
-  agendas       Agenda[]
-  prestador     Prestador?
-  notifications NotificationClient[]
-  payments      Payment[]
+  id            Int                  @id @default(autoincrement())
+  name          String
+  email         String               @unique
+  password      String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  role          UserRole             @default(CLIENTE)
+  agendas       Agenda[]
+  notifications NotificationClient[]
+  payments      Payments[]
+  prestador     Prestador?
+  bookings      ServiceAgendado[]
+  works         Work[]
 }
 
 model Agenda {
-  id        Int      @id @default(autoincrement())
-  title     String
-  date      DateTime
-  notes     String?
-  userId    Int
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
-  // role
+  id        Int      @id @default(autoincrement())
+  title     String
+  date      DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+  @@index([userId])
 }
 
 model Prestador {
-  id          Int     @id @default(autoincrement())
-  cpf         String
-  cnpj        String?
-  email String @unique
-  password String
-  equipamento String?
-  userId      Int     @unique
-  user        User    @relation(fields: [userId], references: [id])
-  active      Boolean @default(true)
-  
+  id          Int     @id @default(autoincrement())
+  cpf         String
+  cnpj        String?
+  equipamento String?
+  userId      Int     @unique
+  active      Boolean @default(true)
+  user        User    @relation(fields: [userId], references: [id])
 }
 
 model ServiceAgendado {
-  id          Int      @id @default(autoincrement())
-  description String
-  date        DateTime
-  status      String
-  userId      Int
-  createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id])
+  id          Int      @id @default(autoincrement())
+  description String
+  date        DateTime
+  status      String
+  createdAt   DateTime @default(now())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+  @@index([userId])
 }
 
 model NotificationClient {
-  id        Int      @id @default(autoincrement())
-  title     String
-  message   String
-  read      Boolean  @default(false)
-  userId    Int
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+  @@index([userId])
 }
 
-model Payment {
-  id        Int      @id @default(autoincrement())
-  amount    Float
-  method    String
-  status    String
-  userId    Int
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+model Payments {
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  method    String
+  status    String
+  userId    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+  @@index([userId])
 }
 
 model Work {
-  id          Int      @id @default(autoincrement())
-  title       String
-  description String?
-  status      String
-  createdAt   DateTime @default(now())
+  id                Int      @id @default(autoincrement())
+  title             String
+  
+  // NOVOS CAMPOS OBRIGATÓRIOS COM VALOR PADRÃO (@default)
+  client            String @default("Cliente Desconhecido") // Valor para as 2 linhas existentes
+  dueDate           String @default("01/01/2000") // Valor para as 2 linhas existentes
+  urgency           String @default("Baixa") // Valor para as 2 linhas existentes
+  difficulty        String @default("Média") // Valor para as 2 linhas existentes
+  freelancerResponsible String @default("Não Atribuído") // Valor para as 2 linhas existentes
 
-  userId Int
-  user   User @relation(fields: [userId], references: [id])
+  status            String
+  
+  // CAMPOS OPCIONAIS (COM ?) - Não precisam de @default
+  details           String? 
+  technicalDescription  String?
+  observation           String?
+  description       String? 
+  
+  // Campos de sistema
+  createdAt         DateTime @default(now())
+
+  // Relacionamento com o usuário
+  userId            Int
+  user              User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
-enum WorkStatus {
-  PENDENTE
-  EM_ANDAMENTO
-  CONCLUIDO
-}
 
 enum UserRole {
-  CLIENTE
-  PRESTADOR
+  CLIENTE
+  PRESTADOR
 }

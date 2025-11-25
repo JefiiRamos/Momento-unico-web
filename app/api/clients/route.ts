@@ -11,13 +11,6 @@ export async function GET() {
       where: {
         role: "CLIENTE",
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        createdAt: true,
-      },
     });
 
     console.log("GET /api/clients → clientes encontrados:", clients.length);
@@ -46,7 +39,6 @@ export async function POST(req: Request) {
         name: data.name,
         email: data.email,
         password: data.password, // lembre-se de hashear!
-        phone: data.phone ?? null,
         role: "CLIENTE",
       },
     });
