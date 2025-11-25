@@ -1,83 +1,202 @@
-[00:00:00.876] Server  LOG      ✓ Ready in 442ms
-[00:00:02.318] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:02.799] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:02.799] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
-[00:00:02.799] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764012091501}
-[00:00:04.340] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:00:04.836] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:00:10.131] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:00:10.662] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:00:10.922] Server  LOG     prisma:query "BEGIN"
-[00:00:11.465] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:00:12.140] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:00:12.731] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:00:12.991] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:00:13.346] Server  LOG     prisma:query "COMMIT"
-[00:00:13.756] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:00:14.741] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:02:34.185] Server  LOG      ✓ Compiled in 99ms
-[00:02:34.388] Server  LOG     prisma:query "SELECT 1"
-[00:02:34.754] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:02:35.028] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:02:38.174] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:02:38.550] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:02:38.939] Server  LOG     prisma:query "BEGIN"
-[00:02:39.232] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:02:39.574] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:02:40.603] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:02:40.907] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:02:42.477] Server  LOG     prisma:query "COMMIT"
-[00:02:42.884] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:02:43.120] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:03:10.746] Server  LOG      ✓ Compiled in 47ms
-[00:03:13.544] Server  LOG     prisma:query "SELECT 1"
-[00:03:13.820] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:03:14.045] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:03:14.345] Server  LOG     prisma:query "BEGIN"
-[00:03:15.633] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:03:15.915] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:03:16.233] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:03:16.440] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:03:16.629] Server  LOG     prisma:query "COMMIT"
-[00:03:16.843] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:03:17.360] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:03:25.183] Server  LOG      ✓ Compiled in 43ms
-[00:03:27.975] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:03:28.229] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:03:28.501] Server  LOG     prisma:query "BEGIN"
-[00:03:28.689] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:03:28.876] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:03:29.069] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:03:29.258] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:03:29.448] Server  LOG     prisma:query "COMMIT"
-[00:03:29.741] Server  LOG     prisma:query "SELECT 1"
-[00:03:29.929] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:03:30.120] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:03:33.185] Server  LOG      ✓ Compiled in 49ms
-[00:05:52.888] Server  LOG      ✓ Compiled in 108ms
-[00:05:54.487] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:05:54.906] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:05:57.241] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:05:57.699] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:05:57.935] Server  LOG     prisma:query "BEGIN"
-[00:05:58.319] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:05:58.845] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:06:00.160] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:06:01.080] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:06:01.346] Server  LOG     prisma:query "COMMIT"
-[00:06:02.327] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:06:02.737] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:07:36.839] Server  LOG      ✓ Compiled in 135ms
-[00:07:37.070] Server  LOG     prisma:query "SELECT 1"
-[00:07:37.339] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:07:37.634] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
-[00:07:42.884] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:07:43.136] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:07:43.499] Server  LOG     prisma:query "BEGIN"
-[00:07:43.752] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:07:44.008] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
-[00:07:44.883] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
-[00:07:45.811] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:07:46.161] Server  LOG     prisma:query "COMMIT"
-[00:07:46.529] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:07:46.777] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?)"
+[00:00:01.302] Server  LOG      ✓ Ready in 808ms
+[00:00:04.819] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:05.165] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:05.165] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:00:05.165] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764037345401}
+[00:00:06.218] Browser ERROR   {}
+[00:01:43.892] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:01:44.230] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:01:44.230] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:01:44.230] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764037444473}
+[00:01:46.043] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:01:46.438] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"
+[00:01:51.344] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.345] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.352] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.357] Server  WARN    Error: Route "/api/freelancers/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:01:51.390] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.445] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.454] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.477] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\node_modules_next_675c03b7._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.487] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.491] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.497] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.508] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.512] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.517] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:01:51.521] Server  ERROR   PUT ERROR: PrismaClientValidationError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update()` invocation in
+C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js:86:163
+
+  83 const data = await req.json();
+  84 const { name, email, password, cpf, cnpj, equipamento, active } = data;
+  85 // atualiza prestador
+→ 86 const updated = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update({
+       where: {
+     +   id: Int
+       },
+       data: {
+         cpf: undefined,
+         cnpj: undefined,
+         equipamento: undefined,
+         active: true,
+         user: {
+           update: {
+             name: undefined,
+             email: undefined
+           }
+         }
+       },
+       include: {
+         user: true
+       }
+     })
+
+Argument `id` is missing.
+[00:02:21.327] Server  LOG     prisma:query "SELECT 1"
+[00:02:21.524] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:02:21.718] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"
+[00:04:49.982] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:04:50.315] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:04:50.315] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:04:50.315] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764037630559}
+[00:04:50.407] Server  LOG     prisma:query "SELECT 1"
+[00:04:50.602] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:04:50.799] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"
+[00:04:53.543] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.544] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.545] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.546] Server  WARN    Error: Route "/api/freelancers/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:04:53.552] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.556] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.558] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.559] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\node_modules_next_675c03b7._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.560] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.560] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.561] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.561] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.562] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.562] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:04:53.563] Server  ERROR   PUT ERROR: PrismaClientValidationError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update()` invocation in
+C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js:86:163
+
+  83 const data = await req.json();
+  84 const { name, email, password, cpf, cnpj, equipamento, active } = data;
+  85 // atualiza prestador
+→ 86 const updated = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update({
+       where: {
+     +   id: Int
+       },
+       data: {
+         cpf: undefined,
+         cnpj: undefined,
+         equipamento: undefined,
+         active: true,
+         user: {
+           update: {
+             name: undefined,
+             email: undefined
+           }
+         }
+       },
+       include: {
+         user: true
+       }
+     })
+
+Argument `id` is missing.
+[00:06:50.009] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:06:50.368] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:06:50.368] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:06:50.368] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764037750610}
+[00:06:51.537] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:06:51.965] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"
+[00:06:55.244] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.244] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.245] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.247] Server  WARN    Error: Route "/api/freelancers/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:06:55.252] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.253] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.254] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.294] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\node_modules_next_675c03b7._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.295] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.296] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.296] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.297] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.298] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.299] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:06:55.300] Server  ERROR   Erro ao atualizar freelancer: PrismaClientValidationError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.findUnique()` invocation in
+C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js:86:165
+
+  83 const data = await req.json();
+  84 const { name, email, cpf, cnpj, equipamento, active } = data;
+  85 // Atualiza primeiro o user (caso name ou email venham no body)
+→ 86 const prestador = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.findUnique({
+       where: {
+     +   id: Int
+       }
+     })
+
+Argument `id` is missing.
+[00:08:34.016] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.017] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.018] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.019] Server  WARN    Error: Route "/api/freelancers/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:08:34.238] Server  LOG     prisma:query "SELECT 1"
+[00:08:34.241] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.242] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.243] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.255] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\node_modules_next_675c03b7._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.256] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.257] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.258] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.259] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.260] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.265] Server  ERROR   C:\Users\jefii\Downloads\Momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:08:34.266] Server  ERROR   PUT ERROR: PrismaClientValidationError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update()` invocation in
+C:\Users\jefii\Downloads\Momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__f60bb712._.js:86:163
+
+  83 const data = await req.json();
+  84 const { name, email, password, cpf, cnpj, equipamento, active } = data;
+  85 // atualiza prestador
+→ 86 const updated = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].prestador.update({
+       where: {
+     +   id: Int
+       },
+       data: {
+         cpf: undefined,
+         cnpj: undefined,
+         equipamento: undefined,
+         active: true,
+         user: {
+           update: {
+             name: undefined,
+             email: undefined
+           }
+         }
+       },
+       include: {
+         user: true
+       }
+     })
+
+Argument `id` is missing.
+[00:11:51.774] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:11:52.206] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:11:52.206] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/freelancers","route":"/freelancers"}
+[00:11:52.206] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764038052450}
+[00:11:53.283] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:11:53.659] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"
+[00:11:56.367] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:11:56.744] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:11:56.942] Server  LOG     prisma:query "BEGIN"
+[00:11:57.318] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id` FROM `momentoUnico`.`Prestador` WHERE (`momentoUnico`.`Prestador`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:11:57.697] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Prestador` SET `active` = ? WHERE (`momentoUnico`.`Prestador`.`id` IN (?) AND (`momentoUnico`.`Prestador`.`id` = ? AND 1=1))"
+[00:11:58.074] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE `momentoUnico`.`Prestador`.`id` = ? LIMIT ? OFFSET ?"
+[00:11:58.262] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:11:58.451] Server  LOG     prisma:query "COMMIT"
+[00:11:58.658] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:11:58.851] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`address`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role`, `momentoUnico`.`User`.`active` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?,?,?,?,?,?)"

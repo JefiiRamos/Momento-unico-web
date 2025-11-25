@@ -35,7 +35,7 @@ import { Input } from '@/components/ui/input';
 import { CircleX, MoreVertical, PenLine } from 'lucide-react';
 
 interface Freelancer {
-    id: number; // id do Prestador
+    id: number;
     cpf: string;
     cnpj?: string;
     equipamento?: string;
@@ -62,11 +62,7 @@ export function FreelancersList() {
     });
 
     const [isEditOpen, setIsEditOpen] = useState(false);
-
-    // loading geral
     const [isPageLoading, setIsPageLoading] = useState(true);
-
-    // loading de ação (create / edit / toggle)
     const [isActionLoading, setIsActionLoading] = useState(false);
     const [loadingMessage, setLoadingMessage] = useState<string>('');
 
@@ -146,32 +142,36 @@ export function FreelancersList() {
 
             const res = await fetch(`/api/freelancers/${selected.id}`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form),
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: form.name,
+                    email: form.email,
+                    password: form.password || undefined,
+                    cpf: form.cpf,
+                    cnpj: form.cnpj,
+                    equipamento: form.equipamento,
+                    active: form.active,
+                }),
             });
 
             if (!res.ok) throw new Error();
 
-            toast.success('Freelancer atualizado com sucesso!');
+            toast.success("Freelancer atualizado com sucesso!");
 
             setIsEditOpen(false);
             await loadFreelancers();
         } catch {
-            toast.error('Erro ao atualizar freelancer');
+            toast.error("Erro ao atualizar freelancer");
         } finally {
             setIsActionLoading(false);
-            setLoadingMessage('');
+            setLoadingMessage("");
         }
     }
 
     async function toggleActive(f: Freelancer) {
         try {
             setIsActionLoading(true);
-            setLoadingMessage(
-                f.active
-                    ? 'Desativando freelancer...'
-                    : 'Ativando freelancer...'
-            );
+            setLoadingMessage(f.active ? 'Desativando...' : 'Ativando...');
 
             const res = await fetch(`/api/freelancers/${f.id}`, {
                 method: 'PUT',
@@ -182,9 +182,7 @@ export function FreelancersList() {
             if (!res.ok) throw new Error();
 
             toast.success(
-                `Freelancer ${
-                    !f.active ? 'ativado' : 'desativado'
-                } com sucesso!`
+                `Freelancer ${!f.active ? 'ativado' : 'desativado'} com sucesso!`
             );
 
             await loadFreelancers();
@@ -202,7 +200,6 @@ export function FreelancersList() {
         <>
             <ToastContainer position="top-right" autoClose={2000} />
 
-            {/* Overlay de loading em tela inteira */}
             {showFullScreenLoading && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur">
                     <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-8 py-6 shadow-xl">
@@ -231,82 +228,29 @@ export function FreelancersList() {
 
                             <DialogContent className="sm:max-w-[500px]">
                                 <DialogHeader>
-                                    <DialogTitle>
-                                        Cadastrar Freelancer
-                                    </DialogTitle>
+                                    <DialogTitle>Cadastrar Freelancer</DialogTitle>
                                     <DialogDescription>
                                         Preencha os dados abaixo
                                     </DialogDescription>
                                 </DialogHeader>
 
                                 <div className="space-y-3">
-                                    <Input
-                                        placeholder="Nome"
-                                        value={form.name}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                name: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        placeholder="Email"
-                                        value={form.email}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                email: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        placeholder="Senha"
-                                        type="password"
-                                        value={form.password}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                password: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        placeholder="CPF"
-                                        value={form.cpf}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                cpf: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        placeholder="CNPJ"
-                                        value={form.cnpj}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                cnpj: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        placeholder="Equipamento"
-                                        value={form.equipamento}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                equipamento: e.target.value,
-                                            })
-                                        }
-                                    />
+                                    {['name','email','password','cpf','cnpj','equipamento'].map((field) => (
+                                        <Input
+                                            key={field}
+                                            placeholder={field === 'password' ? 'Senha' :
+                                                field.charAt(0).toUpperCase() + field.slice(1)}
+                                            type={field === 'password' ? 'password' : 'text'}
+                                            value={(form as any)[field]}
+                                            onChange={(e) =>
+                                                setForm({ ...form, [field]: e.target.value })
+                                            }
+                                        />
+                                    ))}
                                 </div>
 
                                 <DialogFooter>
-                                    <Button onClick={handleCreateFreelancer}>
-                                        Salvar
-                                    </Button>
+                                    <Button onClick={handleCreateFreelancer}>Salvar</Button>
                                 </DialogFooter>
                             </DialogContent>
                         </Dialog>
@@ -323,27 +267,17 @@ export function FreelancersList() {
                                 <div className="flex items-center gap-4">
                                     <Avatar>
                                         <AvatarFallback>
-                                            {f.user.name
-                                                .substring(0, 2)
-                                                .toUpperCase()}
+                                            {f.user.name.substring(0, 2).toUpperCase()}
                                         </AvatarFallback>
                                     </Avatar>
 
                                     <div>
-                                        <p className="font-semibold">
-                                            {f.user.name}
-                                        </p>
+                                        <p className="font-semibold">{f.user.name}</p>
                                         <p className="text-sm text-muted-foreground">
                                             {f.user.email}
                                         </p>
 
-                                        <Badge
-                                            className={
-                                                f.active
-                                                    ? 'bg-green-600'
-                                                    : 'bg-red-600'
-                                            }
-                                        >
+                                        <Badge className={f.active ? 'bg-green-600' : 'bg-red-600'}>
                                             {f.active ? 'Ativo' : 'Inativo'}
                                         </Badge>
                                     </div>
@@ -357,18 +291,13 @@ export function FreelancersList() {
                                     </DropdownMenuTrigger>
 
                                     <DropdownMenuContent align="end">
-                                        <DropdownMenuItem
-                                            onClick={() => openEditModal(f)}
-                                        >
-                                            <PenLine className="h-4 w-4 mr-2" />{' '}
-                                            Editar
+                                        <DropdownMenuItem onClick={() => openEditModal(f)}>
+                                            <PenLine className="h-4 w-4 mr-2" /> Editar
                                         </DropdownMenuItem>
 
                                         <DropdownMenuSeparator />
 
-                                        <DropdownMenuItem
-                                            onClick={() => toggleActive(f)}
-                                        >
+                                        <DropdownMenuItem onClick={() => toggleActive(f)}>
                                             <CircleX className="h-4 w-4 mr-2" />
                                             {f.active ? 'Desativar' : 'Ativar'}
                                         </DropdownMenuItem>
@@ -380,7 +309,6 @@ export function FreelancersList() {
                 </CardContent>
             </Card>
 
-            {/* MODAL DE EDIÇÃO */}
             {selected && (
                 <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                     <DialogContent className="sm:max-w-[500px]">
@@ -411,10 +339,7 @@ export function FreelancersList() {
                                 type="password"
                                 value={form.password}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        password: e.target.value,
-                                    })
+                                    setForm({ ...form, password: e.target.value })
                                 }
                             />
                             <Input
@@ -435,10 +360,7 @@ export function FreelancersList() {
                                 placeholder="Equipamento"
                                 value={form.equipamento}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        equipamento: e.target.value,
-                                    })
+                                    setForm({ ...form, equipamento: e.target.value })
                                 }
                             />
                         </div>

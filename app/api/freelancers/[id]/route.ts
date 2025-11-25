@@ -1,11 +1,11 @@
-import { prisma } from '@/lib/prisma';
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export async function PUT(
-    req: Request,
-    { params }: { params: Promise<{ id: string }> }
+  req: Request,
+  { params }: { params: Promise<{ id: string } >}
 ) {
-    try {
+   try {
         const { id } = await params;
 
         if (!id || isNaN(Number(id))) {
