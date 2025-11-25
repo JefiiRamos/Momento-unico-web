@@ -1,8 +1,5 @@
 {
   "/api/freelancers/route": "app/api/freelancers/route.js",
-  "/api/works/[id]/route": "app/api/works/[id]/route.js",
-  "/api/works/route": "app/api/works/route.js",
   "/dashboard/page": "app/dashboard/page.js",
-  "/freelancers/page": "app/freelancers/page.js",
-  "/works/page": "app/works/page.js"
+  "/page": "app/page.js"
 }

@@ -92,8 +92,7 @@ model Work {
   difficulty        String @default("Média") // Valor para as 2 linhas existentes
   freelancerResponsible String @default("Não Atribuído") // Valor para as 2 linhas existentes
 
-  status            String
-  
+status                WorkStatus    @default(ABERTA)  
   // CAMPOS OPCIONAIS (COM ?) - Não precisam de @default
   details           String? 
   technicalDescription  String?
@@ -114,4 +113,11 @@ model Work {
 enum UserRole {
   CLIENTE
   PRESTADOR
+}
+
+enum WorkStatus {
+  ABERTA
+  EM_ANDAMENTO
+  CONCLUIDA
+  PENDENTE
 }

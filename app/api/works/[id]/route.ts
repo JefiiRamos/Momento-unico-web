@@ -1,6 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { PrismaClient } from '@prisma/client'; 
-
 // Cria uma instância global do Prisma Client (boa prática para Next.js)
 const prisma = new PrismaClient();
 
@@ -45,30 +44,41 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function PUT(request: NextRequest, { params }: Params) {
     try {
         const { id } = params;
-        const body = await request.json(); // Pega os dados JSON para atualização
+        const body = await request.json(); 
 
-        // Converte o id (string da URL) para número (Int)
         const workId = parseInt(id);
         if (isNaN(workId)) {
             return NextResponse.json({ message: "ID inválido." }, { status: 400 });
         }
         
-        // Usa prisma.work.update para atualizar o registro
+        // --- ⚡️ CORREÇÃO DE CONVERSÃO DE STATUS ---
+        let dataToUpdate: any = body;
+
+        // Se o body contém o campo status, converte para o formato ENUM (EX: "em andamento" -> "EM_ANDAMENTO")
+        if (body.status) {
+            const statusString: string = body.status;
+            const prismaEnumFormat = statusString.toUpperCase().replace(/ /g, '_'); // Troca espaço por underscore
+            
+            // Verifica se o valor convertido é um valor válido do nosso Enum
+            if (Object.values(WorkStatus).includes(prismaEnumFormat as WorkStatus)) {
+                 // Usa o valor convertido
+                dataToUpdate.status = prismaEnumFormat; 
+            } else {
+                // Opcional: Tratar status inválido, se necessário
+                console.warn(`Status inválido recebido: ${statusString}`);
+                delete dataToUpdate.status; // Não atualiza o campo se for inválido
+            }
+        }
+        // --- --------------------------------- ---
+
         const updatedWork = await prisma.work.update({
             where: { id: workId },
-            data: body, // Os dados de atualização vêm do body
+            data: dataToUpdate, // Usa os dados convertidos
         });
 
         return NextResponse.json(updatedWork, { status: 200 });
     } catch (error: any) {
-        console.error(`Erro ao atualizar trabalho ${params.id}:`, error);
-        
-        // Trata o erro P2025 (registro não encontrado para update)
-        if (error.code === 'P2025') {
-            return NextResponse.json({ message: `Trabalho com ID ${params.id} não encontrado para atualização.` }, { status: 404 });
-        }
-
-        return NextResponse.json({ message: "Erro ao atualizar trabalho." }, { status: 500 });
+        // ... (resto da lógica de erro)
     }
 }
 
