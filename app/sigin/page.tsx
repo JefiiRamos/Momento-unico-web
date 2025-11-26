@@ -1,128 +1,153 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { toast } from 'react-toastify'
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'react-toastify';
 
 export default function SignIn() {
-  const router = useRouter()
+    const router = useRouter();
 
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setIsLoading(true) // Inicia o estado de carregamento
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        try {
+            setIsLoading(true);
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
 
-    try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      })
+            const data = await res.json();
 
-      const data = await res.json()
+            if (!data.success) {
+                toast.error(data.message || 'Credenciais inválidas');
+                return;
+            }
 
-      if (!data.success) {
-        toast.error(data.message || 'Credenciais inválidas')
-        return
-      }
+            toast.success('Login realizado com sucesso!');
 
-      toast.success('Login realizado com sucesso!')
+            // redirecionando de acordo com tipo de usuário
+            if (data.role === 'CLIENTE') {
+                router.push('/dashboardclient');
+            } else if (data.role === 'PRESTADOR') {
+                router.push('/dashboardfreela');
+            } else {
+                toast.error('Tipo de usuário inválido!');
+            }
+        } catch (error) {
+            toast.error('Erro ao conectar ao servidor');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-      // redirecionando de acordo com tipo de usuário
-      if (data.role === 'CLIENTE') {
-        router.push('/dashboardclient')
-      } else if (data.role === 'PRESTADOR') {
-        router.push('/dashboardfreela')
-      } else {
-        toast.error('Tipo de usuário inválido!')
-      }
+    return (
+        <div className="min-h-screen flex items-center justify-center bg-background p-4">
+            <div className="w-full max-w-md">
+                <Card className="shadow-lg">
+                    <CardHeader className="space-y-1 text-center">
+                        <CardTitle className="text-2xl font-bold">
+                            Bem-vindo de volta
+                        </CardTitle>
+                        <CardDescription>
+                            Entre com sua conta para continuar
+                        </CardDescription>
+                    </CardHeader>
 
-    } catch (error) {
-      toast.error('Erro ao conectar ao servidor')
-    } finally {
-      setIsLoading(false) // Finaliza o estado de carregamento, independente do sucesso ou falha
-    }
-  }
+                    <CardContent>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="email">Email</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="seu@email.com"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    required
+                                />
+                            </div>
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <Card className="shadow-lg">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl font-bold">Bem-vindo de volta</CardTitle>
-            <CardDescription>Entre com sua conta para continuar</CardDescription>
-          </CardHeader>
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="password">Senha</Label>
+                                    <Link
+                                        href="/forgotPassword"
+                                        className="text-sm text-primary hover:underline"
+                                    >
+                                        Esqueceu a senha?
+                                    </Link>
+                                </div>
 
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+                                <div className="relative">
+                                    <Input
+                                        id="password"
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
+                                        placeholder="••••••••"
+                                        value={password}
+                                        onChange={(e) =>
+                                            setPassword(e.target.value)
+                                        }
+                                        required
+                                        className="w-full pr-10"
+                                    />
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                        disabled={isLoading}
+                                    >
+                                        {showPassword ? '👁️' : '🙈'}
+                                    </button>
+                                </div>
+                            </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Senha</Label>
-                  <Link href="/forgotPassword" className="text-sm text-primary hover:underline">
-                    Esqueceu a senha?
-                  </Link>
-                </div>
+                            <Button
+                                type="submit"
+                                className="w-full"
+                                size="lg"
+                                // disabled={isLoading}
+                            >
+                                {/* {isLoading ? "Carregando" :"Entrar"} */}
+                                {isLoading ? 'Carregando...' : 'Entrar'}
+                            </Button>
+                        </form>
 
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full pr-10"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    disabled={isLoading}
-                  >
-                    {showPassword ? '👁️' : '🙈'}
-                  </button>
-                </div>
-              </div>
-
-              <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
-                Entrar
-              </Button>
-
-            </form>
-
-            <div className="mt-6 text-center text-sm">
-              <span className="text-muted-foreground">Não tem uma conta? </span>
-              <Link href="/register" className="text-primary font-medium hover:underline">
-                Criar conta
-              </Link>
+                        <div className="mt-6 text-center text-sm">
+                            <span className="text-muted-foreground">
+                                Não tem uma conta?{' '}
+                            </span>
+                            <Link
+                                href="/register"
+                                className="text-primary font-medium hover:underline"
+                            >
+                                Criar conta
+                            </Link>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
-
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
+        </div>
+    );
 }

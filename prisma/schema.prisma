@@ -1,124 +1,123 @@
 generator client {
-  provider = "prisma-client-js"
+    provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+    provider = "mysql"
+    url      = env("DATABASE_URL")
 }
 
 model User {
-  id            Int                  @id @default(autoincrement())
-  name          String
-  email         String               @unique
-  password      String
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
-  role          UserRole             @default(CLIENTE)
-  agendas       Agenda[]
-  notifications NotificationClient[]
-  payments      Payments[]
-  prestador     Prestador?
-  bookings      ServiceAgendado[]
-  works         Work[]
-  worksFreelancer Work[] @relation("FreelancerWorks")
+    id              Int                  @id @default(autoincrement())
+    name            String
+    email           String               @unique
+    password        String
+    phone           String?
+    createdAt       DateTime             @default(now())
+    updatedAt       DateTime             @updatedAt
+    role            UserRole             @default(CLIENTE)
+    agendas         Agenda[]
+    notifications   NotificationClient[]
+    payments        Payments[]
+    prestador       Prestador?
+    bookings        ServiceAgendado[]
+    works           Work[]
+    worksFreelancer Work[]               @relation("FreelancerWorks")
 }
 
 model Agenda {
-  id        Int      @id @default(autoincrement())
-  title     String
-  date      DateTime
-  notes     String?
-  createdAt DateTime @default(now())
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+    id        Int      @id @default(autoincrement())
+    title     String
+    date      DateTime
+    notes     String?
+    createdAt DateTime @default(now())
+    userId    Int
+    user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+    @@index([userId])
 }
 
 model Prestador {
-  id          Int     @id @default(autoincrement())
-  cpf         String
-  cnpj        String?
-  equipamento String?
-  userId      Int     @unique
-  active      Boolean @default(true)
-  user        User    @relation(fields: [userId], references: [id])
+    id          Int     @id @default(autoincrement())
+    cpf         String
+    cnpj        String?
+    equipamento String?
+    userId      Int     @unique
+    active      Boolean @default(true)
+    user        User    @relation(fields: [userId], references: [id])
 }
 
 model ServiceAgendado {
-  id          Int      @id @default(autoincrement())
-  description String
-  date        DateTime
-  status      String
-  createdAt   DateTime @default(now())
-  userId      Int
-  user        User     @relation(fields: [userId], references: [id])
+    id          Int      @id @default(autoincrement())
+    description String
+    date        DateTime
+    status      String
+    createdAt   DateTime @default(now())
+    userId      Int
+    user        User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+    @@index([userId])
 }
 
 model NotificationClient {
-  id        Int      @id @default(autoincrement())
-  title     String
-  message   String
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+    id        Int      @id @default(autoincrement())
+    title     String
+    message   String
+    read      Boolean  @default(false)
+    createdAt DateTime @default(now())
+    userId    Int
+    user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+    @@index([userId])
 }
 
 model Payments {
-  id        Int      @id @default(autoincrement())
-  amount    Float
-  method    String
-  status    String
-  userId    Int
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+    id        Int      @id @default(autoincrement())
+    amount    Float
+    method    String
+    status    String
+    userId    Int
+    createdAt DateTime @default(now())
+    user      User     @relation(fields: [userId], references: [id])
 
-  @@index([userId])
+    @@index([userId])
 }
 
 model Work {
-  id            Int      @id @default(autoincrement())
-  title         String
-  client        String @default("Cliente Desconhecido")
-  dueDate       String @default("01/01/2000")
-  urgency       String @default("Baixa")
-  difficulty    String @default("Média")
+    id         Int    @id @default(autoincrement())
+    title      String
+    client     String @default("Cliente Desconhecido")
+    dueDate    String @default("01/01/2000")
+    urgency    String @default("Baixa")
+    difficulty String @default("Média")
 
-  freelancerId  Int?
-  freelancer    User?   @relation("FreelancerWorks", fields: [freelancerId], references: [id])
+    freelancerId Int?
+    freelancer   User? @relation("FreelancerWorks", fields: [freelancerId], references: [id])
 
-  status        WorkStatus @default(ABERTA)
+    status WorkStatus? @default(ABERTA)
 
-  details               String?
-  technicalDescription  String?
-  observation           String?
-  description           String?
+    details              String?
+    technicalDescription String?
+    observation          String?
+    description          String?
 
-  createdAt     DateTime @default(now())
+    createdAt DateTime @default(now())
 
-  userId        Int
-  user          User @relation(fields: [userId], references: [id])
+    userId Int
+    user   User @relation(fields: [userId], references: [id])
 
-  @@index([userId])
-  @@index([freelancerId])
+    @@index([userId])
+    @@index([freelancerId])
 }
 
-
-
 enum UserRole {
-  CLIENTE
-  PRESTADOR
+    CLIENTE
+    PRESTADOR
 }
 
 enum WorkStatus {
-  ABERTA
-  EM_ANDAMENTO
-  CONCLUIDA
-  PENDENTE
+    ABERTA
+    EM_ANDAMENTO
+    CONCLUIDA
+    PENDENTE
 }

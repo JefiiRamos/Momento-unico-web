@@ -30,9 +30,11 @@ export default function Register() {
     const [cpf, setCpf] = useState('');
     const [cnpj, setCnpj] = useState('');
     const [equipamento, setEquipamento] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setIsLoading(true);
 
         if (password !== confirmPassword) {
             toast.error('As senhas não coincidem');
@@ -57,9 +59,8 @@ export default function Register() {
             } else if (result?.success) {
                 toast.success('Conta criada com sucesso!🚀');
 
-                // pequeno delay opcional para o usuário ver o toast
                 setTimeout(() => {
-                    router.push('/sigin'); // se for /signin, já aproveita e ajusta aqui :)
+                    router.push('/sigin');
                 }, 800);
             } else {
                 toast.error('Ocorreu um erro inesperado ao criar a conta.');
@@ -68,13 +69,12 @@ export default function Register() {
             console.error(err);
             toast.error('Erro de comunicação com o servidor. Tente novamente.');
         }
+        setIsLoading(false);
     };
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
-            {/* Container do Toast – pode ficar global também, se preferir */}
             <ToastContainer position="top-right" autoClose={3000} />
-
             <div className="w-full max-w-md">
                 <Card className="shadow-lg">
                     <CardHeader className="space-y-1 text-center">
@@ -354,7 +354,7 @@ export default function Register() {
                                 </div>
                             </div>
                             <Button type="submit" className="w-full" size="lg">
-                                Criar conta
+                                {isLoading ? 'Carregando...' : 'Criar Conta'}
                             </Button>
                         </form>
 
