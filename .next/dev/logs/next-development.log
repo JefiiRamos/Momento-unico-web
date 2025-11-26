@@ -1,21 +1,479 @@
-[00:00:01.247] Server  LOG      ✓ Ready in 824ms
-[00:00:23.858] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:24.060] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:24.060] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:00:24.060] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764106305921}
-[00:03:49.130] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:03:49.319] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:03:49.319] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
-[00:03:49.319] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764106511176}
-[00:04:01.493] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
-[00:04:01.782] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:04:02.009] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:04:02.009] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboard","route":"/dashboard"}
-[00:04:02.010] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764106523870}
-[00:04:02.880] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:04:03.378] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:04:10.564] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
-[00:04:10.797] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:04:10.986] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
-[00:04:11.214] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
-[00:04:11.435] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:00:02.406] Server  LOG      ✓ Ready in 1625ms
+[00:00:11.683] Server  LOG      ○ Compiling / ...
+[00:00:13.454] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:13.694] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:13.694] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
+[00:00:13.694] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158392711}
+[00:00:24.979] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158403996}
+[00:00:27.891] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158406909}
+[00:00:42.988] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:13.471] Server  LOG     prisma:query "SELECT 1"
+[00:01:13.657] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:16.504] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:19.726] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:01:19.855] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:01:19.855] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
+[00:01:19.855] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158458877}
+[00:01:28.812] Server  LOG     prisma:query "SELECT 1"
+[00:01:29.020] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:01:53.515] Server  LOG     prisma:query "SELECT 1"
+[00:01:53.844] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:06:24.307] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:06:24.561] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:06:24.561] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
+[00:06:24.561] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158763573}
+[00:06:34.602] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:06:41.127] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
+[00:06:41.635] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:06:42.056] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:06:42.056] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/dashboard","route":"/dashboard"}
+[00:06:42.056] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158781060}
+[00:06:42.732] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:06:43.204] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:06:46.688] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
+[00:06:54.478] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/payments color: rgb(120, 120, 120) color: inherit {"dp":"/payments","o":"http://localhost:3000/payments","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158793493}
+[00:06:54.852] Server  LOG     prisma:query "SELECT 1"
+[00:06:55.290] Server  LOG     prisma:query "SELECT `momentoUnico`.`Payments`.`id`, `momentoUnico`.`Payments`.`amount`, `momentoUnico`.`Payments`.`method`, `momentoUnico`.`Payments`.`status`, `momentoUnico`.`Payments`.`userId`, `momentoUnico`.`Payments`.`createdAt` FROM `momentoUnico`.`Payments` WHERE 1=1 ORDER BY `momentoUnico`.`Payments`.`createdAt` DESC"
+[00:06:55.532] Server  LOG     prisma:query "SELECT `momentoUnico`.`Payments`.`id`, `momentoUnico`.`Payments`.`amount`, `momentoUnico`.`Payments`.`method`, `momentoUnico`.`Payments`.`status`, `momentoUnico`.`Payments`.`userId`, `momentoUnico`.`Payments`.`createdAt` FROM `momentoUnico`.`Payments` WHERE 1=1 ORDER BY `momentoUnico`.`Payments`.`createdAt` DESC"
+[00:06:56.493] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
+[00:06:56.654] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158795667}
+[00:06:56.818] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:06:57.042] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:06:57.286] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:06:57.509] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:07:08.299] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/clients color: rgb(120, 120, 120) color: inherit {"dp":"/clients","o":"http://localhost:3000/clients","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158807309}
+[00:07:08.788] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`role` = ?"
+[00:07:08.789] Server  LOG     GET /api/clients → clientes encontrados: 1
+[00:07:09.022] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`role` = ?"
+[00:07:09.023] Server  LOG     GET /api/clients → clientes encontrados: 1
+[00:07:12.243] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158811261}
+[00:07:12.407] Server  LOG     prisma:query "SELECT 1"
+[00:07:12.585] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:07:12.770] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:07:12.984] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:07:13.210] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:07:34.293] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notifications color: rgb(120, 120, 120) color: inherit {"dp":"/notifications","o":"http://localhost:3000/notifications","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158833309}
+[00:07:38.371] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764158837273}
+[00:07:49.470] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:49.472] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__e468ea29._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:49.477] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:07:49.487] Server  WARN    Error: Route "/api/works/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:12:07.381] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:12:07.629] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:12:07.629] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:12:07.629] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159106649}
+[00:12:10.337] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:12:10.515] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:12:10.515] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:12:10.515] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159109537}
+[00:15:54.141] Server  LOG      ✓ Compiled in 284ms
+[00:15:57.484] Server  LOG      ✓ Compiled in 208ms
+[00:16:01.410] Server  LOG      ✓ Compiled in 134ms
+[00:16:12.213] Server  LOG      ✓ Compiled in 165ms
+[00:16:24.373] Server  LOG      ✓ Compiled in 108ms
+[00:17:37.573] Server  LOG      ✓ Compiled in 208ms
+[00:17:37.814] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:17:43.825] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:17:47.812] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:17:58.812] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:18:00.813] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:18:34.815] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:19:02.188] Server  LOG      ✓ Compiled in 92ms
+[00:19:02.817] Browser ERROR   ./app/works/page.tsx:360:23
+Parsing ecmascript source code failed
+  358 |
+  359 |                     </div>
+> 360 |                 </div>
+      |                       ^
+> 361 |
+      | ^
+> 362 |                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
+      | ^^^^^^^^^^^^^^^^^
+  363 |                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
+  364 |                     {filteredWorks.length === 0 ? (
+  365 |                         <p className="text-center text-gray-500 py-10 col-span-full">Nenhum trabalho encontrado com os filtros selecionados.</p>
+
+Expected '</', got 'jsx text (
+
+                )'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:19:52.317] Server  LOG      ✓ Compiled in 96ms
+[00:20:05.645] Server  LOG      ✓ Compiled in 103ms
+[00:20:14.572] Server  LOG      ✓ Compiled in 108ms
+[00:20:20.745] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:20:20.920] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:20:20.920] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:20:20.920] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159599942}
+[00:20:25.039] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:20:25.039] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:23:23.113] Server  LOG      ✓ Compiled in 102ms
+[00:24:42.785] Server  LOG      ✓ Compiled in 147ms
+[00:24:53.056] Server  LOG      ✓ Compiled in 187ms
+[00:24:54.596] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:24:54.802] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:24:54.802] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/works","route":"/works"}
+[00:24:54.802] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159873813}
+[00:24:58.306] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`freelancerResponsible`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt`, `momentoUnico`.`Work`.`userId` FROM `momentoUnico`.`Work` WHERE 1=1 ORDER BY `momentoUnico`.`Work`.`id` DESC LIMIT ? OFFSET ?"
+[00:24:58.470] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboard color: rgb(120, 120, 120) color: inherit {"dp":"/dashboard","o":"http://localhost:3000/dashboard","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159877476}
+[00:24:58.735] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:24:59.190] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:24:59.477] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:24:59.883] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:25:01.503] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/payments color: rgb(120, 120, 120) color: inherit {"dp":"/payments","o":"http://localhost:3000/payments","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159880514}
+[00:25:02.175] Server  LOG     prisma:query "SELECT `momentoUnico`.`Payments`.`id`, `momentoUnico`.`Payments`.`amount`, `momentoUnico`.`Payments`.`method`, `momentoUnico`.`Payments`.`status`, `momentoUnico`.`Payments`.`userId`, `momentoUnico`.`Payments`.`createdAt` FROM `momentoUnico`.`Payments` WHERE 1=1 ORDER BY `momentoUnico`.`Payments`.`createdAt` DESC"
+[00:25:02.304] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/clients color: rgb(120, 120, 120) color: inherit {"dp":"/clients","o":"http://localhost:3000/clients","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159881318}
+[00:25:02.539] Server  LOG     prisma:query "SELECT `momentoUnico`.`Payments`.`id`, `momentoUnico`.`Payments`.`amount`, `momentoUnico`.`Payments`.`method`, `momentoUnico`.`Payments`.`status`, `momentoUnico`.`Payments`.`userId`, `momentoUnico`.`Payments`.`createdAt` FROM `momentoUnico`.`Payments` WHERE 1=1 ORDER BY `momentoUnico`.`Payments`.`createdAt` DESC"
+[00:25:04.035] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`role` = ?"
+[00:25:04.038] Server  LOG     GET /api/clients → clientes encontrados: 1
+[00:25:04.263] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`role` = ?"
+[00:25:04.264] Server  LOG     GET /api/clients → clientes encontrados: 1
+[00:25:05.577] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/freelancers color: rgb(120, 120, 120) color: inherit {"dp":"/freelancers","o":"http://localhost:3000/freelancers","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159884590}
+[00:25:06.057] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:25:06.556] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:25:06.827] Server  LOG     prisma:query "SELECT `momentoUnico`.`Prestador`.`id`, `momentoUnico`.`Prestador`.`cpf`, `momentoUnico`.`Prestador`.`cnpj`, `momentoUnico`.`Prestador`.`equipamento`, `momentoUnico`.`Prestador`.`userId`, `momentoUnico`.`Prestador`.`active` FROM `momentoUnico`.`Prestador` WHERE 1=1"
+[00:25:07.083] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` IN (?)"
+[00:25:07.487] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notifications color: rgb(120, 120, 120) color: inherit {"dp":"/notifications","o":"http://localhost:3000/notifications","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159886500}
+[00:25:09.815] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159888810}
+[00:25:12.838] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notafiscal color: rgb(120, 120, 120) color: inherit {"dp":"/notafiscal","o":"http://localhost:3000/notafiscal","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159891853}
+[00:25:28.143] Server  LOG      ✓ Compiled in 78ms
+[00:25:33.789] Server  LOG      ✓ Compiled in 159ms
+[00:25:38.946] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/notifications color: rgb(120, 120, 120) color: inherit {"dp":"/notifications","o":"http://localhost:3000/notifications","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159917967}
+[00:25:39.339] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/works color: rgb(120, 120, 120) color: inherit {"dp":"/works","o":"http://localhost:3000/works","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764159918339}
+[00:25:46.074] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:25:46.074] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:25:50.445] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:25:50.445] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:26:00.332] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:26:00.333] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__e468ea29._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:26:00.335] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\trace\tracer.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:26:00.340] Server  WARN    Error: Route "/api/works/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+[00:26:22.461] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:26:22.461] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:27:07.403] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__4a0cd2fb._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.419] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\@prisma\client\runtime\library.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.421] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\compiled\next-server\app-route-turbo.runtime.dev.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.433] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\node_modules_next_969b5b63._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.436] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\base-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.438] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\next-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.439] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\dev\next-dev-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.439] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\trace\trace.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.441] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\router-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.442] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\node_modules\next\dist\server\lib\start-server.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:27:07.444] Server  ERROR   Erro ao criar novo trabalho: PrismaClientValidationError: 
+Invalid `prisma.work.create()` invocation in
+C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\[root-of-the-server]__4a0cd2fb._.js:86:43
+
+  83 try {
+  84     const body = await request.json();
+  85     // Usa prisma.work.create para criar um novo trabalho
+→ 86     const newWork = await prisma.work.create({
+           data: {
+             id: "1764160006253",
+             title: "tarefa teste",
+             client: "teste",
+             date: "27/11/2025",
+             status: "aberta",
+             details: "teste",
+             urgency: "Média",
+             difficulty: "Média",
+             freelancerResponsible: "Julia Santos",
+             technicalDescription: "teste",
+             observation: "teste",
+         +   user: {
+         +     create: UserCreateWithoutWorksInput | UserUncheckedCreateWithoutWorksInput,
+         +     connectOrCreate: UserCreateOrConnectWithoutWorksInput,
+         +     connect: UserWhereUniqueInput
+         +   }
+           }
+         })
+
+Argument `user` is missing.
+[00:28:24.201] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:28:24.201] Browser WARN    Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[00:39:01.380] Server  LOG      ✓ Compiled in 93ms
+[00:39:09.064] Server  LOG      ✓ Compiled in 82ms
+[00:40:16.764] Server  LOG      ✓ Compiled in 86ms
+[00:40:21.035] Server  LOG      ✓ Compiled in 79ms
+[00:40:21.818] Browser ERROR   ./app/works/page.tsx:347:13
+Parsing ecmascript source code failed
+  345 |                                 id: "new",
+  346 |           z
+> 347 |             observation: "",
+      |             ^^^^^^^^^^^
+  348 |                             });
+  349 |                             setIsEditing(true);
+  350 |                             setIsViewModalOpen(true);
+
+Expected '</', got 'observation'
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:40:36.184] Server  LOG      ✓ Compiled in 82ms
+[00:40:46.735] Server  LOG      ✓ Compiled in 70ms
+[00:51:11.516] Server  LOG      ✓ Compiled in 191ms
+[00:53:03.639] Server  LOG      ✓ Compiled in 87ms
+[00:53:03.824] Browser ERROR   ./app/works/page.tsx:45:19
+Parsing ecmascript source code failed
+  43 |     <>
+  44 |       <button
+> 45 |         className=\"px-4 py-2 bg-violet-600 text-white rounded-lg\"
+     |                   ^
+  46 |         onClick={openNewWorkModal}
+  47 |       >
+  48 |         Novo Trabalho
+
+Expected unicode escape
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:53:03.824] Browser ERROR   ./app/works/page.tsx:45:20
+Parsing ecmascript source code failed
+  43 |     <>
+  44 |       <button
+> 45 |         className=\"px-4 py-2 bg-violet-600 text-white rounded-lg\"
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  46 |         onClick={openNewWorkModal}
+  47 |       >
+  48 |         Novo Trabalho
+
+Unterminated string constant
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:57:07.454] Server  LOG      ✓ Compiled in 92ms
+[00:57:48.224] Server  LOG      ✓ Compiled in 107ms
+[00:57:48.823] Browser ERROR   ./app/works/page.tsx:353:22
+Parsing ecmascript source code failed
+  351 |
+  352 |                     {/* Botão alinhado à direita */}
+> 353 |                     <<Button
+      |                      ^
+  354 |     className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2 rounded-lg shadow-md"
+  355 |     onClick={() => setIsAddModalOpen(true)}
+  356 | >
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:57:53.813] Browser ERROR   ./app/works/page.tsx:353:22
+Parsing ecmascript source code failed
+  351 |
+  352 |                     {/* Botão alinhado à direita */}
+> 353 |                     <<Button
+      |                      ^
+  354 |     className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2 rounded-lg shadow-md"
+  355 |     onClick={() => setIsAddModalOpen(true)}
+  356 | >
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./app/works/page.tsx [Client Component Browser]
+    ./app/works/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./app/works/page.tsx [Client Component SSR]
+    ./app/works/page.tsx [Server Component]
+[00:58:01.607] Server  LOG      ✓ Compiled in 153ms
+[00:58:01.825] Browser ERROR   uncaughtError: ReferenceError: ModalAddWork is not defined
+[00:58:11.665] Server  WARN     ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[00:58:11.670] Server  LOG      ✓ Compiled in 79ms
+[00:58:11.966] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\ssr\_d1f83053._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:58:11.967] Server  ERROR    ⨯ ReferenceError: ModalAddWork is not defined
+[00:58:12.012] Browser ERROR   uncaughtError: ReferenceError: ModalAddWork is not defined
+[00:58:12.274] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:58:12.828] Browser ERROR   uncaughtError: ReferenceError: ModalAddWork is not defined
+[00:58:23.839] Server  WARN     ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[00:58:23.840] Server  LOG      ✓ Compiled in 107ms
+[00:58:24.066] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\ssr\_d1f83053._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:58:24.067] Server  ERROR    ⨯ ReferenceError: ModalAddWork is not defined
+[00:58:24.267] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:58:24.825] Browser ERROR   uncaughtError: ReferenceError: ModalAddWork is not defined
+[00:59:59.555] Server  ERROR   C:\Users\jefii\OneDrive\Área de Trabalho\momento-unico-web\.next\dev\server\chunks\ssr\_d1f83053._.js: Invalid source map. Only conformant source maps can be used to find the original code. Cause: Error: sourceMapURL could not be parsed
+[00:59:59.556] Server  ERROR    ⨯ ReferenceError: ModalAddWork is not defined
+[00:59:59.898] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:00:00.080] Browser ERROR   uncaughtError: ReferenceError: ModalAddWork is not defined

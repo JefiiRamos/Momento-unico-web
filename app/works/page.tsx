@@ -292,6 +292,18 @@ export default function Works() {
         );
     }, [works, selectedUrgency, selectedDifficulty, deadlineSort]);
 
+    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+    const handleCreateWork = async (data: any) => {
+        await fetch("/api/works", {
+            method: "POST",
+            body: JSON.stringify(data),
+        });
+
+        loadWorks(); // recarrega lista
+    };
+
+
     return (
         <div className="flex min-h-screen bg-white">
             <Sidebar />
@@ -299,36 +311,64 @@ export default function Works() {
                 <h1 className="text-4xl font-extrabold text-center mb-6">Meus Trabalhos</h1>
 
                 {/* ----------------------------- BARRA DE FILTROS ----------------------------- */}
-                <div className="flex flex-wrap gap-4 justify-center items-center py-4">
-                    <div className="flex items-center space-x-2">
-                        <span className="text-gray-700">Urgência:</span>
-                        <Select onValueChange={setSelectedUrgency} value={selectedUrgency}>
-                            <SelectTrigger className="w-[150px]">
-                                <SelectValue placeholder="Todas" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Todas">Todas</SelectItem>
-                                <SelectItem value="Alta">Alta</SelectItem>
-                                <SelectItem value="Média">Média</SelectItem>
-                                <SelectItem value="Baixa">Baixa</SelectItem>
-                            </SelectContent>
-                        </Select>
+                {/* ----------------------------- BARRA DE FILTROS + BOTÃO ----------------------------- */}
+                <div className="flex flex-wrap justify-between items-center py-4 gap-4">
+
+                    {/* Filtros */}
+                    <div className="flex flex-wrap gap-4 items-center">
+                        {/* Urgência */}
+                        <div className="flex items-center space-x-2">
+                            <span className="text-gray-700">Urgência:</span>
+                            <Select onValueChange={setSelectedUrgency} value={selectedUrgency}>
+                                <SelectTrigger className="w-[150px]">
+                                    <SelectValue placeholder="Todas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Todas">Todas</SelectItem>
+                                    <SelectItem value="Alta">Alta</SelectItem>
+                                    <SelectItem value="Média">Média</SelectItem>
+                                    <SelectItem value="Baixa">Baixa</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Dificuldade */}
+                        <div className="flex items-center space-x-2">
+                            <span className="text-gray-700">Dificuldade:</span>
+                            <Select onValueChange={setSelectedDifficulty} value={selectedDifficulty}>
+                                <SelectTrigger className="w-[150px]">
+                                    <SelectValue placeholder="Todas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Todas">Todas</SelectItem>
+                                    <SelectItem value="Fácil">Fácil</SelectItem>
+                                    <SelectItem value="Média">Média</SelectItem>
+                                    <SelectItem value="Difícil">Difícil</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
-                    <div className="flex items-center space-x-2">
-                        <span className="text-gray-700">Dificuldade:</span>
-                        <Select onValueChange={setSelectedDifficulty} value={selectedDifficulty}>
-                            <SelectTrigger className="w-[150px]">
-                                <SelectValue placeholder="Todas" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Todas">Todas</SelectItem>
-                                <SelectItem value="Fácil">Fácil</SelectItem>
-                                <SelectItem value="Média">Média</SelectItem>
-                                <SelectItem value="Difícil">Difícil</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
+                    {/* Botão alinhado à direita */}
+                    <Button
+                    className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2 rounded-lg shadow-md"
+                    onClick={() => setIsAddModalOpen(true)}
+                    >
+                        Nova Tarefa
+                    </Button>
+
+                    <ModalAddWork
+                        open={isAddModalOpen}
+                        onClose={() => setIsAddModalOpen(false)}
+                        onSave={handleCreateWork}
+                    />
+
+                </div>
+
+
+                {/* BOTÃO ADICIONAR TRABALHO — CENTRALIZADO E NA MESMA PALETA (VIOLETA) */}
+                <div className="flex justify-center">
+                    
                 </div>
 
                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}

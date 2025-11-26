@@ -1,5 +1,20 @@
 {
+  "/api/clients/route": "app/api/clients/route.js",
   "/api/freelancers/route": "app/api/freelancers/route.js",
+  "/api/login/route": "app/api/login/route.js",
+  "/api/notifications/route": "app/api/notifications/route.js",
+  "/api/payments/route": "app/api/payments/route.js",
+  "/api/works/[id]/route": "app/api/works/[id]/route.js",
+  "/api/works/route": "app/api/works/route.js",
+  "/clients/page": "app/clients/page.js",
   "/dashboard/page": "app/dashboard/page.js",
-  "/page": "app/page.js"
+  "/freelancers/page": "app/freelancers/page.js",
+  "/notafiscal/page": "app/notafiscal/page.js",
+  "/notifications/page": "app/notifications/page.js",
+  "/page": "app/page.js",
+  "/payments/page": "app/payments/page.js",
+  "/register/page": "app/register/page.js",
+  "/sigin/page": "app/sigin/page.js",
+  "/works/page": "app/works/page.js",
+  "/worksfreela/page": "app/worksfreela/page.js"
 }

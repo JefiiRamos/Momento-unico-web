@@ -21,6 +21,7 @@ model User {
   prestador     Prestador?
   bookings      ServiceAgendado[]
   works         Work[]
+  worksFreelancer Work[] @relation("FreelancerWorks")
 }
 
 model Agenda {
@@ -82,32 +83,32 @@ model Payments {
 }
 
 model Work {
-  id                Int      @id @default(autoincrement())
-  title             String
-  
-  // NOVOS CAMPOS OBRIGATÓRIOS COM VALOR PADRÃO (@default)
-  client            String @default("Cliente Desconhecido") // Valor para as 2 linhas existentes
-  dueDate           String @default("01/01/2000") // Valor para as 2 linhas existentes
-  urgency           String @default("Baixa") // Valor para as 2 linhas existentes
-  difficulty        String @default("Média") // Valor para as 2 linhas existentes
-  freelancerResponsible String @default("Não Atribuído") // Valor para as 2 linhas existentes
+  id            Int      @id @default(autoincrement())
+  title         String
+  client        String @default("Cliente Desconhecido")
+  dueDate       String @default("01/01/2000")
+  urgency       String @default("Baixa")
+  difficulty    String @default("Média")
 
-status                WorkStatus    @default(ABERTA)  
-  // CAMPOS OPCIONAIS (COM ?) - Não precisam de @default
-  details           String? 
-  technicalDescription  String?
-  observation           String?
-  description       String? 
-  
-  // Campos de sistema
-  createdAt         DateTime @default(now())
+  freelancerId  Int?
+  freelancer    User?   @relation("FreelancerWorks", fields: [freelancerId], references: [id])
 
-  // Relacionamento com o usuário
-  userId            Int
-  user              User     @relation(fields: [userId], references: [id])
+  status        WorkStatus @default(ABERTA)
 
-  @@index([userId])
+  details               String?
+  technicalDescription  String?
+  observation           String?
+  description           String?
+
+  createdAt     DateTime @default(now())
+
+  userId        Int
+  user          User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([freelancerId])
 }
+
 
 
 enum UserRole {
