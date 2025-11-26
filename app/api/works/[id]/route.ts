@@ -1,122 +1,157 @@
-import { NextResponse, NextRequest } from 'next/server';
-import { PrismaClient } from '@prisma/client'; 
-// Cria uma instância global do Prisma Client (boa prática para Next.js)
+import { PrismaClient, WorkStatus } from '@prisma/client';
+import { NextRequest, NextResponse } from 'next/server';
+
 const prisma = new PrismaClient();
 
-// Define a interface para os parâmetros da rota (necessário para rotas dinâmicas)
+// ✅ Interface ÚNICA
 interface Params {
     params: {
         id: string;
+    };
+}
+
+// ✅ Função para normalizar status corretamente
+function normalizeStatus(status: string): WorkStatus | null {
+    const normalized = status
+        .toUpperCase()
+        .normalize('NFD') // remove acentos
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ /g, '_'); // espaços viram _
+
+    if (Object.values(WorkStatus).includes(normalized as WorkStatus)) {
+        return normalized as WorkStatus;
     }
+
+    return null;
 }
 
 // ----------------------------------------------------------------------
-// 1. GET: Retorna um trabalho específico pelo ID
+// ✅ GET
 // ----------------------------------------------------------------------
-export async function GET(request: NextRequest, { params }: Params) {
+export async function GET(
+    _req: Request,
+    { params }: { params: { id: string } }
+) {
     try {
-        const { id } = params;
-        
-        // Converte o id (string da URL) para número (Int)
-        const worksId = parseInt(id);
-        if (isNaN(worksId)) {
-            return NextResponse.json({ message: "ID inválido." }, { status: 400 });
-        }
+        const workId = Number(params.id);
 
-        const works = await prisma.work.findUnique({
-            where: { id: worksId },
+        const work = await prisma.work.findUnique({
+            where: { id: workId },
+            include: {
+                images: true, // 👈 aqui também
+                freelancer: {
+                    include: { user: true },
+                },
+            },
         });
 
-        if (!works) {
-            return NextResponse.json({ message: `Trabalho com ID ${id} não encontrado.` }, { status: 404 });
+        if (!work) {
+            return NextResponse.json(
+                { error: 'Trabalho não encontrado' },
+                { status: 404 }
+            );
         }
 
-        return NextResponse.json(works, { status: 200 });
+        return NextResponse.json(work, { status: 200 });
     } catch (error) {
-        console.error(`Erro ao buscar trabalho ${params.id}:`, error);
-        return NextResponse.json({ message: "Erro interno do servidor." }, { status: 500 });
+        console.error('WORK DETAIL GET ERROR:', error);
+        return NextResponse.json(
+            { error: 'Erro ao buscar trabalho.' },
+            { status: 500 }
+        );
     }
 }
 
 // ----------------------------------------------------------------------
-// 2. PUT: Atualiza (Edita) um trabalho específico pelo ID
+// ✅ PUT
 // ----------------------------------------------------------------------
 export async function PUT(request: NextRequest, { params }: Params) {
     try {
-        const { id } = params;
-        const body = await request.json(); 
-
-        const workId = parseInt(id);
+        const workId = Number(params.id);
         if (isNaN(workId)) {
-            return NextResponse.json({ message: "ID inválido." }, { status: 400 });
+            return NextResponse.json(
+                { message: 'ID inválido.' },
+                { status: 400 }
+            );
         }
-        
-        // --- ⚡️ CORREÇÃO DE CONVERSÃO DE STATUS ---
-        let dataToUpdate: any = body;
 
-        // Se o body contém o campo status, converte para o formato ENUM (EX: "em andamento" -> "EM_ANDAMENTO")
+        const body = await request.json();
+
+        const dataToUpdate: any = {
+            title: body.title,
+            client: body.client,
+            dueDate: body.date || body.dueDate,
+            urgency: body.urgency,
+            difficulty: body.difficulty,
+            details: body.details,
+            technicalDescription: body.technicalDescription,
+            observation: body.observation,
+            description: body.description,
+            freelancerId: body.freelancerId ?? null,
+        };
+
+        // ✅ Converte status corretamente
         if (body.status) {
-            const statusString: string = body.status;
-            const prismaEnumFormat = statusString.toUpperCase().replace(/ /g, '_'); // Troca espaço por underscore
-            
-            // Verifica se o valor convertido é um valor válido do nosso Enum
-            if (Object.values(WorkStatus).includes(prismaEnumFormat as WorkStatus)) {
-                 // Usa o valor convertido
-                dataToUpdate.status = prismaEnumFormat; 
-            } else {
-                // Opcional: Tratar status inválido, se necessário
-                console.warn(`Status inválido recebido: ${statusString}`);
-                delete dataToUpdate.status; // Não atualiza o campo se for inválido
+            const normalized = normalizeStatus(body.status);
+            if (normalized) {
+                dataToUpdate.status = normalized;
             }
         }
-        // --- --------------------------------- ---
 
         const updatedWork = await prisma.work.update({
             where: { id: workId },
-            data: dataToUpdate, // Usa os dados convertidos
+            data: dataToUpdate,
         });
 
         return NextResponse.json(updatedWork, { status: 200 });
     } catch (error: any) {
-        // ... (resto da lógica de erro)
-    }
-}
+        console.error('PUT WORK ERROR:', error);
 
-// ----------------------------------------------------------------------
-// 3. DELETE: Exclui um trabalho específico pelo ID
-// ----------------------------------------------------------------------
-
-interface Params {
-    params: {
-        id: string;
-    }
-}
-
-export async function DELETE(request: NextRequest, { params }: Params) {
-    try {
-        const { id } = params;
-        
-        // Converte o id (string da URL) para número (Int)
-        const workId = parseInt(id);
-        if (isNaN(workId)) {
-            return NextResponse.json({ message: "ID inválido." }, { status: 400 });
+        if (error.code === 'P2025') {
+            return NextResponse.json(
+                { message: 'Trabalho não encontrado para atualização.' },
+                { status: 404 }
+            );
         }
 
-        // Usa prisma.work.delete para remover o registro
+        return NextResponse.json(
+            { message: 'Erro ao atualizar trabalho.' },
+            { status: 500 }
+        );
+    }
+}
+
+// ----------------------------------------------------------------------
+// ✅ DELETE
+// ----------------------------------------------------------------------
+export async function DELETE(request: NextRequest, { params }: Params) {
+    try {
+        const workId = Number(params.id);
+        if (isNaN(workId)) {
+            return NextResponse.json(
+                { message: 'ID inválido.' },
+                { status: 400 }
+            );
+        }
+
         await prisma.work.delete({
             where: { id: workId },
         });
 
-        // Retorna 204 No Content para exclusão bem-sucedida
-        return new NextResponse(null, { status: 204 }); 
+        return new NextResponse(null, { status: 204 });
     } catch (error: any) {
-        console.error(`Erro ao excluir trabalho ${params.id}:`, error);
+        console.error('DELETE WORK ERROR:', error);
 
-        // Verifica se o erro é o P2025 (registro não encontrado no delete)
         if (error.code === 'P2025') {
-             return NextResponse.json({ message: `Trabalho com ID ${params.id} não encontrado para exclusão.` }, { status: 404 });
+            return NextResponse.json(
+                { message: 'Trabalho não encontrado para exclusão.' },
+                { status: 404 }
+            );
         }
-        
-        return NextResponse.json({ message: "Erro interno do servidor." }, { status: 500 });
+
+        return NextResponse.json(
+            { message: 'Erro ao excluir trabalho.' },
+            { status: 500 }
+        );
     }
 }

@@ -1,61 +1,78 @@
-[00:00:00.745] Server  LOG      ✓ Ready in 356ms
-[00:00:03.210] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:03.340] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:00:03.340] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/sigin","route":"/sigin"}
-[00:00:03.340] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164300445}
-[00:00:08.660] Server  LOG        Reload env: .env
-[00:00:29.170] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1519741497674-6114d186b25c?q=80&w=2070&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "layout". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser WARN    Image with src "https://images.unsplash.com/photo-1599601797933-59ca33b32ff5?q=80&w=1964&auto=format&fit=crop" has legacy prop "objectFit". Did you forget to run the codemod?
-Read more: https://nextjs.org/docs/messages/next-image-upgrade-to-13
-[00:00:29.658] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/dashboardclient color: rgb(120, 120, 120) color: inherit {"dp":"/dashboardclient","o":"http://localhost:3000/dashboardclient","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164326762}
-[00:01:29.199] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164386303}
-[00:01:31.200] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164388306}
-[00:01:57.745] Server  LOG     prisma:query "SELECT 1"
-[00:01:58.116] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:01:58.479] Server  LOG     prisma:query "BEGIN"
-[00:01:59.179] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`User` (`id`,`name`,`email`,`password`,`createdAt`,`updatedAt`,`role`) VALUES (?,?,?,?,?,?,?)"
-[00:01:59.736] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` = ? LIMIT ? OFFSET ?"
-[00:01:59.999] Server  LOG     prisma:query "COMMIT"
-[00:02:00.953] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164418057}
-[00:02:04.605] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164421712}
-[00:02:46.596] Server  LOG      ✓ Compiled in 56ms
-[00:02:52.810] Server  LOG      ✓ Compiled in 50ms
-[00:02:57.889] Server  LOG      ✓ Compiled in 41ms
-[00:03:01.312] Server  LOG      ✓ Compiled in 59ms
-[00:07:49.297] Server  LOG      ✓ Compiled in 47ms
-[00:08:25.948] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:08:29.122] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:08:51.101] Server  LOG     prisma:query "SELECT 1"
-[00:08:51.445] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:08:59.535] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:09:00.047] Server  LOG     prisma:query "BEGIN"
-[00:09:00.796] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`User` (`id`,`name`,`email`,`password`,`createdAt`,`updatedAt`,`role`) VALUES (?,?,?,?,?,?,?)"
-[00:09:01.890] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` = ? LIMIT ? OFFSET ?"
-[00:09:02.299] Server  LOG     prisma:query "COMMIT"
-[00:09:03.308] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:09:03.433] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:09:03.433] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/register","route":"/register"}
-[00:09:03.433] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764164840541}
-[00:09:28.002] Server  LOG     prisma:query "SELECT 1"
-[00:09:28.513] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:15:57.938] Server  LOG      ✓ Compiled in 45ms
-[00:16:00.106] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:16:00.219] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
-[00:16:00.219] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/register","route":"/register"}
-[00:16:00.219] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/register color: rgb(120, 120, 120) color: inherit {"dp":"/register","o":"http://localhost:3000/register","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764165257330}
-[00:16:27.459] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE (`momentoUnico`.`User`.`email` = ? AND 1=1) LIMIT ? OFFSET ?"
-[00:16:27.941] Server  LOG     prisma:query "BEGIN"
-[00:16:28.433] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`User` (`id`,`name`,`email`,`password`,`createdAt`,`updatedAt`,`role`) VALUES (?,?,?,?,?,?,?)"
-[00:16:29.177] Server  LOG     prisma:query "SELECT `momentoUnico`.`User`.`id`, `momentoUnico`.`User`.`name`, `momentoUnico`.`User`.`email`, `momentoUnico`.`User`.`password`, `momentoUnico`.`User`.`phone`, `momentoUnico`.`User`.`createdAt`, `momentoUnico`.`User`.`updatedAt`, `momentoUnico`.`User`.`role` FROM `momentoUnico`.`User` WHERE `momentoUnico`.`User`.`id` = ? LIMIT ? OFFSET ?"
-[00:16:29.586] Server  LOG     prisma:query "COMMIT"
-[00:16:30.541] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/sigin color: rgb(120, 120, 120) color: inherit {"dp":"/sigin","o":"http://localhost:3000/sigin","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764165287652}
+[00:00:00.993] Server  LOG      ✓ Ready in 525ms
+[00:00:06.639] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:06.761] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:06.761] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:00:06.761] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764188499607}
+[00:00:06.974] Server  WARN    [next-auth][warn][NEXTAUTH_URL] "\nhttps://next-auth.js.org/warnings#nextauth_url"
+[00:00:08.423] Server  LOG     prisma:query "\n            SELECT\n                w.id,\n                w.title,\n                w.client,\n                w.dueDate,\n                w.urgency,\n                w.difficulty,\n                w.status,\n                w.details,\n                w.technicalDescription,\n                w.observation,\n                w.description,\n                w.createdAt,\n                w.userId,\n                w.freelancerId,\n                c.id    AS clientUserId,\n                c.name  AS clientUserName,\n                c.email AS clientUserEmail\n            FROM Work w\n            INNER JOIN Prestador p\n                ON w.freelancerId = p.id\n            INNER JOIN User fu\n                ON fu.id = p.userId          -- usuário FREELANCER (logado)\n            LEFT JOIN User c\n                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)\n            WHERE fu.email = ?\n            ORDER BY w.createdAt DESC\n        "
+[00:00:52.438] Server  LOG     prisma:query "SELECT 1"
+[00:00:52.585] Server  ERROR   UPLOAD WORK IMAGES ERROR: PrismaClientValidationError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].workImage.createMany()` invocation in
+/Users/herbertsouza/Desktop/Momento-unico-web/.next/dev/server/chunks/[root-of-the-server]__7dac8551._.js:254:151
+
+  251     });
+  252 }
+  253 if (uploads.length) {
+→ 254     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].workImage.createMany({
+            data: [
+              {
+                workId: 9,
+                url: "https://storage.googleapis.com/comboxereca-7a039.appspot.com/works/9/1764188543870-9ixivd10k4c.png",
+                path: "works/9/1764188543870-9ixivd10k4c.png",
+                filename: "Screenshot 2025-11-26 at 00.32.51.png"
+              }
+            ]
+          })
+
+Unknown argument `path`. Available options are marked with ?.
+[00:00:52.694] Browser ERROR   Erro no upload
+[00:04:34.746] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:04:34.872] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:04:34.872] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:04:34.872] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764188767720}
+[00:04:35.009] Server  LOG     prisma:query "SELECT 1"
+[00:04:35.583] Server  LOG     prisma:query "\n            SELECT\n                w.id,\n                w.title,\n                w.client,\n                w.dueDate,\n                w.urgency,\n                w.difficulty,\n                w.status,\n                w.details,\n                w.technicalDescription,\n                w.observation,\n                w.description,\n                w.createdAt,\n                w.userId,\n                w.freelancerId,\n                c.id    AS clientUserId,\n                c.name  AS clientUserName,\n                c.email AS clientUserEmail\n            FROM Work w\n            INNER JOIN Prestador p\n                ON w.freelancerId = p.id\n            INNER JOIN User fu\n                ON fu.id = p.userId          -- usuário FREELANCER (logado)\n            LEFT JOIN User c\n                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)\n            WHERE fu.email = ?\n            ORDER BY w.createdAt DESC\n        "
+[00:04:41.216] Server  LOG     prisma:query "BEGIN"
+[00:04:41.918] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`WorkImage` (`workId`,`url`,`filename`,`createdAt`) VALUES (?,?,?,?)"
+[00:04:42.342] Server  LOG     prisma:query "COMMIT"
+[00:04:42.558] Server  LOG     prisma:query "BEGIN"
+[00:04:42.976] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id` FROM `momentoUnico`.`Work` WHERE (`momentoUnico`.`Work`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:04:43.347] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Work` SET `observation` = ? WHERE (`momentoUnico`.`Work`.`id` IN (?) AND (`momentoUnico`.`Work`.`id` = ? AND 1=1))"
+[00:04:43.825] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`userId`, `momentoUnico`.`Work`.`freelancerId`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt` FROM `momentoUnico`.`Work` WHERE `momentoUnico`.`Work`.`id` = ? LIMIT ? OFFSET ?"
+[00:04:44.048] Server  LOG     prisma:query "COMMIT"
+[00:04:49.971] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:04:50.081] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:04:50.081] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:04:50.081] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764188782930}
+[00:04:50.313] Server  LOG     prisma:query "\n            SELECT\n                w.id,\n                w.title,\n                w.client,\n                w.dueDate,\n                w.urgency,\n                w.difficulty,\n                w.status,\n                w.details,\n                w.technicalDescription,\n                w.observation,\n                w.description,\n                w.createdAt,\n                w.userId,\n                w.freelancerId,\n                c.id    AS clientUserId,\n                c.name  AS clientUserName,\n                c.email AS clientUserEmail\n            FROM Work w\n            INNER JOIN Prestador p\n                ON w.freelancerId = p.id\n            INNER JOIN User fu\n                ON fu.id = p.userId          -- usuário FREELANCER (logado)\n            LEFT JOIN User c\n                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)\n            WHERE fu.email = ?\n            ORDER BY w.createdAt DESC\n        "
+[00:07:56.353] Server  LOG      ✓ Compiled in 123ms
+[00:07:59.957] Browser ERROR   Erro ao carregar imagens: {}
+[00:11:48.786] Browser ERROR   [next-auth][error][CLIENT_FETCH_ERROR] 
+https://next-auth.js.org/errors#client_fetch_error Failed to fetch {"error":{"message":"Failed to fetch","name":"TypeError","stack":"TypeError: Failed to fetch\n    at _0x2a57af.Response.<computed>.<computed> [as json] (eval at <anonymous> (http://localhost:3000/_next/static/chunks/node_modules_next_dist_7a8122d0._.js:16:78), <anonymous>:1:43389)\n    at _callee$ (http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:1580:32)\n    at http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:761:26\n    at Generator.<anonymous> (http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:585:63)\n    at Generator.next (http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:534:29)\n    at asyncGeneratorStep (http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:846:21)\n    at _next (http://localhost:3000/_next/static/chunks/_6ba14fa5._.js:858:17)"},"message":"Failed to fetch","url":"/api/auth/session"}
+[00:11:48.786] Browser ERROR   unhandledRejection: TypeError: Failed to fetch
+[00:11:48.787] Browser ERROR   unhandledRejection: TypeError: Failed to fetch
+[00:11:48.787] Browser ERROR   unhandledRejection: TypeError: Failed to fetch
+[00:11:49.384] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:11:49.496] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:11:49.496] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:11:49.496] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764189202350}
+[00:11:51.243] Server  LOG     prisma:query "\n            SELECT\n                w.id,\n                w.title,\n                w.client,\n                w.dueDate,\n                w.urgency,\n                w.difficulty,\n                w.status,\n                w.details,\n                w.technicalDescription,\n                w.observation,\n                w.description,\n                w.createdAt,\n                w.userId,\n                w.freelancerId,\n                c.id    AS clientUserId,\n                c.name  AS clientUserName,\n                c.email AS clientUserEmail\n            FROM Work w\n            INNER JOIN Prestador p\n                ON w.freelancerId = p.id\n            INNER JOIN User fu\n                ON fu.id = p.userId          -- usuário FREELANCER (logado)\n            LEFT JOIN User c\n                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)\n            WHERE fu.email = ?\n            ORDER BY w.createdAt DESC\n        "
+[00:11:52.509] Browser ERROR   Erro ao carregar imagens: {}
+[00:14:31.459] Server  LOG      ✓ Compiled in 72ms
+[00:14:36.557] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:14:36.680] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:14:36.680] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/worksfreela","route":"/worksfreela"}
+[00:14:36.680] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/worksfreela color: rgb(120, 120, 120) color: inherit {"dp":"/worksfreela","o":"http://localhost:3000/worksfreela","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1764189369535}
+[00:14:36.818] Server  LOG     prisma:query "SELECT 1"
+[00:14:37.084] Server  LOG     prisma:query "\n            SELECT\n                w.id,\n                w.title,\n                w.client,\n                w.dueDate,\n                w.urgency,\n                w.difficulty,\n                w.status,\n                w.details,\n                w.technicalDescription,\n                w.observation,\n                w.description,\n                w.createdAt,\n                w.userId,\n                w.freelancerId,\n                c.id    AS clientUserId,\n                c.name  AS clientUserName,\n                c.email AS clientUserEmail\n            FROM Work w\n            INNER JOIN Prestador p\n                ON w.freelancerId = p.id\n            INNER JOIN User fu\n                ON fu.id = p.userId          -- usuário FREELANCER (logado)\n            LEFT JOIN User c\n                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)\n            WHERE fu.email = ?\n            ORDER BY w.createdAt DESC\n        "
+[00:14:39.417] Server  LOG     prisma:query "SELECT `momentoUnico`.`WorkImage`.`id`, `momentoUnico`.`WorkImage`.`workId`, `momentoUnico`.`WorkImage`.`url`, `momentoUnico`.`WorkImage`.`filename`, `momentoUnico`.`WorkImage`.`createdAt` FROM `momentoUnico`.`WorkImage` WHERE `momentoUnico`.`WorkImage`.`workId` = ? ORDER BY `momentoUnico`.`WorkImage`.`id` ASC"
+[00:15:03.814] Server  LOG     prisma:query "SELECT 1"
+[00:15:04.059] Server  LOG     prisma:query "BEGIN"
+[00:15:04.427] Server  LOG     prisma:query "INSERT INTO `momentoUnico`.`WorkImage` (`workId`,`url`,`filename`,`createdAt`) VALUES (?,?,?,?)"
+[00:15:04.611] Server  LOG     prisma:query "COMMIT"
+[00:15:04.800] Server  LOG     prisma:query "BEGIN"
+[00:15:05.168] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id` FROM `momentoUnico`.`Work` WHERE (`momentoUnico`.`Work`.`id` = ? AND 1=1) LIMIT ? OFFSET ?"
+[00:15:05.536] Server  LOG     prisma:query "UPDATE `momentoUnico`.`Work` SET `observation` = ? WHERE (`momentoUnico`.`Work`.`id` IN (?) AND (`momentoUnico`.`Work`.`id` = ? AND 1=1))"
+[00:15:05.904] Server  LOG     prisma:query "SELECT `momentoUnico`.`Work`.`id`, `momentoUnico`.`Work`.`title`, `momentoUnico`.`Work`.`client`, `momentoUnico`.`Work`.`dueDate`, `momentoUnico`.`Work`.`urgency`, `momentoUnico`.`Work`.`difficulty`, `momentoUnico`.`Work`.`userId`, `momentoUnico`.`Work`.`freelancerId`, `momentoUnico`.`Work`.`status`, `momentoUnico`.`Work`.`details`, `momentoUnico`.`Work`.`technicalDescription`, `momentoUnico`.`Work`.`observation`, `momentoUnico`.`Work`.`description`, `momentoUnico`.`Work`.`createdAt` FROM `momentoUnico`.`Work` WHERE `momentoUnico`.`Work`.`id` = ? LIMIT ? OFFSET ?"
+[00:15:06.157] Server  LOG     prisma:query "COMMIT"
+[00:15:08.073] Server  LOG     prisma:query "SELECT `momentoUnico`.`WorkImage`.`id`, `momentoUnico`.`WorkImage`.`workId`, `momentoUnico`.`WorkImage`.`url`, `momentoUnico`.`WorkImage`.`filename`, `momentoUnico`.`WorkImage`.`createdAt` FROM `momentoUnico`.`WorkImage` WHERE `momentoUnico`.`WorkImage`.`workId` = ? ORDER BY `momentoUnico`.`WorkImage`.`id` ASC"

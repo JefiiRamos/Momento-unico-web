@@ -1,6 +1,8 @@
 {
-  "/api/login/route": "app/api/login/route.js",
-  "/dashboardclient/page": "app/dashboardclient/page.js",
-  "/register/page": "app/register/page.js",
-  "/sigin/page": "app/sigin/page.js"
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/works/[id]/images/route": "app/api/works/[id]/images/route.js",
+  "/api/works/[id]/upload/route": "app/api/works/[id]/upload/route.js",
+  "/api/works/freela/route": "app/api/works/freela/route.js",
+  "/worksfreela/page": "app/worksfreela/page.js"
 }

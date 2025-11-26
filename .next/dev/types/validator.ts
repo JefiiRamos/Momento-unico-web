@@ -317,6 +317,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/auth/[...nextauth]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/auth/[...nextauth]">> = Specific
+  const handler = {} as typeof import("../../../app/api/auth/[...nextauth]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/clients/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/clients">> = Specific
@@ -371,10 +380,37 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/works/[id]/images/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/works/[id]/images">> = Specific
+  const handler = {} as typeof import("../../../app/api/works/[id]/images/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/works/[id]/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/works/[id]">> = Specific
   const handler = {} as typeof import("../../../app/api/works/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/works/[id]/upload/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/works/[id]/upload">> = Specific
+  const handler = {} as typeof import("../../../app/api/works/[id]/upload/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/works/freela/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/works/freela">> = Specific
+  const handler = {} as typeof import("../../../app/api/works/freela/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

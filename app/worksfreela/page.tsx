@@ -1,245 +1,445 @@
-"use client";
+'use client';
 
-import { useState, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import Sidebarfreela from "../sidebarfreela/page";
+import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ChangeEvent,
+    type DragEvent,
+} from 'react';
+import Sidebarfreela from '../sidebarfreela/page';
 
+/* ============================
+   TIPAGEM
+============================ */
+type JobImage = {
+    id: number;
+    url: string;
+    filename: string;
+};
+
+type Job = {
+    id: number;
+    title: string;
+    client: string;
+    date: string;
+    status: string;
+    details: string;
+    urgency: string;
+    difficulty: string;
+    technicalDescription: string;
+    observation?: string;
+    images?: JobImage[];
+};
+
+/* ============================
+   HELPERS
+============================ */
+function formatDate(raw: string | null | undefined): string {
+    if (!raw) return '-';
+    if (raw.includes('-')) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) return d.toLocaleDateString('pt-BR');
+    }
+    return raw;
+}
+
+function getStatusInfo(status: string) {
+    const s = status?.toUpperCase?.() ?? '';
+
+    switch (s) {
+        case 'CONCLUIDA':
+        case 'CONCLUÍDA':
+            return {
+                label: 'Concluído',
+                className:
+                    'bg-emerald-100 text-emerald-700 border border-emerald-200',
+            };
+        case 'EM_ANDAMENTO':
+            return {
+                label: 'Em andamento',
+                className:
+                    'bg-amber-100 text-amber-700 border border-amber-200',
+            };
+        case 'PENDENTE':
+            return {
+                label: 'Pendente',
+                className: 'bg-rose-100 text-rose-700 border border-rose-200',
+            };
+        default:
+            return {
+                label: 'Aberta',
+                className: 'bg-sky-100 text-sky-700 border border-sky-200',
+            };
+    }
+}
+
+/* ============================
+   COMPONENTE DE UPLOAD
+============================ */
+function UploadDialog({ job }: { job: Job }) {
+    const [files, setFiles] = useState<File[]>([]);
+    const [observation, setObservation] = useState('');
+    const [open, setOpen] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    function handleAreaClick() {
+        fileInputRef.current?.click();
+    }
+
+    function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+        const list = e.target.files ? Array.from(e.target.files) : [];
+        setFiles(list);
+    }
+
+    function handleDrop(e: DragEvent<HTMLDivElement>) {
+        e.preventDefault();
+        const list = e.dataTransfer.files
+            ? Array.from(e.dataTransfer.files)
+            : [];
+        setFiles(list);
+    }
+
+    function handleDragOver(e: DragEvent<HTMLDivElement>) {
+        e.preventDefault();
+    }
+
+    async function handleUpload() {
+        if (!files.length) return;
+
+        try {
+            setUploading(true);
+
+            const formData = new FormData();
+            files.forEach((file) => formData.append('files', file));
+            if (observation.trim()) {
+                formData.append('observation', observation.trim());
+            }
+
+            const res = await fetch(`/api/works/${job.id}/upload`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!res.ok) {
+                console.error('Erro no upload');
+                return;
+            }
+
+            setFiles([]);
+            setObservation('');
+            setOpen(false);
+        } catch (err) {
+            console.error('UPLOAD FRONT ERROR:', err);
+        } finally {
+            setUploading(false);
+        }
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button className="flex-1" disabled={uploading}>
+                    {uploading ? 'Enviando...' : 'Upload e finalizar'}
+                </Button>
+            </DialogTrigger>
+
+            <DialogContent className="sm:max-w-[480px]">
+                <DialogHeader>
+                    <DialogTitle>Upload de fotos para {job.title}</DialogTitle>
+                    <DialogDescription>
+                        Arraste e solte suas fotos aqui ou clique para
+                        selecionar os arquivos.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="grid gap-4 py-4">
+                    <div
+                        className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/20 hover:bg-muted/30 transition-colors text-center px-4"
+                        onClick={handleAreaClick}
+                        onDrop={handleDrop}
+                        onDragOver={handleDragOver}
+                    >
+                        <p className="text-muted-foreground text-sm mb-1">
+                            Arraste e solte ou clique para selecionar
+                        </p>
+                        {!!files.length && (
+                            <p className="text-xs text-foreground">
+                                {files.length} arquivo(s) selecionado(s)
+                            </p>
+                        )}
+                    </div>
+
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={handleFileChange}
+                    />
+
+                    <div className="grid w-full gap-1.5">
+                        <Label>Observações (opcional)</Label>
+                        <Textarea
+                            placeholder="Deixe uma observação para o cliente..."
+                            value={observation}
+                            onChange={(e) => setObservation(e.target.value)}
+                        />
+                    </div>
+                </div>
+
+                <div className="flex justify-end">
+                    <Button
+                        onClick={handleUpload}
+                        disabled={uploading || !files.length}
+                    >
+                        {uploading ? 'Finalizando...' : 'Finalizar upload'}
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/* ============================
+   MODAL DE DETALHES + IMAGENS
+============================ */
+function JobDetailsDialog({ job }: { job: Job }) {
+    const [open, setOpen] = useState(false);
+    const [images, setImages] = useState<JobImage[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    async function loadImages() {
+        try {
+            setLoading(true);
+            const res = await fetch(`/api/works/${job.id}/images`);
+            if (!res.ok) {
+                throw new Error('Resposta não OK da API');
+            }
+            const data = await res.json();
+            if (Array.isArray(data)) setImages(data);
+        } catch (error) {
+            console.error('Erro ao carregar imagens:', error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(v) => {
+                setOpen(v);
+                if (v) loadImages();
+            }}
+        >
+            <DialogTrigger asChild>
+                <Button variant="outline" className="flex-1">
+                    Ver mais
+                </Button>
+            </DialogTrigger>
+
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>{job.title}</DialogTitle>
+                    <DialogDescription>
+                        Informações completas do trabalho
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="grid gap-3 text-sm">
+                    <p>
+                        <b>Cliente:</b> {job.client}
+                    </p>
+                    <p>
+                        <b>Prazo:</b> {job.date}
+                    </p>
+                    <p>
+                        <b>Urgência:</b> {job.urgency}
+                    </p>
+                    <p>
+                        <b>Dificuldade:</b> {job.difficulty}
+                    </p>
+
+                    {!!job.details && (
+                        <p>
+                            <b>Detalhes:</b> {job.details}
+                        </p>
+                    )}
+
+                    {!!job.technicalDescription && (
+                        <p>
+                            <b>Descrição técnica:</b> {job.technicalDescription}
+                        </p>
+                    )}
+
+                    {!!job.observation && (
+                        <p>
+                            <b>Observações:</b> {job.observation}
+                        </p>
+                    )}
+                </div>
+
+                <div className="pt-4">
+                    <h3 className="font-semibold mb-2">Imagens</h3>
+
+                    {loading ? (
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                            Carregando imagens...
+                        </div>
+                    ) : images.length === 0 ? (
+                        <div className="py-6 text-center text-sm text-muted-foreground">
+                            Nenhuma imagem enviada ainda.
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            {images.map((img) => (
+                                <a
+                                    key={img.id}
+                                    href={img.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <img
+                                        src={img.url}
+                                        alt={img.filename}
+                                        className="rounded-lg border object-cover w-full h-36 hover:opacity-90 transition"
+                                    />
+                                </a>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/* ============================
+   PÁGINA PRINCIPAL
+============================ */
 export default function WorksFreelaPage() {
-  // Mock data for demonstration
-  const [selectedUrgency, setSelectedUrgency] = useState<string>("Todas");
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("Todas");
+    const [selectedUrgency, setSelectedUrgency] = useState('Todas');
+    const [selectedDifficulty, setSelectedDifficulty] = useState('Todas');
+    const [jobs, setJobs] = useState<Job[]>([]);
+    const [loading, setLoading] = useState(true);
 
-  const jobs = [
-    {
-      id: "job-001",
-      title: "Ensaio Fotográfico Corporativo",
-      client: "Tech Solutions Ltda.",
-      date: "15/07/2024",
-      status: "Concluído",
-      details: "Sessão de fotos para o novo site e material de marketing da Tech Solutions. Inclui retratos da equipe e fotos do escritório.",
-      urgency: "Média",
-      difficulty: "Média",
-      technicalDescription: "Utilizar lente 50mm para retratos e 24-70mm para fotos de ambiente. Iluminação principal com softbox.",
-      location: "Escritório da Tech Solutions, Av. Paulista, 123",
-    },
-    {
-      id: "job-002",
-      title: "Cobertura de Evento - Lançamento de Produto",
-      client: "Inovação Digital S.A.",
-      date: "10/07/2024",
-      status: "Concluído",
-      details: "Cobertura fotográfica completa do evento de lançamento do novo software da empresa, incluindo fotos do público, palestrantes e networking.",
-      urgency: "Alta",
-      difficulty: "Difícil",
-      technicalDescription: "Duas câmeras com lentes diferentes para garantir cobertura. Usar flash externo para preenchimento.",
-      location: "Centro de Convenções, Sala A",
-    },
-    {
-      id: "job-003",
-      title: "Fotografia de Imóveis - Apartamento Luxo",
-      client: "Imobiliária Prime",
-      date: "05/07/2024",
-      status: "Pagamento Pendente",
-      details: "Fotografia de interiores e exteriores de um apartamento de alto padrão para catálogo de vendas. Foco em iluminação e ângulos amplos.",
-      urgency: "Baixa",
-      difficulty: "Fácil",
-      technicalDescription: "Lente grande angular (16-35mm) é essencial. Utilizar tripé para longas exposições se necessário.",
-      location: "Condomínio Luxo, Rua das Flores, 456",
-    },
-    {
-      id: "job-004",
-      title: "Fotos para E-commerce de Moda",
-      client: "VesteBem",
-      date: "28/07/2024",
-      status: "Em Andamento",
-      details: "Fotografia de produtos (roupas e acessórios) em estúdio com fundo branco para a loja virtual da VesteBem. Edição e tratamento de imagens inclusos.",
-      urgency: "Média",
-      difficulty: "Média",
-      technicalDescription: "Fundo infinito branco. Iluminação de 3 pontos. Câmera em tripé para consistência.",
-      location: "Estúdio do Fotógrafo",
-    },
-    {
-      id: "job-005",
-      title: "Retratos Profissionais para LinkedIn",
-      client: "Startup Connect",
-      date: "01/08/2024",
-      status: "Em Andamento",
-      details: "Sessão de retratos individuais para perfis de LinkedIn dos fundadores e equipe. Foco em profissionalismo e acessibilidade.",
-      urgency: "Baixa",
-      difficulty: "Fácil",
-      technicalDescription: "Fundo neutro, luz suave e difusa. Direção para poses que transmitam confiança.",
-      location: "Escritório da Startup Connect",
-    },
-  ];
+    useEffect(() => {
+        const load = async () => {
+            try {
+                setLoading(true);
+                const res = await fetch('/api/works/freela');
+                const data = await res.json();
 
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const matchesUrgency =
-        selectedUrgency === "Todas" || job.urgency === selectedUrgency;
-      const matchesDifficulty =
-        selectedDifficulty === "Todas" || job.difficulty === selectedDifficulty;
-      return matchesUrgency && matchesDifficulty;
-    });
-  }, [jobs, selectedUrgency, selectedDifficulty]);
+                const normalized: Job[] = data.map((w: any) => ({
+                    id: w.id,
+                    title: w.title,
+                    client:
+                        w.client || w.user?.name || 'Cliente não identificado',
+                    date: formatDate(w.dueDate),
+                    status: w.status || 'ABERTA',
+                    details: w.details || '',
+                    urgency: w.urgency || 'Média',
+                    difficulty: w.difficulty || 'Média',
+                    technicalDescription: w.technicalDescription || '',
+                    observation: w.observation || undefined,
+                }));
 
-  return (
-    <div className="flex">
-      <Sidebarfreela />
-      <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
-        <h1 className="text-3xl font-bold text-foreground text-center">Meus Trabalhos</h1>
-        
-        {/* Filter Section */}
-        <div className="flex flex-wrap gap-4 justify-center mb-8">
-          <div className="flex items-center gap-2">
-            <label htmlFor="urgency-filter" className="text-sm font-medium">Urgência:</label>
-            <Select value={selectedUrgency} onValueChange={setSelectedUrgency}>
-              <SelectTrigger id="urgency-filter" className="w-[180px]">
-                <SelectValue placeholder="Filtrar por Urgência" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Todas">Todas</SelectItem>
-                <SelectItem value="Alta">Alta</SelectItem>
-                <SelectItem value="Média">Média</SelectItem>
-                <SelectItem value="Baixa">Baixa</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+                setJobs(normalized);
+            } catch (error) {
+                console.error('Erro ao carregar trabalhos:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="difficulty-filter" className="text-sm font-medium">Dificuldade:</label>
-            <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
-              <SelectTrigger id="difficulty-filter" className="w-[180px]">
-                <SelectValue placeholder="Filtrar por Dificuldade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Todas">Todas</SelectItem>
-                <SelectItem value="Fácil">Fácil</SelectItem>
-                <SelectItem value="Média">Média</SelectItem>
-                <SelectItem value="Difícil">Difícil</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        load();
+    }, []);
+
+    const filteredJobs = useMemo(() => {
+        return jobs.filter((job) => {
+            const u =
+                selectedUrgency === 'Todas' || job.urgency === selectedUrgency;
+            const d =
+                selectedDifficulty === 'Todas' ||
+                job.difficulty === selectedDifficulty;
+            return u && d;
+        });
+    }, [jobs, selectedUrgency, selectedDifficulty]);
+
+    return (
+        <div className="flex min-h-screen bg-background">
+            <Sidebarfreela />
+            <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
+                <h1 className="text-3xl font-bold text-center">
+                    Meus Trabalhos
+                </h1>
+
+                {loading ? (
+                    <div className="flex justify-center py-24">
+                        <div className="h-10 w-10 rounded-full border-4 border-violet-500 border-t-transparent animate-spin" />
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {filteredJobs.map((job) => {
+                            const statusInfo = getStatusInfo(job.status);
+
+                            return (
+                                <Card key={job.id}>
+                                    <CardHeader className="flex justify-between flex-row">
+                                        <CardTitle>{job.title}</CardTitle>
+                                        <span
+                                            className={`px-3 py-1 rounded-full text-xs ${statusInfo.className}`}
+                                        >
+                                            {statusInfo.label}
+                                        </span>
+                                    </CardHeader>
+
+                                    <CardContent className="space-y-2 text-sm">
+                                        <p>
+                                            <b>Cliente:</b> {job.client}
+                                        </p>
+                                        <p>
+                                            <b>Prazo:</b> {job.date}
+                                        </p>
+                                        <p>
+                                            <b>Urgência:</b> {job.urgency}
+                                        </p>
+                                        <p>
+                                            <b>Dificuldade:</b> {job.difficulty}
+                                        </p>
+                                    </CardContent>
+
+                                    <CardFooter className="flex gap-2">
+                                        <JobDetailsDialog job={job} />
+                                        <UploadDialog job={job} />
+                                    </CardFooter>
+                                </Card>
+                            );
+                        })}
+                    </div>
+                )}
+            </main>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-          {filteredJobs.map((job) => {
-            const [day, month] = job.date.split('/');
-            const deadline = `${day}/${month}`;
-
-            return (
-              <Card key={job.id} className="flex flex-col">
-                <CardHeader>
-                  <CardTitle className="text-lg">{job.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-grow space-y-2">
-                  <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Cliente:</span> {job.client}</p>
-                  <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Prazo:</span> {deadline}</p>
-                  <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Urgência:</span> {job.urgency}</p>
-                  <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Dificuldade:</span> {job.difficulty}</p>
-                </CardContent>
-                <CardFooter className="flex gap-2">
-                  {/* Dialog for "Ler mais" */}
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" className="flex-1">Ler mais</Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                      <DialogHeader>
-                        <DialogTitle>{job.title}</DialogTitle>
-                        <DialogDescription>
-                          Detalhes completos do trabalho.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <p><span className="font-semibold">Cliente:</span> {job.client}</p>
-                        <p><span className="font-semibold">Data de Entrega:</span> {job.date}</p>
-                        <p><span className="font-semibold">Status:</span> {job.status}</p>
-                        <p><span className="font-semibold">Urgência:</span> {job.urgency}</p>
-                        <p><span className="font-semibold">Local:</span> {job.location}</p>
-                        <p><span className="font-semibold">Dificuldade:</span> {job.difficulty}</p>
-                        <p><span className="font-semibold">Descrição:</span> {job.details}</p>
-                        <p><span className="font-semibold">Descrição Técnica:</span> {job.technicalDescription}</p>
-                      </div>
-                      <div className="flex justify-end pt-4 border-t">
-                        <Button className="w-full">Enviar e Finalizar</Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-
-                  {/* Dialog for "Registro de Andamento" */}
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="secondary" className="flex-1">Registro de Andamento</Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                      <DialogHeader>
-                        <DialogTitle>Registro de Andamento: {job.title}</DialogTitle>
-                        <DialogDescription>
-                          Adicione e visualize o progresso da tarefa.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="grid gap-4 py-4">
-                        {/* Placeholder for progress log */}
-                        <p className="text-sm text-muted-foreground">Aqui será exibido o histórico de andamento.</p>
-                        <Textarea placeholder="Adicionar nova atualização..." />
-                      </div>
-                      <div className="flex justify-end"><Button>Salvar Andamento</Button></div>
-                    </DialogContent>
-                  </Dialog>
-
-                  {/* Dialog for "Upload e Finalizar" */}
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button className="flex-1">Upload e Finalizar</Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                      <DialogHeader>
-                        <DialogTitle>Upload de Fotos para {job.title}</DialogTitle>
-                        <DialogDescription>
-                          Arraste e solte suas fotos aqui ou clique para selecionar os arquivos.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="grid gap-4 py-4">
-                        {/* Placeholder for upload area */}
-                        <div className="flex items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/20 hover:bg-muted/30 transition-colors">
-                          <p className="text-muted-foreground">Arraste e solte ou clique para selecionar</p>
-                        </div>
-                        {/* Hidden file input for actual file selection */}
-                        <input type="file" multiple className="hidden" id={`file-upload-${job.id}`} />
-                        <div className="grid w-full gap-1.5">
-                          <Label htmlFor={`observation-${job.id}`}>Observações (opcional)</Label>
-                          <Textarea placeholder="Deixe uma observação para o cliente..." id={`observation-${job.id}`} />
-                        </div>
-                      </div>
-                      <div className="flex justify-end">
-                        <Button>Finalizar Upload</Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </CardFooter>
-              </Card>
-            );
-          })}
-        </div>
-      </main>
-    </div>
-  );
+    );
 }

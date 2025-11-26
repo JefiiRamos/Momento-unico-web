@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -27,30 +28,36 @@ export default function SignIn() {
         e.preventDefault();
         try {
             setIsLoading(true);
-            const res = await fetch('/api/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+
+            const result = await signIn('credentials', {
+                redirect: false,
+                email,
+                password,
             });
 
-            const data = await res.json();
-
-            if (!data.success) {
-                toast.error(data.message || 'Credenciais inválidas');
+            if (!result || result.error) {
+                toast.error('Credenciais inválidas');
                 return;
             }
 
+            // Login ok: buscar sessão pra ver o role
+            const sessionRes = await fetch('/api/auth/session');
+            const session = await sessionRes.json();
+            const role = session?.user?.role;
+
             toast.success('Login realizado com sucesso!');
 
-            // redirecionando de acordo com tipo de usuário
-            if (data.role === 'CLIENTE') {
+            if (role === 'CLIENTE') {
                 router.push('/dashboardclient');
-            } else if (data.role === 'PRESTADOR') {
+            } else if (role === 'PRESTADOR') {
                 router.push('/dashboardfreela');
+            } else if (role === 'ADMIN') {
+                router.push('/dashboard');
             } else {
                 toast.error('Tipo de usuário inválido!');
             }
         } catch (error) {
+            console.error(error);
             toast.error('Erro ao conectar ao servidor');
         } finally {
             setIsLoading(false);
@@ -127,9 +134,8 @@ export default function SignIn() {
                                 type="submit"
                                 className="w-full"
                                 size="lg"
-                                // disabled={isLoading}
+                                disabled={isLoading}
                             >
-                                {/* {isLoading ? "Carregando" :"Entrar"} */}
                                 {isLoading ? 'Carregando...' : 'Entrar'}
                             </Button>
                         </form>

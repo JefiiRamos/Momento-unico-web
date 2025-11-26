@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { maskCNPJ, maskCPF } from '@/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -138,52 +139,6 @@ export default function Register() {
                             </div>
                         </div>
 
-                        {userType === 'prestador' && (
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="cpf">CPF</Label>
-                                    <Input
-                                        id="cpf"
-                                        type="number"
-                                        placeholder="000.000.000-00"
-                                        value={cpf}
-                                        onChange={(e) => setCpf(e.target.value)}
-                                        className="w-full"
-                                    />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="cnpj">CNPJ</Label>
-                                    <Input
-                                        id="cnpj"
-                                        type="number"
-                                        placeholder="00.000.000/0000-00"
-                                        value={cnpj}
-                                        onChange={(e) =>
-                                            setCnpj(e.target.value)
-                                        }
-                                        className="w-full"
-                                    />
-                                </div>
-
-                                <div className="space-y-2 mb-4">
-                                    <Label htmlFor="equipamento">
-                                        Equipamento
-                                    </Label>
-                                    <Input
-                                        id="equipamento"
-                                        type="text"
-                                        placeholder="Ex.: Canon R6, Sony A7III..."
-                                        value={equipamento}
-                                        onChange={(e) =>
-                                            setEquipamento(e.target.value)
-                                        }
-                                        className="w-full"
-                                    />
-                                </div>
-                            </div>
-                        )}
-
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="space-y-2 gap-3">
                                 <Label htmlFor="name">Nome completo</Label>
@@ -209,6 +164,55 @@ export default function Register() {
                                     className="w-full"
                                 />
                             </div>
+                            {userType === 'prestador' && (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cpf">CPF</Label>
+                                        <Input
+                                            id="cpf"
+                                            type="text"
+                                            placeholder="000.000.000-00"
+                                            value={cpf}
+                                            onChange={(e) =>
+                                                setCpf(maskCPF(e.target.value))
+                                            }
+                                            className="w-full"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cnpj">CNPJ</Label>
+                                        <Input
+                                            id="cnpj"
+                                            type="text"
+                                            placeholder="00.000.000/0000-00"
+                                            value={cnpj}
+                                            onChange={(e) =>
+                                                setCnpj(
+                                                    maskCNPJ(e.target.value)
+                                                )
+                                            }
+                                            className="w-full"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2 mb-4">
+                                        <Label htmlFor="equipamento">
+                                            Equipamento
+                                        </Label>
+                                        <Input
+                                            id="equipamento"
+                                            type="text"
+                                            placeholder="Ex.: Canon R6, Sony A7III..."
+                                            value={equipamento}
+                                            onChange={(e) =>
+                                                setEquipamento(e.target.value)
+                                            }
+                                            className="w-full"
+                                        />
+                                    </div>
+                                </div>
+                            )}
                             <div className="space-y-2">
                                 <Label htmlFor="password">Senha</Label>
                                 <div className="relative">
