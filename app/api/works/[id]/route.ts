@@ -35,6 +35,8 @@ export async function GET(
     try {
         const workId = Number(params.id);
 
+        console.log('entrei aqui 2');
+
         const work = await prisma.work.findUnique({
             where: { id: workId },
             include: {

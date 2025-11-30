@@ -1,9 +1,5 @@
 {
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/dashboardclient/page": "app/dashboardclient/page.js",
-  "/notafiscalclient/page": "app/notafiscalclient/page.js",
-  "/notificationsclient/page": "app/notificationsclient/page.js",
-  "/page": "app/page.js",
-  "/servicosagendados/page": "app/servicosagendados/page.js",
-  "/sigin/page": "app/sigin/page.js"
+  "/api/invoices/route": "app/api/invoices/route.js",
+  "/notafiscalfreela/page": "app/notafiscalfreela/page.js"
 }

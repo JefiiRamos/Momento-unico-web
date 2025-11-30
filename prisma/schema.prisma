@@ -24,7 +24,8 @@ model User {
     bookings      ServiceAgendado[]
 
     // trabalhos criados pelo usuário (cliente)
-    works Work[] @relation("ClientWorks")
+    works   Work[]    @relation("ClientWorks")
+    Invoice Invoice[]
 }
 
 model Agenda {
@@ -143,4 +144,33 @@ enum WorkStatus {
     EM_ANDAMENTO
     CONCLUIDA
     PENDENTE
+}
+
+enum InvoiceStatus {
+    PAGA
+    PENDENTE
+    CANCELADA
+}
+
+model Invoice {
+    id          Int           @id @default(autoincrement())
+    number      String        @unique
+    client      String
+    clientDoc   String? // CPF/CNPJ do cliente
+    description String? // descrição do serviço
+    issueDate   DateTime
+    amount      Float
+    status      InvoiceStatus @default(PENDENTE)
+
+    fileUrl  String? @db.Text
+    fileName String?
+    fileMime String?
+
+    userId Int
+    user   User @relation(fields: [userId], references: [id])
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([userId])
 }
