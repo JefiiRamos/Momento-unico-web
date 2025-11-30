@@ -28,19 +28,34 @@ export async function GET(req: Request) {
         const email = session.user.email;
         console.log('📧 Email do usuário:', email);
 
-        console.log('👤 Buscando usuário no banco...');
-        const user = await prisma.user.findUnique({
-            where: { email },
-            select: { id: true },
-        });
+        // 👇 MODO ADMIN: se for o Erick, busca tudo
+        const isAdminEmail = email === 'erickloi@gmail.com';
 
-        console.log('✅ Usuário encontrado:', user);
+        console.log(isAdminEmail);
 
-        if (!user) {
-            console.warn('⚠️ Usuário não encontrado');
-            return NextResponse.json(
-                { error: 'Usuário não encontrado' },
-                { status: 404 }
+        let userIdFilter: number | null = null;
+
+        if (!isAdminEmail) {
+            console.log('👤 Buscando usuário no banco...');
+            const user = await prisma.user.findUnique({
+                where: { email },
+                select: { id: true },
+            });
+
+            console.log('✅ Usuário encontrado:', user);
+
+            if (!user) {
+                console.warn('⚠️ Usuário não encontrado');
+                return NextResponse.json(
+                    { error: 'Usuário não encontrado' },
+                    { status: 404 }
+                );
+            }
+
+            userIdFilter = user.id;
+        } else {
+            console.log(
+                '👑 Email admin detectado, buscando TODAS as notas fiscais'
             );
         }
 
@@ -48,7 +63,9 @@ export async function GET(req: Request) {
 
         console.log('📄 Buscando notas fiscais...');
         const invoices = await prisma.invoice.findMany({
-            where: { userId: user.id },
+            where: isAdminEmail
+                ? {} // admin vê tudo
+                : { userId: userIdFilter! }, // usuário comum vê só as dele
             orderBy: { issueDate: 'desc' },
         });
 
