@@ -19,9 +19,10 @@ import { registerUser } from './actions';
 
 export default function Register() {
     const router = useRouter();
-    const [userType, setUserType] = useState<'prestador' | 'cliente'>(
-        'cliente'
-    );
+
+    // 🔒 Sempre prestador
+    const [userType] = useState<'prestador' | 'cliente'>('prestador');
+
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -39,6 +40,7 @@ export default function Register() {
 
         if (password !== confirmPassword) {
             toast.error('As senhas não coincidem');
+            setIsLoading(false);
             return;
         }
 
@@ -93,46 +95,16 @@ export default function Register() {
                             </Label>
 
                             <div className="grid grid-cols-2 gap-3 mb-4">
-                                {/* Prestador */}
-                                <div
-                                    className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
-                  ${
-                      userType === 'prestador'
-                          ? 'border-blue-600 bg-blue-50'
-                          : 'border-gray-300 hover:bg-gray-100'
-                  }
-                  `}
-                                    onClick={() => setUserType('prestador')}
-                                >
-                                    <span
-                                        className={`font-medium ${
-                                            userType === 'prestador'
-                                                ? 'text-blue-600'
-                                                : 'text-gray-700'
-                                        }`}
-                                    >
+                                {/* Prestador - ativo e selecionado */}
+                                <div className="flex items-center justify-center py-3 rounded-lg border border-blue-600 bg-blue-50">
+                                    <span className="font-medium text-blue-600">
                                         Prestador
                                     </span>
                                 </div>
 
-                                {/* Cliente */}
-                                <div
-                                    className={`flex items-center justify-center py-3 rounded-lg border cursor-pointer transition
-                  ${
-                      userType === 'cliente'
-                          ? 'border-blue-600 bg-blue-50'
-                          : 'border-gray-300 hover:bg-gray-100'
-                  }
-                  `}
-                                    onClick={() => setUserType('cliente')}
-                                >
-                                    <span
-                                        className={`font-medium ${
-                                            userType === 'cliente'
-                                                ? 'text-blue-600'
-                                                : 'text-gray-700'
-                                        }`}
-                                    >
+                                {/* Cliente - desativado */}
+                                <div className="flex items-center justify-center py-3 rounded-lg border border-gray-300 bg-gray-100 cursor-not-allowed opacity-60">
+                                    <span className="font-medium text-gray-500">
                                         Cliente
                                     </span>
                                 </div>
@@ -152,6 +124,7 @@ export default function Register() {
                                     className="w-full"
                                 />
                             </div>
+
                             <div className="space-y-2">
                                 <Label htmlFor="email">Email</Label>
                                 <Input
@@ -164,6 +137,8 @@ export default function Register() {
                                     className="w-full"
                                 />
                             </div>
+
+                            {/* Campos específicos de prestador */}
                             {userType === 'prestador' && (
                                 <div className="space-y-4">
                                     <div className="space-y-2">
@@ -213,6 +188,7 @@ export default function Register() {
                                     </div>
                                 </div>
                             )}
+
                             <div className="space-y-2">
                                 <Label htmlFor="password">Senha</Label>
                                 <div className="relative">
@@ -282,6 +258,7 @@ export default function Register() {
                                     </button>
                                 </div>
                             </div>
+
                             <div className="space-y-2">
                                 <Label htmlFor="confirmPassword">
                                     Confirmar senha
@@ -357,6 +334,7 @@ export default function Register() {
                                     </button>
                                 </div>
                             </div>
+
                             <Button type="submit" className="w-full" size="lg">
                                 {isLoading ? 'Carregando...' : 'Criar Conta'}
                             </Button>
@@ -374,7 +352,7 @@ export default function Register() {
                             </Link>
                         </div>
 
-                        <div className="mt-6">
+                        {/* <div className="mt-6">
                             <div className="relative">
                                 <div className="absolute inset-0 flex items-center">
                                     <span className="w-full border-t" />
@@ -392,7 +370,6 @@ export default function Register() {
                                     className="w-full"
                                     onClick={() => console.log('Google login')}
                                 >
-                                    {/* SVG Google */}
                                     <svg
                                         className="mr-2 h-4 w-4"
                                         xmlns="http://www.w3.org/2000/svg"
@@ -423,7 +400,6 @@ export default function Register() {
                                     className="w-full"
                                     onClick={() => console.log('GitHub login')}
                                 >
-                                    {/* SVG GitHub */}
                                     <svg
                                         className="mr-2 h-4 w-4"
                                         fill="currentColor"
@@ -438,7 +414,7 @@ export default function Register() {
                                     GitHub
                                 </Button>
                             </div>
-                        </div>
+                        </div> */}
                     </CardContent>
                 </Card>
             </div>
