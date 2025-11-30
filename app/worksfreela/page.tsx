@@ -399,6 +399,27 @@ export default function WorksFreelaPage() {
                     <div className="flex justify-center py-24">
                         <div className="h-10 w-10 rounded-full border-4 border-violet-500 border-t-transparent animate-spin" />
                     </div>
+                ) : filteredJobs.length === 0 ? (
+                    <div className="flex justify-center py-24">
+                        <Card className="max-w-md w-full text-center shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="text-xl">
+                                    Nenhum trabalho encontrado
+                                </CardTitle>
+                                <p className="text-sm text-muted-foreground">
+                                    Você ainda não possui trabalhos atribuídos
+                                    ou os filtros selecionados não retornaram
+                                    resultados.
+                                </p>
+                            </CardHeader>
+                            <CardFooter className="flex flex-col gap-2 items-center">
+                                <span className="text-xs text-muted-foreground">
+                                    Tente ajustar os filtros ou aguarde novos
+                                    trabalhos serem enviados para você.
+                                </span>
+                            </CardFooter>
+                        </Card>
+                    </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {filteredJobs.map((job) => {

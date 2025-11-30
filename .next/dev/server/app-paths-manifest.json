@@ -2,10 +2,14 @@
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/freelancers/route": "app/api/freelancers/route.js",
   "/api/invoices/route": "app/api/invoices/route.js",
+  "/api/works/freela/route": "app/api/works/freela/route.js",
   "/dashboard/page": "app/dashboard/page.js",
+  "/dashboardfreela/page": "app/dashboardfreela/page.js",
   "/notafiscal/page": "app/notafiscal/page.js",
   "/notafiscalfreela/page": "app/notafiscalfreela/page.js",
+  "/notificationsfreela/page": "app/notificationsfreela/page.js",
   "/page": "app/page.js",
   "/register/page": "app/register/page.js",
-  "/sigin/page": "app/sigin/page.js"
+  "/sigin/page": "app/sigin/page.js",
+  "/worksfreela/page": "app/worksfreela/page.js"
 }
