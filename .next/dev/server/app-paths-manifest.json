@@ -1,8 +1,9 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/api/works/[id]/images/route": "app/api/works/[id]/images/route.js",
-  "/api/works/[id]/upload/route": "app/api/works/[id]/upload/route.js",
-  "/api/works/freela/route": "app/api/works/freela/route.js",
-  "/worksfreela/page": "app/worksfreela/page.js"
+  "/dashboardclient/page": "app/dashboardclient/page.js",
+  "/notafiscalclient/page": "app/notafiscalclient/page.js",
+  "/notificationsclient/page": "app/notificationsclient/page.js",
+  "/page": "app/page.js",
+  "/servicosagendados/page": "app/servicosagendados/page.js",
+  "/sigin/page": "app/sigin/page.js"
 }
