@@ -28,6 +28,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { MoreHorizontal, Search } from 'lucide-react';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 import Sidebar from '../sidebar/page';
 
@@ -135,10 +137,20 @@ export default function NotaFiscalFreelaPage() {
         return date.toLocaleDateString('pt-BR');
     };
 
+    const handleOpenInvoice = (invoice: Invoice) => {
+        if (!invoice.fileUrl) {
+            toast.error('Esta nota fiscal não possui arquivo anexado.');
+            return;
+        }
+        window.open(invoice.fileUrl, '_blank');
+    };
+
     return (
         <div className="flex min-h-screen bg-background">
             <Sidebar />
             <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
+                <ToastContainer position="top-right" autoClose={3000} />
+
                 <h1 className="text-3xl font-bold text-foreground text-center">
                     Notas Fiscais
                 </h1>
@@ -164,7 +176,7 @@ export default function NotaFiscalFreelaPage() {
                             onChange={(e) => setDateFilter(e.target.value)}
                         />
                     </div>
-                    {/* ❌ Sem botão de adicionar nota fiscal aqui */}
+                    {/* 🔹 sem botão de adicionar nota fiscal */}
                 </div>
 
                 {/* Lista de notas */}
@@ -258,21 +270,33 @@ export default function NotaFiscalFreelaPage() {
                                                         <DropdownMenuLabel>
                                                             Ações
                                                         </DropdownMenuLabel>
-                                                        <DropdownMenuItem>
-                                                            Ver detalhes
+
+                                                        {/* 👇 Abre o arquivo da NF */}
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                handleOpenInvoice(
+                                                                    invoice
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                !invoice.fileUrl
+                                                            }
+                                                        >
+                                                            Ver Nota Fiscal
                                                         </DropdownMenuItem>
+
                                                         {invoice.fileUrl && (
                                                             <DropdownMenuItem
-                                                                onClick={() => {
-                                                                    window.open(
-                                                                        invoice.fileUrl as string,
-                                                                        '_blank'
-                                                                    );
-                                                                }}
+                                                                onClick={() =>
+                                                                    handleOpenInvoice(
+                                                                        invoice
+                                                                    )
+                                                                }
                                                             >
-                                                                Baixar PDF
+                                                                Baixar Arquivo
                                                             </DropdownMenuItem>
                                                         )}
+
                                                         <DropdownMenuSeparator />
                                                         <DropdownMenuItem className="text-red-500">
                                                             Excluir
