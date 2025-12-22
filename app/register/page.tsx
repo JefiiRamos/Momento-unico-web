@@ -20,8 +20,7 @@ import { registerUser } from './actions';
 export default function Register() {
     const router = useRouter();
 
-    // 🔒 Sempre prestador
-    const [userType] = useState<'prestador' | 'cliente'>('prestador');
+    const [userType, setUserType] = useState<'prestador' | 'cliente'>('prestador');
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -95,19 +94,47 @@ export default function Register() {
                             </Label>
 
                             <div className="grid grid-cols-2 gap-3 mb-4">
-                                {/* Prestador - ativo e selecionado */}
-                                <div className="flex items-center justify-center py-3 rounded-lg border border-blue-600 bg-blue-50">
-                                    <span className="font-medium text-blue-600">
+                                {/* Prestador */}
+                                <button
+                                    type="button"
+                                    onClick={() => setUserType('prestador')}
+                                    className={`flex items-center justify-center py-3 rounded-lg border transition-colors ${
+                                        userType === 'prestador'
+                                            ? 'border-blue-600 bg-blue-50'
+                                            : 'border-gray-300 bg-gray-50 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    <span
+                                        className={`font-medium ${
+                                            userType === 'prestador'
+                                                ? 'text-blue-600'
+                                                : 'text-gray-500'
+                                        }`}
+                                    >
                                         Prestador
                                     </span>
-                                </div>
+                                </button>
 
-                                {/* Cliente - desativado */}
-                                <div className="flex items-center justify-center py-3 rounded-lg border border-gray-300 bg-gray-100 cursor-not-allowed opacity-60">
-                                    <span className="font-medium text-gray-500">
+                                {/* Cliente */}
+                                <button
+                                    type="button"
+                                    onClick={() => setUserType('cliente')}
+                                    className={`flex items-center justify-center py-3 rounded-lg border transition-colors ${
+                                        userType === 'cliente'
+                                            ? 'border-blue-600 bg-blue-50'
+                                            : 'border-gray-300 bg-gray-50 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    <span
+                                        className={`font-medium ${
+                                            userType === 'cliente'
+                                                ? 'text-blue-600'
+                                                : 'text-gray-500'
+                                        }`}
+                                    >
                                         Cliente
                                     </span>
-                                </div>
+                                </button>
                             </div>
                         </div>
 

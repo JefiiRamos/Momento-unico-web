@@ -1,18 +1,18 @@
 {
   "node": {
-    "405d5536b0a3e32d6dfb058db7dc81b0999ebb7b30": {
+    "40ccba88bc0647d46dc4cd29c83608977424f56f3d": {
       "workers": {
         "app/register/page": {
-          "moduleId": "[project]/Desktop/Momento-unico-web/.next-internal/server/app/register/page/actions.js { ACTIONS_MODULE0 => \"[project]/Desktop/Momento-unico-web/app/register/actions.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "moduleId": "[project]/.next-internal/server/app/register/page/actions.js { ACTIONS_MODULE0 => \"[project]/app/register/actions.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "registerUser",
-          "filename": "Desktop/Momento-unico-web/app/register/actions.ts"
+          "filename": "app/register/actions.ts"
         }
       },
       "layer": {
         "app/register/page": "action-browser"
       },
-      "filename": "Desktop/Momento-unico-web/app/register/actions.ts",
+      "filename": "app/register/actions.ts",
       "exportedName": "registerUser"
     }
   },

@@ -1,24 +1,6 @@
 {
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/api/clients/route": "app/api/clients/route.js",
-  "/api/freelancers/route": "app/api/freelancers/route.js",
-  "/api/invoices/route": "app/api/invoices/route.js",
-  "/api/notifications/route": "app/api/notifications/route.js",
-  "/api/payments/route": "app/api/payments/route.js",
-  "/api/works/freela/route": "app/api/works/freela/route.js",
-  "/api/works/route": "app/api/works/route.js",
-  "/clients/page": "app/clients/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/dashboardfreela/page": "app/dashboardfreela/page.js",
-  "/freelancers/page": "app/freelancers/page.js",
-  "/notafiscal/page": "app/notafiscal/page.js",
-  "/notafiscalfreela/page": "app/notafiscalfreela/page.js",
-  "/notifications/page": "app/notifications/page.js",
-  "/notificationsfreela/page": "app/notificationsfreela/page.js",
-  "/page": "app/page.js",
-  "/payments/page": "app/payments/page.js",
+  "/dashboardclient/page": "app/dashboardclient/page.js",
   "/register/page": "app/register/page.js",
-  "/sigin/page": "app/sigin/page.js",
-  "/works/page": "app/works/page.js",
-  "/worksfreela/page": "app/worksfreela/page.js"
+  "/sigin/page": "app/sigin/page.js"
 }
