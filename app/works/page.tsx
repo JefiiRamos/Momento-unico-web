@@ -62,6 +62,33 @@ const statusOptions: WorkStatus[] = [
     'pendente',
 ];
 
+// Função para normalizar status do banco para o formato do frontend
+function normalizeStatusFromDB(status: string | null | undefined): WorkStatus {
+    if (!status) return 'aberta';
+    
+    const normalized = status
+        .toLowerCase()
+        .normalize('NFD') // remove acentos
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/_/g, ' '); // underscore vira espaço
+    
+    // Mapeia os valores do banco para os valores do frontend
+    if (normalized === 'concluida' || normalized === 'concluída') {
+        return 'concluída';
+    }
+    if (normalized === 'em andamento' || normalized === 'emandamento') {
+        return 'em andamento';
+    }
+    if (normalized === 'pendente') {
+        return 'pendente';
+    }
+    if (normalized === 'aberta' || normalized === 'aberto') {
+        return 'aberta';
+    }
+    
+    return 'aberta'; // default
+}
+
 /* ----------------------------- VIEW COMPONENT ----------------------------- */
 function WorkView({ work }: { work: Work }) {
     return (
@@ -310,7 +337,7 @@ export default function Works() {
                 title: w.title,
                 client: w.client,
                 date: w.dueDate,
-                status: w.status?.toLowerCase() ?? 'aberta',
+                status: normalizeStatusFromDB(w.status),
                 urgency: w.urgency,
                 difficulty: w.difficulty,
                 details: w.details ?? '',
@@ -362,23 +389,46 @@ export default function Works() {
         const workToUpdate = works.find((w) => w.id === workId);
         if (!workToUpdate) return;
 
-        const updatedWork = { ...workToUpdate, status: newStatus };
+        try {
+            // Atualiza apenas o status na API
+            const res = await fetch(`/api/works/${workId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus }),
+            });
 
-        // Simula o salvamento no banco de dados
-        await fetch(`/api/works/${workId}`, {
-            method: 'PUT',
-            body: JSON.stringify(updatedWork),
-        });
+            if (!res.ok) {
+                console.error('Erro ao atualizar status');
+                return;
+            }
 
-        // Atualiza a lista localmente
-        setWorks((prevWorks) =>
-            prevWorks.map((w) => (w.id === workId ? updatedWork : w))
-        );
+            // Recarrega os dados da API para garantir consistência
+            await loadWorks();
+        } catch (error) {
+            console.error('Erro ao atualizar status:', error);
+        }
     };
 
     const handleDelete = async (id: string) => {
-        await fetch(`/api/works/${id}`, { method: 'DELETE' });
-        loadWorks();
+        if (!confirm('Tem certeza que deseja excluir este trabalho?')) {
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/works/${id}`, { method: 'DELETE' });
+            
+            if (!res.ok) {
+                const error = await res.json().catch(() => ({ message: 'Erro ao excluir trabalho' }));
+                alert(error.message || 'Erro ao excluir trabalho');
+                return;
+            }
+
+            // Atualiza a lista localmente removendo o item excluído
+            setWorks((prevWorks) => prevWorks.filter((w) => w.id !== id));
+        } catch (error) {
+            console.error('Erro ao excluir trabalho:', error);
+            alert('Erro ao excluir trabalho. Tente novamente.');
+        }
     };
 
     const getUrgencyColor = (urgency: Work['urgency']) => {
@@ -529,8 +579,12 @@ export default function Works() {
                         <p className="col-span-full text-center">
                             Nenhum trabalho cadastrado.
                         </p>
+                    ) : filteredWorks.length === 0 ? (
+                        <p className="col-span-full text-center">
+                            Nenhum trabalho encontrado com os filtros selecionados.
+                        </p>
                     ) : (
-                        works.map((work) => (
+                        filteredWorks.map((work) => (
                             <Card
                                 key={work.id}
                                 className="rounded-2xl border shadow-sm hover:shadow-lg transition-all bg-white"

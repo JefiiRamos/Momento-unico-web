@@ -371,18 +371,28 @@ export default function WorksFreelaPage() {
         const res = await fetch("/api/works/freela");
         const data = await res.json();
 
-        const normalized: Job[] = data.map((w: any) => ({
-          id: w.id,
-          title: w.title,
-          client: w.client || w.user?.name || "Cliente não identificado",
-          date: formatDate(w.dueDate),
-          status: w.status || "ABERTA",
-          details: w.details || "",
-          urgency: w.urgency || "Média",
-          difficulty: w.difficulty || "Média",
-          technicalDescription: w.technicalDescription || "",
-          observation: w.observation || undefined,
-        }));
+        const normalized: Job[] = data.map((w: any) => {
+          // Prioridade: w.client (campo direto) > clientUserName (do User) > fallback
+          let clientName = "Cliente não identificado";
+          if (w.client && w.client.trim() !== "" && w.client !== "Cliente Desconhecido") {
+            clientName = w.client;
+          } else if (w.clientUserName && w.clientUserName.trim() !== "") {
+            clientName = w.clientUserName;
+          }
+
+          return {
+            id: w.id,
+            title: w.title,
+            client: clientName,
+            date: formatDate(w.dueDate),
+            status: w.status || "ABERTA",
+            details: w.details || "",
+            urgency: w.urgency || "Média",
+            difficulty: w.difficulty || "Média",
+            technicalDescription: w.technicalDescription || "",
+            observation: w.observation || undefined,
+          };
+        });
 
         setJobs(normalized);
       } catch (error) {

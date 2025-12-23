@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -31,6 +31,13 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 import { CircleX, MoreVertical, PenLine } from 'lucide-react';
 
@@ -50,6 +57,7 @@ interface Freelancer {
 export function FreelancersList() {
     const [freelancersList, setFreelancersList] = useState<Freelancer[]>([]);
     const [selected, setSelected] = useState<Freelancer | null>(null);
+    const [contractTypeFilter, setContractTypeFilter] = useState<'Todos' | 'CLT' | 'PJ'>('Todos');
 
     const [form, setForm] = useState({
         name: '',
@@ -194,6 +202,23 @@ export function FreelancersList() {
         }
     }
 
+    // Filtro CLT/PJ
+    const filteredFreelancers = useMemo(() => {
+        if (contractTypeFilter === 'Todos') {
+            return freelancersList;
+        }
+        
+        return freelancersList.filter((f) => {
+            const hasCnpj = f.cnpj && f.cnpj.trim() !== '';
+            if (contractTypeFilter === 'PJ') {
+                return hasCnpj;
+            } else {
+                // CLT: não tem CNPJ ou CNPJ está vazio
+                return !hasCnpj;
+            }
+        });
+    }, [freelancersList, contractTypeFilter]);
+
     const showFullScreenLoading = isPageLoading || isActionLoading;
 
     return (
@@ -258,8 +283,31 @@ export function FreelancersList() {
                 </CardHeader>
 
                 <CardContent>
+                    {/* Filtro CLT/PJ */}
+                    <div className="mb-4 flex items-center gap-4">
+                        <span className="text-sm font-medium text-gray-700">Filtrar por:</span>
+                        <Select
+                            value={contractTypeFilter}
+                            onValueChange={(value) => setContractTypeFilter(value as 'Todos' | 'CLT' | 'PJ')}
+                        >
+                            <SelectTrigger className="w-[150px]">
+                                <SelectValue placeholder="Todos" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Todos">Todos</SelectItem>
+                                <SelectItem value="CLT">CLT</SelectItem>
+                                <SelectItem value="PJ">PJ</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
                     <div className="space-y-4">
-                        {freelancersList.map((f) => (
+                        {filteredFreelancers.length === 0 ? (
+                            <p className="text-center text-muted-foreground py-8">
+                                Nenhum freelancer encontrado com o filtro selecionado.
+                            </p>
+                        ) : (
+                            filteredFreelancers.map((f) => (
                             <div
                                 key={f.id}
                                 className="flex items-center justify-between p-4 border rounded-lg"
@@ -304,7 +352,8 @@ export function FreelancersList() {
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 </CardContent>
             </Card>

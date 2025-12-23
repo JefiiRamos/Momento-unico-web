@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 
 export async function GET() {
     try {
@@ -24,11 +25,14 @@ export async function POST(req: Request) {
         const data = await req.json();
         const { name, email, password, cpf, cnpj, equipamento } = data; // 1. cria o usuário (OK: Cria email/password/role)
 
+        // Hash da senha antes de salvar
+        const hashedPassword = await bcrypt.hash(password, 10);
+
         const user = await prisma.user.create({
             data: {
                 name,
                 email,
-                password,
+                password: hashedPassword,
                 role: 'PRESTADOR',
             },
         }); // 2. cria o prestador (OK: Agora só precisa dos campos complementares)
