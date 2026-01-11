@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -6,51 +7,68 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import {
     Award,
     Briefcase,
     Calendar,
     CheckCircle,
     DollarSign,
+    Edit2,
+    Plus,
     Star,
+    Trash2,
     User,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
 import Sidebarfreela from '../sidebarfreela/page';
+
+type TodoItem = { id: number; text: string; completed: boolean };
+type FreelancerStats = {
+    openJobs: number;
+    completedJobs: number;
+};
 
 export default function FreelancerDashboardPage() {
     const { data: session, status } = useSession();
     const router = useRouter();
+    const [stats, setStats] = useState<FreelancerStats | null>(null);
 
     useEffect(() => {
         if (status === 'loading') return;
 
         if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
+            router.push('/signin');
+            return;
+        }
+
+        if (status === 'authenticated') {
+            const fetchStats = async () => {
+                try {
+                    const response = await fetch('/api/freelancer/stats', {
+                        method: "GET",
+                        cache: "no-store",
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Falha ao buscar estatísticas');
+                    }
+
+                    const data = await response.json();
+                    setStats(data);
+                } catch (error) {
+                    console.error(error);
+                    toast.error('Não foi possível carregar suas estatísticas.');
+                }
+            };
+
+            fetchStats();
         }
     }, [status, session, router]);
-    const stats = [
-        {
-            title: 'Trabalhos Ativos',
-            value: '3',
-            icon: Briefcase,
-            description: '1 novo trabalho esta semana',
-        },
-        {
-            title: 'Avaliação Média',
-            value: '4.9',
-            icon: Star,
-            description: 'Baseado nas últimas avaliações',
-        },
-        {
-            title: 'Trabalhos Concluídos',
-            value: '24',
-            icon: CheckCircle,
-            description: 'Total de projetos na plataforma',
-        },
-    ];
 
     const upcomingJobs = [
         {
@@ -76,11 +94,60 @@ export default function FreelancerDashboardPage() {
         },
     ];
 
-    const todoItems = [
-        { id: 1, text: 'Enviar seleção de fotos do Casamento de Ana e Bruno' },
-        { id: 2, text: 'Confirmar horário do ensaio com a família Silva' },
-        { id: 3, text: 'Fazer backup das fotos do evento de lançamento' },
-    ];
+    const [todoItems, setTodoItems] = useState<TodoItem[]>([
+        {
+            id: 1,
+            text: 'Enviar seleção de fotos do Casamento de Ana e Bruno',
+            completed: false,
+        },
+        {
+            id: 2,
+            text: 'Confirmar horário do ensaio com a família Silva',
+            completed: true,
+        },
+        {
+            id: 3,
+            text: 'Fazer backup das fotos do evento de lançamento',
+            completed: false,
+        },
+    ]);
+    const [newTodo, setNewTodo] = useState('');
+    const [editingTodo, setEditingTodo] = useState<TodoItem | null>(null);
+
+    const handleAddTodo = () => {
+        if (newTodo.trim()) {
+            setTodoItems([
+                ...todoItems,
+                {
+                    id: Date.now(),
+                    text: newTodo.trim(),
+                    completed: false,
+                },
+            ]);
+            setNewTodo('');
+        }
+    };
+
+    const handleToggleTodo = (id: number) => {
+        setTodoItems(
+            todoItems.map((item) =>
+                item.id === id ? { ...item, completed: !item.completed } : item,
+            ),
+        );
+    };
+
+    const handleDeleteTodo = (id: number) => {
+        setTodoItems(todoItems.filter((item) => item.id !== id));
+    };
+
+    const handleUpdateTodo = () => {
+        if (editingTodo && editingTodo.text.trim()) {
+            setTodoItems(
+                todoItems.map((item) => (item.id === editingTodo.id ? editingTodo : item)),
+            );
+            setEditingTodo(null);
+        }
+    };
 
     const recentActivities = [
         {
@@ -117,27 +184,42 @@ export default function FreelancerDashboardPage() {
                 </div>
 
                 {/* Stats Section */}
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <Card key={index}>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">
-                                    {stat.title}
-                                </CardTitle>
-                                <stat.icon className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">
-                                    {stat.value}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {stat.description}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    ))}
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                Trabalhos em Aberto
+                            </CardTitle>
+                            <Briefcase className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">
+                                {stats ? stats.openJobs : '...'}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Projetos ativos no momento.
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                Trabalhos Concluídos
+                            </CardTitle>
+                            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">
+                                {stats ? stats.completedJobs : '...'}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Total de projetos na plataforma.
+                            </p>
+                        </CardContent>
+                    </Card>
                 </div>
 
+                {/* Upcoming + To-do */}
                 <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                     {/* Upcoming Deadlines */}
                     <Card className="lg:col-span-2">
@@ -185,16 +267,73 @@ export default function FreelancerDashboardPage() {
                                 Suas tarefas pendentes.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-3">
+                        <CardContent className="flex flex-col gap-4">
+                            <div className="flex gap-2">
+                                <Input
+                                    placeholder="Adicionar nova tarefa..."
+                                    value={newTodo}
+                                    onChange={(e) => setNewTodo(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleAddTodo()}
+                                />
+                                <Button onClick={handleAddTodo} size="icon">
+                                    <Plus className="h-4 w-4" />
+                                </Button>
+                            </div>
+
                             {todoItems.map((item) => (
                                 <div
                                     key={item.id}
-                                    className="flex items-start gap-3"
+                                    className="flex items-center gap-3 group"
                                 >
-                                    <div className="mt-1 h-4 w-4 rounded-sm border border-primary" />
-                                    <p className="text-sm text-foreground">
-                                        {item.text}
-                                    </p>
+                                    <Checkbox
+                                        id={`todo-${item.id}`}
+                                        checked={item.completed}
+                                        onCheckedChange={() => handleToggleTodo(item.id)}
+                                    />
+                                    {editingTodo?.id === item.id ? (
+                                        <Input
+                                            value={editingTodo.text}
+                                            onChange={(e) =>
+                                                setEditingTodo({ ...editingTodo, text: e.target.value })
+                                            }
+                                            onBlur={handleUpdateTodo}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') handleUpdateTodo();
+                                                if (e.key === 'Escape') setEditingTodo(null);
+                                            }}
+                                            autoFocus
+                                            className="h-8 flex-1"
+                                        />
+                                    ) : (
+                                        <label
+                                            htmlFor={`todo-${item.id}`}
+                                            className={`flex-1 text-sm cursor-pointer ${
+                                                item.completed
+                                                    ? 'line-through text-muted-foreground'
+                                                    : 'text-foreground'
+                                            }`}
+                                        >
+                                            {item.text}
+                                        </label>
+                                    )}
+                                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            onClick={() => setEditingTodo(item)}
+                                            disabled={!!editingTodo}
+                                        >
+                                            <Edit2 className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-destructive hover:text-destructive"
+                                            onClick={() => handleDeleteTodo(item.id)}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                         </CardContent>

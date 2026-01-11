@@ -1,7 +1,26 @@
-import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, LogOut, StickyNote } from "lucide-react";
+'use client';
+
+import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, LogOut, StickyNote, Settings, FileText, UserCog, UserCheck, MessageSquare, Smartphone, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
+import { useState } from 'react';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 export default function Sidebar() {
+  const { data: session } = useSession();
+  const [usersOpen, setUsersOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await signOut({
+      callbackUrl: '/sigin',
+    });
+  };
+
   return (
     <aside className="w-64 h-screen bg-card border-r border-border p-6 flex flex-col gap-6 shadow-lg sticky top-0 rounded-r-xl">
       <div className="flex items-center gap-3 mb-4">
@@ -9,8 +28,8 @@ export default function Sidebar() {
           <Camera className="h-6 w-6 text-primary-foreground" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Momento Único</h1>
-          <p className="text-sm text-muted-foreground">Painel Administrativo</p>
+          <h1 className="text-lg font-semibold text-foreground">Momento Único</h1>
+          <p className="text-xs text-muted-foreground">Painel Administrativo</p>
         </div>
       </div>
 
@@ -18,42 +37,65 @@ export default function Sidebar() {
         <Link href="/dashboard" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <Home size={18} /> Dashboard
         </Link>
-        <Link href="/payments" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <DollarSign size={18} /> Pagamentos
-        </Link>
 
-        <Link href="/clients" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <Users size={18} /> Todos os Clientes
-        </Link>
-
-        <Link href="/freelancers" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <Users size={18} /> Freelancers
-        </Link>
-
-        {/* <Link href="/price" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <ClipboardList size={18} /> Cotação e Melhoria
-        </Link> */}
-
-        <Link href="/notifications" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <Bell size={18} /> Notificações
-        </Link>
+        <Collapsible open={usersOpen} onOpenChange={setUsersOpen}>
+          <CollapsibleTrigger className="flex items-center justify-between w-full gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+            <div className="flex items-center gap-3">
+              <Users size={18} /> Usuários
+            </div>
+            {usersOpen ? (
+              <ChevronDown size={16} className="text-muted-foreground" />
+            ) : (
+              <ChevronRight size={16} className="text-muted-foreground" />
+            )}
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 space-y-2 pl-4 border-l-2 border-border ml-4">
+            <Link href="/freelancers" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+              <UserCog size={18} /> Fotógrafos
+            </Link>
+            <Link href="/clients" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+              <UserCheck size={18} /> Clientes
+            </Link>
+          </CollapsibleContent>
+        </Collapsible>
 
         <Link href="/works" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <ClipboardList size={18} /> Trabalhos
         </Link>
 
+        <Link href="/agendas" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Calendar size={18} /> Agenda e Eventos
+        </Link>
+
         <Link href="/notafiscal" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <StickyNote  size={18} /> Notas Fiscais
+          <FileText size={18} /> Notas Fiscais
+        </Link>
+
+        <Link href="/payments" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <DollarSign size={18} /> Pagamentos
+        </Link>
+
+        <Link href="/notificationsadmin" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Bell size={18} /> Notificações
+        </Link>
+
+        <Link href="/chat" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <MessageSquare size={18} /> Chat
+        </Link>
+
+        <Link href="/whatsapp-config" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <Smartphone size={18} /> Configurar
         </Link>
       </nav>
 
       <div className="mt-auto flex gap-3">
-        {/* <Link href="profile" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap text-sm flex-1">
-          <User size={18} /> Perfil
-        </Link> */}
-        <Link href="/" className="flex items-center justify-center bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3 hover:bg-red-200 dark:hover:bg-red-900/30 transition-colors whitespace-nowrap text-sm">
-          <LogOut size={18} />
-        </Link>
+        <button
+          onClick={handleLogout}
+          className="flex items-center justify-center bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3 hover:bg-red-200 dark:hover:bg-red-900/30 transition-colors whitespace-nowrap text-sm w-full"
+        >
+          <LogOut size={18} className="mr-2" />
+          Sair
+        </button>
       </div>
     </aside>
   );

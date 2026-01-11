@@ -1,8 +1,6 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/api/works/[id]/images/route": "app/api/works/[id]/images/route.js",
-  "/api/works/[id]/upload/route": "app/api/works/[id]/upload/route.js",
-  "/api/works/freela/route": "app/api/works/freela/route.js",
-  "/worksfreela/page": "app/worksfreela/page.js"
+  "/api/whatsapp/chats/route": "app/api/whatsapp/chats/route.js",
+  "/api/whatsapp/messages/route": "app/api/whatsapp/messages/route.js",
+  "/chat/page": "app/chat/page.js"
 }

@@ -14,4 +14,7 @@ pass: admin123
 USUÁRIO ADMIN{
 user: erickloi@gmail.com
 password: admin123
+
+user: momento@unico.com
+password: admin123
 }

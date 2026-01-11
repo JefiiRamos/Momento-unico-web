@@ -9,6 +9,10 @@ import {
     LogOut,
     User,
     Users,
+    Clock,
+    Download,
+    MessageSquare,
+    Smartphone,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
@@ -27,10 +31,10 @@ export default function Sidebarclient() {
                     <Camera className="h-6 w-6 text-primary-foreground" />
                 </div>
                 <div>
-                    <h1 className="text-xl font-semibold text-foreground">
+                    <h1 className="text-lg font-semibold text-foreground">
                         Momento Único
                     </h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                         Painel Client
                     </p>
                 </div>
@@ -52,6 +56,20 @@ export default function Sidebarclient() {
                 </Link>
 
                 <Link
+                    href="/eventtimeline"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <Clock size={18} /> Linha do Tempo
+                </Link>
+
+                <Link
+                    href="/arquivosfinais"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <Download size={18} /> Arquivos Finais
+                </Link>
+
+                <Link
                     href="/notificationsclient"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
@@ -64,14 +82,28 @@ export default function Sidebarclient() {
                 >
                     <FileText size={18} /> Nota Fiscal
                 </Link>
-            </nav>
 
-            <Link
-                href="/suporte"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
-            >
-                <Info size={18} /> Suporte
-            </Link>
+                <Link
+                    href="/suporte"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <Info size={18} /> Suporte
+                </Link>
+
+                <Link
+                    href="/chat"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <MessageSquare size={18} /> Chat
+                </Link>
+
+                <Link
+                    href="/whatsapp-config"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <Smartphone size={18} /> Configurar
+                </Link>
+            </nav>
 
             <div className="mt-auto flex gap-3">
                 <Link

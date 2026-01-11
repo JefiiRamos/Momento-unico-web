@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -198,8 +198,6 @@ export function FreelancersList() {
 
     return (
         <>
-            <ToastContainer position="top-right" autoClose={2000} />
-
             {showFullScreenLoading && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur">
                     <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-8 py-6 shadow-xl">

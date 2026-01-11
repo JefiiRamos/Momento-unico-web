@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-    id        Int      @id @default(autoincrement())
-    name      String
-    email     String   @unique
-    password  String
-    phone     String?
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-    role      UserRole @default(CLIENTE)
-
-    agendas       Agenda[]
-    notifications NotificationClient[]
-    payments      Payments[]
-    prestador     Prestador? // 1–1 com Prestador
-    bookings      ServiceAgendado[]
+    id             Int                  @id @default(autoincrement())
+    name           String
+    email          String               @unique
+    password       String
+    phone          String?
+    createdAt      DateTime             @default(now())
+    updatedAt      DateTime             @updatedAt
+    role           UserRole             @default(CLIENTE)
+    agendas        Agenda[]
+    notifications  NotificationClient[]
+    payments       Payments[]
+    prestador      Prestador? // 1–1 com Prestador
+    bookings       ServiceAgendado[]
+    clientInvoices Invoice[]            @relation("ClientInvoices")
 
     // trabalhos criados pelo usuário (cliente)
     works Work[] @relation("ClientWorks")
@@ -50,7 +50,8 @@ model Prestador {
     user User @relation(fields: [userId], references: [id])
 
     // trabalhos em que este Prestador é o freelancer
-    works Work[] @relation("PrestadorWorks")
+    works    Work[]    @relation("PrestadorWorks")
+    invoices Invoice[] @relation("FreelancerInvoices")
 }
 
 model ServiceAgendado {
@@ -143,4 +144,32 @@ enum WorkStatus {
     EM_ANDAMENTO
     CONCLUIDA
     PENDENTE
+}
+
+model Invoice {
+    id           Int           @id @default(autoincrement())
+    number       String
+    fileName     String?
+    fileUrl      String?
+    amount       Float
+    issueDate    DateTime
+    status       InvoiceStatus @default(PENDENTE)
+    description  String?
+    clientId     Int?
+    freelancerId Int?
+
+    client     User?      @relation("ClientInvoices", fields: [clientId], references: [id])
+    freelancer Prestador? @relation("FreelancerInvoices", fields: [freelancerId], references: [id])
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([clientId])
+    @@index([freelancerId])
+}
+
+enum InvoiceStatus {
+    PENDENTE
+    APROVADA
+    REJEITADA
 }
