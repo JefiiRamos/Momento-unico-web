@@ -8,6 +8,8 @@ export async function GET(req: Request) {
 
         const where = userId ? { userId: Number(userId) } : {};
 
+        console.log('user id', userId);
+
         const works = await prisma.work.findMany({
             where, // se quiser filtrar por userId
             orderBy: { createdAt: 'desc' },

@@ -52,7 +52,7 @@ export default function Sidebarclient() {
                     href="/servicosagendados"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
-                    <Users size={18} /> Serviços Agendados
+                    <Users size={18} /> Meus trabalhos
                 </Link>
 
                 <Link

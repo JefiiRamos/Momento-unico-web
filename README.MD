@@ -2,8 +2,9 @@ USUÁRIO TESTE {
 user: herbertcarnaubadesouza@gmail.com  
  password: admin123
 
-user: guilhermediniz@gmail.com  
- password: admin123
+    user: guilhermediniz@gmail.com
+    password: admin123
+
 }
 
 FREELANCER {

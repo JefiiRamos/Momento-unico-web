@@ -1,5 +1,9 @@
 'use client';
+<<<<<<< HEAD
 import { Button } from '@/components/ui/button';
+=======
+
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
 import {
     Card,
     CardContent,
@@ -7,6 +11,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+<<<<<<< HEAD
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
@@ -31,6 +36,35 @@ type TodoItem = { id: number; text: string; completed: boolean };
 type FreelancerStats = {
     openJobs: number;
     completedJobs: number;
+=======
+import { Briefcase, Calendar, CheckCircle, Smile, Star } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import Sidebarfreela from '../sidebarfreela/page';
+
+/* =========================
+  TIPAGENS
+========================= */
+type Work = {
+    id: number;
+    title: string;
+    client?: string | null;
+    status?: string | null;
+    dueDate?: string | null;
+};
+
+type Activity = {
+    id: number;
+    icon: any;
+    text: string;
+    time: string;
+};
+
+type TodoItem = {
+    id: number;
+    text: string;
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
 };
 
 export default function FreelancerDashboardPage() {
@@ -38,9 +72,19 @@ export default function FreelancerDashboardPage() {
     const router = useRouter();
     const [stats, setStats] = useState<FreelancerStats | null>(null);
 
+    const [works, setWorks] = useState<Work[]>([]);
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [todos, setTodos] = useState<TodoItem[]>([]); // ✅ TAREFAS
+    const [loadingWorks, setLoadingWorks] = useState(true);
+
+    /* =========================
+    AUTENTICAÇÃO + LOAD
+  ========================= */
     useEffect(() => {
         if (status === 'loading') return;
+        if (!session) return router.push('/sigin');
 
+<<<<<<< HEAD
         if (status === 'unauthenticated' || !session) {
             router.push('/signin');
             return;
@@ -68,15 +112,59 @@ export default function FreelancerDashboardPage() {
 
             fetchStats();
         }
+=======
+        const load = async () => {
+            try {
+                const res = await fetch('/api/works/freela');
+                const data = await res.json();
+                setWorks(Array.isArray(data) ? data : []);
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setLoadingWorks(false);
+            }
+        };
+
+        load();
+
+        // 🔹 POR ENQUANTO SEM TAREFAS VINDAS DO BACK
+        setTodos([]); // quando quiser, você troca pela API
+        setActivities([]);
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
     }, [status, session, router]);
 
-    const upcomingJobs = [
-        {
-            id: 1,
-            title: 'Ensaio Gestante - Mariana',
-            deadline: 'Em 2 dias',
-            client: 'Mariana Costa',
+    /* =========================
+    CONTADORES
+  ========================= */
+    const activeWorks = works.filter(
+        (w) => w.status?.toUpperCase() !== 'CONCLUIDA'
+    ).length;
+
+    const completedWorks = works.filter(
+        (w) => w.status?.toUpperCase() === 'CONCLUIDA'
+    ).length;
+
+    /* =========================
+    AVALIAÇÃO COM EMOJIS
+  ========================= */
+    const rating = 4.9;
+    const ratingEmoji = rating >= 4.8 ? '🔥😍' : rating >= 4.5 ? '😄⭐' : '🙂';
+
+    /* =========================
+    PRÓXIMOS PRAZOS
+  ========================= */
+    const upcomingJobs = useMemo(() => {
+        const future = works.filter(
+            (w) => w.dueDate && new Date(w.dueDate) >= new Date()
+        );
+
+        return future.slice(0, 3).map((w) => ({
+            id: w.id,
+            title: w.title,
+            client: w.client || 'Cliente',
+            deadline: 'Em breve',
             urgent: true,
+<<<<<<< HEAD
         },
         {
             id: 2,
@@ -169,30 +257,44 @@ export default function FreelancerDashboardPage() {
             time: '3 dias atrás',
         },
     ];
+=======
+        }));
+    }, [works]);
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
 
     return (
         <div className="flex min-h-screen bg-background">
             <Sidebarfreela />
             <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
                 <div>
-                    <h1 className="text-3xl font-bold text-foreground">
-                        Seja bem-vindo {session?.user?.name}
+                    <h1 className="text-3xl font-bold">
+                        Seja bem-vindo {session?.user?.name} 👋
                     </h1>
                     <p className="text-muted-foreground">
-                        Aqui está um resumo da sua atividade na plataforma.
+                        Aqui está o resumo da sua atividade na plataforma.
                     </p>
                 </div>
 
+<<<<<<< HEAD
                 {/* Stats Section */}
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">
                                 Trabalhos em Aberto
+=======
+                {/* ✅ STATS */}
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <Card>
+                        <CardHeader className="flex justify-between flex-row">
+                            <CardTitle className="text-sm">
+                                Trabalhos Ativos
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
                             </CardTitle>
                             <Briefcase className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
+<<<<<<< HEAD
                             <div className="text-2xl font-bold">
                                 {stats ? stats.openJobs : '...'}
                             </div>
@@ -204,62 +306,96 @@ export default function FreelancerDashboardPage() {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">
+=======
+                            <div className="text-3xl font-bold">
+                                {activeWorks}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="flex justify-between flex-row">
+                            <CardTitle className="text-sm">
+                                Avaliação Média
+                            </CardTitle>
+                            <Star className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">
+                                {rating} ⭐ {ratingEmoji}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="flex justify-between flex-row">
+                            <CardTitle className="text-sm">
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
                                 Trabalhos Concluídos
                             </CardTitle>
                             <CheckCircle className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
+<<<<<<< HEAD
                             <div className="text-2xl font-bold">
                                 {stats ? stats.completedJobs : '...'}
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 Total de projetos na plataforma.
                             </p>
+=======
+                            <div className="text-3xl font-bold">
+                                {completedWorks}
+                            </div>
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
                         </CardContent>
                     </Card>
                 </div>
 
+<<<<<<< HEAD
                 {/* Upcoming + To-do */}
+=======
+                {/* ✅ GRID PRINCIPAL */}
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
                 <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                    {/* Upcoming Deadlines */}
+                    {/* ✅ PRÓXIMOS PRAZOS */}
                     <Card className="lg:col-span-2">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
+                            <CardTitle className="flex gap-2 items-center">
                                 <Calendar className="h-5 w-5" /> Próximos Prazos
                             </CardTitle>
                             <CardDescription>
                                 Seus trabalhos com entrega mais próxima.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            {upcomingJobs.map((job) => (
-                                <div
-                                    key={job.id}
-                                    className="flex items-center justify-between"
-                                >
-                                    <div>
-                                        <p className="font-medium">
-                                            {job.title}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {job.client}
-                                        </p>
-                                    </div>
-                                    <div
-                                        className={`text-sm font-semibold ${
-                                            job.urgent
-                                                ? 'text-destructive'
-                                                : 'text-muted-foreground'
-                                        }`}
-                                    >
-                                        {job.deadline}
-                                    </div>
+                        <CardContent>
+                            {upcomingJobs.length === 0 ? (
+                                <div className="text-sm text-muted-foreground text-center py-6">
+                                    Você não possui trabalhos futuros com data
+                                    definida 📭
                                 </div>
-                            ))}
+                            ) : (
+                                upcomingJobs.map((job) => (
+                                    <div
+                                        key={job.id}
+                                        className="flex justify-between py-3"
+                                    >
+                                        <div>
+                                            <b>{job.title}</b>
+                                            <p className="text-sm text-muted-foreground">
+                                                {job.client}
+                                            </p>
+                                        </div>
+                                        <span className="font-semibold text-destructive">
+                                            {job.deadline}
+                                        </span>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
 
-                    {/* To-Do List */}
+                    {/* ✅ A FAZER - TAREFAS */}
                     <Card>
                         <CardHeader>
                             <CardTitle>A Fazer</CardTitle>
@@ -267,6 +403,7 @@ export default function FreelancerDashboardPage() {
                                 Suas tarefas pendentes.
                             </CardDescription>
                         </CardHeader>
+<<<<<<< HEAD
                         <CardContent className="flex flex-col gap-4">
                             <div className="flex gap-2">
                                 <Input
@@ -334,32 +471,69 @@ export default function FreelancerDashboardPage() {
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>
+=======
+                        <CardContent className="space-y-3">
+                            {todos.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center text-center py-10">
+                                    <Smile className="h-10 w-10 text-muted-foreground mb-3" />
+                                    <p className="text-sm font-medium">
+                                        Não existem tarefas cadastradas para
+                                        você,
+                                    </p>
+                                    <p className="text-sm font-bold text-primary">
+                                        {session?.user?.name} ✨
+                                    </p>
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
                                 </div>
-                            ))}
+                            ) : (
+                                todos.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex gap-3 items-center"
+                                    >
+                                        <div className="h-4 w-4 rounded-sm border border-primary" />
+                                        <p className="text-sm">{item.text}</p>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
                 </div>
 
-                {/* Recent Activity */}
+                {/* ✅ ATIVIDADE RECENTE */}
                 <Card>
                     <CardHeader>
                         <CardTitle>Atividade Recente</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {recentActivities.map((activity) => (
-                            <div
-                                key={activity.id}
-                                className="flex items-center justify-between"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <activity.icon className="h-4 w-4 text-muted-foreground" />
-                                    <p className="text-sm">{activity.text}</p>
-                                </div>
+                        {activities.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-10 text-center">
+                                <Smile className="h-10 w-10 text-muted-foreground mb-4" />
+                                <p className="text-sm text-muted-foreground">
+                                    Nenhuma atividade recente ainda
+                                </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {activity.time}
+                                    Assim que algo acontecer, você verá aqui 😉
                                 </p>
                             </div>
-                        ))}
+                        ) : (
+                            activities.map((activity) => (
+                                <div
+                                    key={activity.id}
+                                    className="flex justify-between"
+                                >
+                                    <div className="flex gap-2 items-center">
+                                        <activity.icon className="h-4 w-4 text-muted-foreground" />
+                                        <p className="text-sm">
+                                            {activity.text}
+                                        </p>
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                        {activity.time}
+                                    </span>
+                                </div>
+                            ))
+                        )}
                     </CardContent>
                 </Card>
             </main>

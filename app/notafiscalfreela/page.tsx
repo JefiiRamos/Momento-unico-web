@@ -1,226 +1,392 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import Sidebarfreela from "../sidebarfreela/page";
+import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Search, MoreHorizontal } from "lucide-react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { MoreHorizontal, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import Sidebarfreela from '../sidebarfreela/page';
 
+type InvoiceStatus = 'PAGA' | 'PENDENTE' | 'CANCELADA' | string;
+
+interface Invoice {
+    id: number;
+    number: string;
+    client: string;
+    date: string;
+    value: number;
+    status: InvoiceStatus;
+}
 
 export default function NotaFiscalFreelaPage() {
-  const [clientName, setClientName] = useState("");
-  const [clientDoc, setClientDoc] = useState(""); // CNPJ/CPF
-  const [serviceDescription, setServiceDescription] = useState("");
-  const [value, setValue] = useState("");
-  const [issueDate, setIssueDate] = useState("");
+    const [clientName, setClientName] = useState('');
+    const [clientDoc, setClientDoc] = useState('');
+    const [serviceDescription, setServiceDescription] = useState('');
+    const [value, setValue] = useState('');
+    const [issueDate, setIssueDate] = useState('');
+    const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
 
-  // Mock data for the invoice list
-  const invoices = [
-    {
-      number: "NF-001",
-      client: "Tech Solutions Ltda.",
-      date: "15/07/2024",
-      value: "1500.00",
-      status: "Paga",
-    },
-    {
-      number: "NF-002",
-      client: "Inovação Digital S.A.",
-      date: "10/07/2024",
-      value: "2200.00",
-      status: "Paga",
-    },
-    {
-      number: "NF-003",
-      client: "Imobiliária Prime",
-      date: "05/07/2024",
-      value: "850.00",
-      status: "Pendente",
-    },
-  ];
+    const [invoices, setInvoices] = useState<Invoice[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Aqui você implementaria a lógica para enviar os dados da nota fiscal
-    // Por exemplo, para uma API ou para gerar um PDF.
-    console.log({
-      clientName,
-      clientDoc,
-      serviceDescription,
-      value,
-      issueDate,
-    });
-    toast.success("Nota Fiscal simulada emitida! Verifique o console para os dados.");
-    // Resetar formulário
-    setClientName("");
-    setClientDoc("");
-    setServiceDescription("");
-    setValue("");
-    setIssueDate("");
-  };
+    const [searchNumber, setSearchNumber] = useState('');
+    const [dateFilter, setDateFilter] = useState('');
 
-  return (
-    <div className="flex min-h-screen bg-background">
-      <Sidebarfreela />
-      <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
-        <h1 className="text-3xl font-bold text-foreground text-center">Minhas Notas Fiscais</h1>
+    const [submitting, setSubmitting] = useState(false);
+    const [modalOpen, setModalOpen] = useState(false); // ✅ CONTROLE DA MODAL
 
-        {/* Actions Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Pesquisar por número..." className="pl-10 w-full sm:w-auto" />
-            </div>
-            <Input type="date" className="w-full sm:w-auto" />
-          </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button>Incluir Nota Fiscal</Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Emitir Nova Nota Fiscal</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="grid gap-6 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="clientName">Nome do Cliente</Label>
-                  <Input
-                    id="clientName"
-                    placeholder="Nome completo ou Razão Social"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    required
-                  />
+    // 🔁 GET /api/invoices
+    useEffect(() => {
+        async function loadInvoices() {
+            try {
+                setLoading(true);
+                setError(null);
+
+                const res = await fetch('/api/invoices');
+                if (!res.ok) throw new Error('Erro ao carregar notas fiscais');
+
+                const data = await res.json();
+                setInvoices(data.invoices || []);
+            } catch (err: any) {
+                console.error(err);
+                setError('Não foi possível carregar suas notas fiscais.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        loadInvoices();
+    }, []);
+
+    const filteredInvoices = useMemo(
+        () =>
+            invoices.filter((invoice) => {
+                const matchesNumber =
+                    !searchNumber ||
+                    invoice.number
+                        .toLowerCase()
+                        .includes(searchNumber.toLowerCase());
+
+                const matchesDate =
+                    !dateFilter ||
+                    new Date(invoice.date).toISOString().slice(0, 10) ===
+                        dateFilter;
+
+                return matchesNumber && matchesDate;
+            }),
+        [invoices, searchNumber, dateFilter]
+    );
+
+    const formatStatusClass = (status: InvoiceStatus) => {
+        switch (status) {
+            case 'PAGA':
+                return 'text-green-500';
+            case 'PENDENTE':
+                return 'text-yellow-500';
+            case 'CANCELADA':
+                return 'text-red-500';
+            default:
+                return 'text-muted-foreground';
+        }
+    };
+
+    const formatStatusLabel = (status: InvoiceStatus) => {
+        switch (status) {
+            case 'PAGA':
+                return 'Paga';
+            case 'PENDENTE':
+                return 'Pendente';
+            case 'CANCELADA':
+                return 'Cancelada';
+            default:
+                return status;
+        }
+    };
+
+    const formatCurrency = (value: number) =>
+        new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+        }).format(value);
+
+    const formatDateBr = (dateString: string) => {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return '-';
+        return date.toLocaleDateString('pt-BR');
+    };
+
+    // ✅ POST /api/invoices + FECHAR MODAL NO FINALLY
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        try {
+            setSubmitting(true);
+
+            const formData = new FormData();
+            formData.append('clientName', clientName);
+            formData.append('clientDoc', clientDoc);
+            formData.append('serviceDescription', serviceDescription);
+            formData.append('value', value);
+            formData.append('issueDate', issueDate);
+            if (invoiceFile) formData.append('invoiceFile', invoiceFile);
+
+            const res = await fetch('/api/invoices', {
+                method: 'POST',
+                body: formData,
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data?.error || 'Erro ao emitir nota fiscal');
+            }
+
+            setInvoices((prev) => [
+                {
+                    id: data.invoice.id,
+                    number: data.invoice.number,
+                    client: data.invoice.client,
+                    date: data.invoice.issueDate,
+                    value: data.invoice.amount,
+                    status: data.invoice.status,
+                },
+                ...prev,
+            ]);
+
+            toast.success('Nota Fiscal emitida com sucesso!');
+
+            setClientName('');
+            setClientDoc('');
+            setServiceDescription('');
+            setValue('');
+            setIssueDate('');
+            setInvoiceFile(null);
+        } catch (err: any) {
+            console.error(err);
+            toast.error(err.message || 'Erro ao emitir nota fiscal.');
+        } finally {
+            setSubmitting(false);
+            setModalOpen(false); // ✅ FECHA A MODAL AQUI
+        }
+    };
+
+    return (
+        <div className="flex min-h-screen bg-background">
+            <Sidebarfreela />
+            <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
+                <h1 className="text-3xl font-bold text-foreground text-center">
+                    Minhas Notas Fiscais
+                </h1>
+
+                {/* Barra de ações */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Pesquisar por número..."
+                                className="pl-10 w-full sm:w-auto"
+                                value={searchNumber}
+                                onChange={(e) =>
+                                    setSearchNumber(e.target.value)
+                                }
+                            />
+                        </div>
+                        <Input
+                            type="date"
+                            className="w-full sm:w-auto"
+                            value={dateFilter}
+                            onChange={(e) => setDateFilter(e.target.value)}
+                        />
+                    </div>
+
+                    {/* ✅ MODAL CONTROLADA */}
+                    <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+                        <DialogTrigger asChild>
+                            <Button>Incluir Nota Fiscal</Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>
+                                    Emitir Nova Nota Fiscal
+                                </DialogTitle>
+                            </DialogHeader>
+
+                            <form
+                                onSubmit={handleSubmit}
+                                className="grid gap-6 py-4"
+                            >
+                                <div className="grid gap-2">
+                                    <Label>Nome do Cliente</Label>
+                                    <Input
+                                        value={clientName}
+                                        onChange={(e) =>
+                                            setClientName(e.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label>CNPJ/CPF (opcional)</Label>
+                                    <Input
+                                        value={clientDoc}
+                                        onChange={(e) =>
+                                            setClientDoc(e.target.value)
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label>Descrição</Label>
+                                    <Textarea
+                                        value={serviceDescription}
+                                        onChange={(e) =>
+                                            setServiceDescription(
+                                                e.target.value
+                                            )
+                                        }
+                                        required
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label>Anexo (PDF/XML)</Label>
+                                    <Input
+                                        type="file"
+                                        accept=".pdf,.xml"
+                                        onChange={(e) =>
+                                            setInvoiceFile(
+                                                e.target.files?.[0] || null
+                                            )
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid gap-2">
+                                        <Label>Valor</Label>
+                                        <Input
+                                            type="number"
+                                            value={value}
+                                            onChange={(e) =>
+                                                setValue(e.target.value)
+                                            }
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label>Data</Label>
+                                        <Input
+                                            type="date"
+                                            value={issueDate}
+                                            onChange={(e) =>
+                                                setIssueDate(e.target.value)
+                                            }
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <Button type="submit" disabled={submitting}>
+                                    {submitting ? 'Emitindo...' : 'Emitir Nota'}
+                                </Button>
+                            </form>
+                        </DialogContent>
+                    </Dialog>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="clientDoc">CNPJ/CPF do Cliente (opcional)</Label>
-                  <Input
-                    id="clientDoc"
-                    placeholder="Ex: 00.000.000/0000-00 ou 000.000.000-00"
-                    value={clientDoc}
-                    onChange={(e) => setClientDoc(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="serviceDescription">Descrição do Serviço</Label>
-                  <Textarea
-                    id="serviceDescription"
-                    placeholder="Ex: Ensaio fotográfico corporativo para empresa X"
-                    value={serviceDescription}
-                    onChange={(e) => setServiceDescription(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="value">Valor (R$)</Label>
-                    <Input
-                      id="value"
-                      type="number"
-                      placeholder="0.00"
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="issueDate">Data de Emissão</Label>
-                    <Input
-                      id="issueDate"
-                      type="date"
-                      value={issueDate}
-                      onChange={(e) => setIssueDate(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-                <Button type="submit" className="w-full">Emitir Nota</Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+
+                {/* Tabela */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Histórico</CardTitle>
+                        <CardDescription>
+                            Visualize todas as notas fiscais.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {loading ? (
+                            <p className="text-center">Carregando...</p>
+                        ) : filteredInvoices.length === 0 ? (
+                            <p className="text-center text-muted-foreground">
+                                Nenhuma nota encontrada
+                            </p>
+                        ) : (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Número</TableHead>
+                                        <TableHead>Cliente</TableHead>
+                                        <TableHead>Data</TableHead>
+                                        <TableHead>Valor</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead />
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {filteredInvoices.map((invoice) => (
+                                        <TableRow key={invoice.id}>
+                                            <TableCell>
+                                                {invoice.number}
+                                            </TableCell>
+                                            <TableCell>
+                                                {invoice.client}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDateBr(invoice.date)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatCurrency(invoice.value)}
+                                            </TableCell>
+                                            <TableCell
+                                                className={formatStatusClass(
+                                                    invoice.status
+                                                )}
+                                            >
+                                                {formatStatusLabel(
+                                                    invoice.status
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                <MoreHorizontal />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <ToastContainer />
+            </main>
         </div>
-
-        {/* Invoice List */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Histórico de Emissões</CardTitle>
-            <CardDescription>Visualize e gerencie todas as suas notas fiscais emitidas.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Número</TableHead>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Valor</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Ações</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoices.map((invoice) => (
-                  <TableRow key={invoice.number}>
-                    <TableCell className="font-medium">{invoice.number}</TableCell>
-                    <TableCell>{invoice.client}</TableCell>
-                    <TableCell>{invoice.date}</TableCell>
-                    <TableCell>R$ {invoice.value}</TableCell>
-                    <TableCell className={invoice.status === 'Paga' ? 'text-green-500' : 'text-yellow-500'}>{invoice.status}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                          <DropdownMenuItem>Ver detalhes</DropdownMenuItem>
-                          <DropdownMenuItem>Baixar PDF</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-500">Excluir</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </main>
-    </div>
-  );
+    );
 }

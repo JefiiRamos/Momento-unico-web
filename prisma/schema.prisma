@@ -24,7 +24,8 @@ model User {
     clientInvoices Invoice[]            @relation("ClientInvoices")
 
     // trabalhos criados pelo usuário (cliente)
-    works Work[] @relation("ClientWorks")
+    works   Work[]    @relation("ClientWorks")
+    Invoice Invoice[]
 }
 
 model Agenda {
@@ -146,6 +147,7 @@ enum WorkStatus {
     PENDENTE
 }
 
+<<<<<<< HEAD
 model Invoice {
     id           Int           @id @default(autoincrement())
     number       String
@@ -160,10 +162,35 @@ model Invoice {
 
     client     User?      @relation("ClientInvoices", fields: [clientId], references: [id])
     freelancer Prestador? @relation("FreelancerInvoices", fields: [freelancerId], references: [id])
+=======
+enum InvoiceStatus {
+    PAGA
+    PENDENTE
+    CANCELADA
+}
+
+model Invoice {
+    id          Int           @id @default(autoincrement())
+    number      String        @unique
+    client      String
+    clientDoc   String? // CPF/CNPJ do cliente
+    description String? // descrição do serviço
+    issueDate   DateTime
+    amount      Float
+    status      InvoiceStatus @default(PENDENTE)
+
+    fileUrl  String? @db.Text
+    fileName String?
+    fileMime String?
+
+    userId Int
+    user   User @relation(fields: [userId], references: [id])
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+<<<<<<< HEAD
     @@index([clientId])
     @@index([freelancerId])
 }
@@ -172,4 +199,7 @@ enum InvoiceStatus {
     PENDENTE
     APROVADA
     REJEITADA
+=======
+    @@index([userId])
+>>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
 }
