@@ -48,7 +48,7 @@ export default function SignIn() {
             toast.success('Login realizado com sucesso!');
 
             if (role === 'CLIENTE') {
-                router.push('/dashboardclient');
+                router.push('/eventtimeline');
             } else if (role === 'PRESTADOR') {
                 router.push('/dashboardfreela');
             } else if (role === 'ADMIN') {

@@ -41,19 +41,19 @@ export default function Sidebarclient() {
             </div>
 
             <nav className="flex flex-col gap-3 text-sm flex-1">
-                <Link
+                {/* <Link
                     href="/dashboardclient"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <Home size={18} /> Dashboard
-                </Link>
+                </Link> */}
 
-                <Link
+                {/* <Link
                     href="/servicosagendados"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <Users size={18} /> Meus trabalhos
-                </Link>
+                </Link> */}
 
                 <Link
                     href="/eventtimeline"
@@ -69,19 +69,19 @@ export default function Sidebarclient() {
                     <Download size={18} /> Arquivos Finais
                 </Link>
 
-                <Link
+                {/* <Link
                     href="/notificationsclient"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <Bell size={18} /> Notificações
-                </Link>
+                </Link> */}
 
-                <Link
+                {/* <Link
                     href="/notafiscalclient"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <FileText size={18} /> Nota Fiscal
-                </Link>
+                </Link> */}
 
                 <Link
                     href="/suporte"
@@ -90,19 +90,19 @@ export default function Sidebarclient() {
                     <Info size={18} /> Suporte
                 </Link>
 
-                <Link
+                {/* <Link
                     href="/chat"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <MessageSquare size={18} /> Chat
-                </Link>
+                </Link> */}
 
-                <Link
+                {/* <Link
                     href="/whatsapp-config"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
                 >
                     <Smartphone size={18} /> Configurar
-                </Link>
+                </Link> */}
             </nav>
 
             <div className="mt-auto flex gap-3">

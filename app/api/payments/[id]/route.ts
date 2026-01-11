@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/route';
-import { notifyPaymentUpdated, createNotificationForAdmins } from '@/lib/notifications';
+import { createNotificationForAdmins } from '@/lib/notifications';
 
 export async function PUT(
     req: NextRequest,
@@ -83,19 +83,7 @@ export async function PUT(
             },
         });
 
-        // Criar notificação para o usuário
-        try {
-          await notifyPaymentUpdated({
-            id: updatedPayment.id,
-            amount: updatedPayment.amount,
-            userId: updatedPayment.userId,
-            status: updatedPayment.status,
-            method: updatedPayment.method,
-          })
-        } catch (notificationError) {
-          console.error('Erro ao criar notificação:', notificationError)
-          // Não falha a atualização do pagamento se a notificação falhar
-        }
+        // Notificações de pagamentos para clientes foram removidas
 
         return NextResponse.json(updatedPayment, { status: 200 });
     } catch (error: any) {

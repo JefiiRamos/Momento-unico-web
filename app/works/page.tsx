@@ -30,6 +30,7 @@ import { ChangeEvent, useEffect, useMemo, useState, useRef } from 'react';
 import Sidebar from '../sidebar/page';
 import { X, Plus, Upload, File, Trash2, Eye, Calendar, User, AlertCircle, Target, Clock, UserCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'react-toastify';
 
 // ----------------------------------------------------
 // INTERFACE DE DADOS (WORK)
@@ -55,6 +56,7 @@ interface Work {
     id: string;
     title: string;
     client: string;
+    clientId?: number; // Adicionado para vincular ao User
     date: string;
     status: WorkStatus;
     details: string;
@@ -77,10 +79,17 @@ interface FreelancerOption {
     email: string;
 }
 
+interface ClientOption {
+    id: number;
+    name: string;
+    email: string;
+}
+
 interface WorkFormProps {
     initial?: Work;
     onSubmit: (form: Work) => void;
     freelancers: FreelancerOption[];
+    clients: ClientOption[];
     onCancel?: () => void;
 }
 
@@ -682,12 +691,13 @@ function AttachmentsSection({ workId, initialAttachments }: { workId: string; in
 }
 
 /* ----------------------------- FORM COMPONENT ----------------------------- */
-function WorkForm({ initial, onSubmit, freelancers, onCancel }: WorkFormProps) {
+function WorkForm({ initial, onSubmit, freelancers, clients, onCancel }: WorkFormProps) {
     const [form, setForm] = useState<Work>(
         initial ?? {
             id: 'new',
             title: '',
             client: '',
+            clientId: undefined,
             date: '',
             status: 'aberta',
             details: '',
@@ -737,12 +747,30 @@ function WorkForm({ initial, onSubmit, freelancers, onCancel }: WorkFormProps) {
                 <Label htmlFor="client" className="text-sm font-medium">
                     Cliente
                 </Label>
-            <Input
-                id="client"
-                    placeholder="Nome do cliente"
-                value={form.client}
-                onChange={handleInputChange}
-            />
+                <Select
+                    value={form.clientId?.toString() || "0"}
+                    onValueChange={(value) => {
+                        const clientId = value === "0" ? undefined : Number(value);
+                        const selectedClient = clients.find((c) => c.id === clientId);
+                        setForm((prev) => ({
+                            ...prev,
+                            clientId: clientId,
+                            client: selectedClient?.name || '',
+                        }));
+                    }}
+                >
+                    <SelectTrigger id="client">
+                        <SelectValue placeholder="Selecione o cliente (opcional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="0">Nenhum</SelectItem>
+                        {clients.map((c) => (
+                            <SelectItem key={`client-${c.id}`} value={c.id.toString()}>
+                                {c.name} ({c.email})
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
 
             {/* Data */}
@@ -948,6 +976,7 @@ export default function Works() {
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [freelancers, setFreelancers] = useState<FreelancerOption[]>([]);
+    const [clients, setClients] = useState<ClientOption[]>([]);
 
     // Filtros
     const [selectedUrgency, setSelectedUrgency] = useState('Todas');
@@ -975,6 +1004,27 @@ export default function Works() {
         }
     };
 
+    const loadClients = async () => {
+        try {
+            const res = await fetch('/api/clients');
+            if (!res.ok) {
+                console.error('Erro carregando clientes');
+                return;
+            }
+            const data = await res.json();
+            const clientsData: ClientOption[] = data
+                .map((c: any) => ({
+                    id: c.id,
+                    name: c.name || '',
+                    email: c.email || '',
+                }))
+                .filter((c: ClientOption) => c.name && c.email); // Remove clientes sem nome ou email
+            setClients(clientsData);
+        } catch (err) {
+            console.error('Erro ao carregar clientes:', err);
+        }
+    };
+
     const loadWorks = async () => {
         try {
             setLoading(true);
@@ -991,7 +1041,8 @@ export default function Works() {
             const normalized = data.map((w: any) => ({
                 id: w.id.toString(),
                 title: w.title,
-                client: w.client,
+                client: w.user?.name || w.client || 'Cliente Desconhecido',
+                clientId: w.userId || undefined,
                 date: w.dueDate,
                 status: normalizeStatusFromDB(w.status),
                 urgency: w.urgency,
@@ -1016,6 +1067,7 @@ export default function Works() {
     useEffect(() => {
         loadWorks();
         loadFreelancers();
+        loadClients();
     }, []);
 
     // Função unificada de submit (criação e edição)
@@ -1023,13 +1075,15 @@ export default function Works() {
         try {
         if (formData.id === 'new') {
             // Criação
+            const payload = {
+                ...formData,
+                userId: formData.clientId || null,
+                id: Date.now().toString(),
+            };
                 const res = await fetch('/api/works', {
                 method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ...formData,
-                    id: Date.now().toString(),
-                }),
+                body: JSON.stringify(payload),
             });
                 if (!res.ok) {
                     const errorData = await res.json();
@@ -1051,6 +1105,7 @@ export default function Works() {
                         console.error('Erro ao salvar checklist:', err);
                     }
                 }
+                toast.success('Trabalho criado com sucesso!');
         } else {
             // Edição
             // Converter freelancerResponsible (nome) para freelancerId (ID)
@@ -1067,6 +1122,7 @@ export default function Works() {
             const payload = {
                 ...formData,
                 freelancerId: freelancerId,
+                userId: formData.clientId || null, // Adicionar userId ao payload de edição
             };
 
                 const res = await fetch(`/api/works/${formData.id}`, {
@@ -1087,12 +1143,15 @@ export default function Works() {
                     id: updatedWork.id.toString(),
                     date: updatedWork.dueDate || updatedWork.date || '',
                     status: normalizeStatusFromDB(updatedWork.status),
+                    client: updatedWork.user?.name || updatedWork.client || 'Cliente Desconhecido',
+                    clientId: updatedWork.userId || undefined,
                     freelancerResponsible: updatedWork.freelancer?.user?.name ?? '',
                     location: updatedWork.location ?? '',
                     checklistItems: updatedWork.checklistItems || [],
                     attachments: updatedWork.attachments || [],
                 };
                 setSelectedWork(normalized);
+                toast.success('Trabalho atualizado com sucesso!');
         }
         await loadWorks();
             
@@ -1102,7 +1161,7 @@ export default function Works() {
             }
         } catch (error: any) {
             console.error('Erro ao salvar trabalho:', error);
-            alert(error.message || 'Erro ao salvar trabalho.');
+            toast.error(error.message || 'Erro ao salvar trabalho.');
         }
     };
 
@@ -1153,9 +1212,10 @@ export default function Works() {
 
             // Atualiza a lista localmente removendo o item excluído
             setWorks((prevWorks) => prevWorks.filter((w) => w.id !== id));
+            toast.success('Trabalho excluído com sucesso!');
         } catch (error) {
             console.error('Erro ao excluir trabalho:', error);
-            alert('Erro ao excluir trabalho. Tente novamente.');
+            toast.error('Erro ao excluir trabalho. Tente novamente.');
         }
     };
 
@@ -1231,6 +1291,7 @@ export default function Works() {
                 observation: data.observation || '',
                 location: data.location || '',
                 freelancerId: data.freelancerId ? Number(data.freelancerId) : null,
+                userId: data.userId || data.clientId || null,
             };
 
             const res = await fetch('/api/works', {
@@ -1523,6 +1584,7 @@ export default function Works() {
                                         }}
                                         onCancel={() => setIsEditing(false)}
                                     freelancers={freelancers}
+                                    clients={clients}
                                 />
                             ) : (
                                     <WorkView 

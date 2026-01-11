@@ -42,30 +42,58 @@ export default function EventTimelinePage() {
     const loadEvents = async () => {
         try {
             setLoading(true);
-            const response = await fetch('/api/works?userId=' + session?.user?.id);
             
-            if (response.ok) {
-                const data = await response.json();
-                const timelineEvents: TimelineEvent[] = data.map((work: any) => ({
-                    id: work.id,
-                    title: work.title,
-                    date: work.dueDate || work.createdAt,
-                    status: work.status,
-                    description: work.description || work.details,
-                    photographer: work.freelancer?.user?.name || 'Não atribuído',
-                    location: work.location || 'Local não informado',
-                    images: work.images?.length || 0,
-                }));
-                
-                // Ordenar por data
-                timelineEvents.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-                setEvents(timelineEvents);
+            // Usar a API específica para clientes buscar seus trabalhos
+            const response = await fetch('/api/works/client');
+            
+            if (!response.ok) {
+                console.error('Erro ao buscar eventos:', response.statusText);
+                setLoading(false);
+                return;
             }
+            
+            const worksData = await response.json();
+            processWorksData(worksData);
         } catch (error) {
             console.error('Erro ao carregar eventos:', error);
         } finally {
             setLoading(false);
         }
+    };
+    
+    const processWorksData = (data: any[]) => {
+        const timelineEvents: TimelineEvent[] = data.map((work: any) => {
+            // Converter data de DD/MM/YYYY para Date
+            let eventDate = new Date();
+            if (work.dueDate) {
+                // Tentar parsear DD/MM/YYYY
+                if (typeof work.dueDate === 'string' && work.dueDate.includes('/')) {
+                    const [day, month, year] = work.dueDate.split('/').map(Number);
+                    if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+                        eventDate = new Date(year, month - 1, day);
+                    }
+                } else {
+                    eventDate = new Date(work.dueDate);
+                }
+            } else if (work.createdAt) {
+                eventDate = new Date(work.createdAt);
+            }
+            
+            return {
+                id: work.id,
+                title: work.title,
+                date: eventDate.toISOString(),
+                status: work.status,
+                description: work.description || work.details || '',
+                photographer: work.freelancer?.user?.name || 'Não atribuído',
+                location: work.location || 'Local não informado',
+                images: work.images?.length || 0,
+            };
+        });
+        
+        // Ordenar por data (mais recente primeiro)
+        timelineEvents.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        setEvents(timelineEvents);
     };
 
     const getStatusBadge = (status: string) => {

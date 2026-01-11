@@ -1,18 +1,19 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-import { notifyWorkCreated } from '@/lib/notifications';
 
 export async function GET(req: Request) {
     try {
         const { searchParams } = new URL(req.url);
-        const userId = searchParams.get('userId');
+        const userIdParam = searchParams.get('userId');
 
-        const where = userId ? { userId: Number(userId) } : {};
+        // Se userIdParam for fornecido, filtrar por ele
+        // Caso contrário, retornar todos os trabalhos (para admin)
+        const where = userIdParam ? { userId: Number(userIdParam) } : {};
 
-        console.log('user id', userId);
+        console.log('GET /api/works - userId:', userIdParam);
 
         const works = await prisma.work.findMany({
-            where, // se quiser filtrar por userId
+            where,
             orderBy: { createdAt: 'desc' },
             include: {
                 images: true, // 👈 traz as imagens
@@ -21,6 +22,13 @@ export async function GET(req: Request) {
                 },
                 attachments: {
                     orderBy: { createdAt: 'desc' },
+                },
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                    },
                 },
                 freelancer: {
                     include: {
@@ -56,6 +64,11 @@ export async function POST(req: Request) {
             ? (typeof data.freelancerId === 'string' ? Number(data.freelancerId) : data.freelancerId)
             : null;
 
+        // Garantir que userId seja um número ou null
+        const userId = data.userId 
+            ? (typeof data.userId === 'string' ? Number(data.userId) : data.userId)
+            : null;
+
         const work = await prisma.work.create({
             data: {
                 title: data.title,
@@ -70,9 +83,16 @@ export async function POST(req: Request) {
                 description: data.description,
                 location: data.location,
                 freelancerId: freelancerId,
-                userId: data.userId ?? null,
+                userId: userId,
             },
             include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                    },
+                },
                 freelancer: {
                     include: {
                         user: {
@@ -87,21 +107,12 @@ export async function POST(req: Request) {
             },
         });
 
-        console.log('✅ Trabalho criado:', { id: work.id, title: work.title, freelancerId: work.freelancerId });
-
-        // Criar notificação para o cliente se houver userId
-        if (work.userId) {
-          try {
-            await notifyWorkCreated({
-              id: work.id,
-              title: work.title,
-              userId: work.userId,
-            })
-          } catch (notificationError) {
-            console.error('Erro ao criar notificação:', notificationError)
-            // Não falha a criação do trabalho se a notificação falhar
-          }
-        }
+        console.log('✅ Trabalho criado:', { 
+            id: work.id, 
+            title: work.title, 
+            freelancerId: work.freelancerId,
+            userId: work.userId 
+        });
 
         return NextResponse.json(work, { status: 201 });
     } catch (error) {

@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { prisma } from '@/lib/prisma';
-import { notifyWorkUpdated } from '@/lib/notifications';
 
 // ✅ Interface ÚNICA
 interface Params {
@@ -76,6 +75,13 @@ export async function GET(
                 },
                 attachments: {
                     orderBy: { createdAt: 'desc' },
+                },
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                    },
                 },
                 freelancer: {
                     include: { user: true },
@@ -170,12 +176,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         if (body.description !== undefined) dataToUpdate.description = body.description;
         if (body.location !== undefined) dataToUpdate.location = body.location;
         if (body.freelancerId !== undefined) dataToUpdate.freelancerId = body.freelancerId ?? null;
-
-        // Buscar o trabalho antes de atualizar para obter userId e title
-        const existingWork = await prisma.work.findUnique({
-            where: { id: workId },
-            select: { userId: true, title: true },
-        })
+        if (body.userId !== undefined) dataToUpdate.userId = body.userId ?? null;
 
         const updatedWork = await prisma.work.update({
             where: { id: workId },
@@ -188,26 +189,18 @@ export async function PUT(request: NextRequest, { params }: Params) {
                 attachments: {
                     orderBy: { createdAt: 'desc' },
                 },
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                    },
+                },
                 freelancer: {
                     include: { user: true },
                 },
             },
         });
-
-        // Criar notificação para o cliente se houver userId
-        if (existingWork?.userId) {
-          try {
-            await notifyWorkUpdated({
-              id: updatedWork.id,
-              title: existingWork.title,
-              userId: existingWork.userId,
-              status: updatedWork.status?.toString() || '',
-            })
-          } catch (notificationError) {
-            console.error('Erro ao criar notificação:', notificationError)
-            // Não falha a atualização do trabalho se a notificação falhar
-          }
-        }
 
         return NextResponse.json(updatedWork, { status: 200 });
     } catch (error: any) {

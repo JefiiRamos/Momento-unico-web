@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '../auth/[...nextauth]/route'
-import { notifyPaymentCreated, notifyPaymentUpdated, createNotificationForAdmins } from '@/lib/notifications'
+import { createNotificationForAdmins } from '@/lib/notifications'
 
 export async function GET() {
   try {
@@ -126,19 +126,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Criar notificação para o usuário do pagamento
-    try {
-      const notification = await notifyPaymentCreated({
-        id: payment.id,
-        amount: payment.amount,
-        userId: payment.userId,
-        method: payment.method,
-      })
-      console.log('Notificação de pagamento criada:', notification)
-    } catch (notificationError) {
-      console.error('Erro ao criar notificação de pagamento:', notificationError)
-      // Não falha a criação do pagamento se a notificação falhar
-    }
+    // Notificações de pagamentos para clientes foram removidas
 
     // Criar notificação para todos os admins sobre o novo pagamento
     try {

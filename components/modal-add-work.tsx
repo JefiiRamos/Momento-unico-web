@@ -32,17 +32,25 @@ interface ModalAddWorkProps {
     onSave: (data: any) => void;
 }
 
+interface Client {
+    id: number;
+    name: string;
+    email: string;
+}
+
 export default function ModalAddWork({
     open,
     onClose,
     onSave,
 }: ModalAddWorkProps) {
     const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
+    const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(false);
     
     const initialForm = {
         title: '',
         client: '',
+        clientId: null,
         date: '',
         urgency: 'Média',
         difficulty: 'Média',
@@ -55,19 +63,22 @@ export default function ModalAddWork({
 
     const [form, setForm] = useState<any>(initialForm);
 
-    // Load freelancers from API
+    // Load freelancers and clients from API
     useEffect(() => {
         if (!open) return;
         
         setLoading(true);
-        fetch('/api/freelancers')
-            .then((res) => res.json())
-            .then((data) => {
-                setFreelancers(data);
+        Promise.all([
+            fetch('/api/freelancers').then((res) => res.json()),
+            fetch('/api/clients').then((res) => res.json())
+        ])
+            .then(([freelancersData, clientsData]) => {
+                setFreelancers(freelancersData);
+                setClients(clientsData);
                 setLoading(false);
             })
             .catch((error) => {
-                console.error('Erro ao carregar freelancers:', error);
+                console.error('Erro ao carregar dados:', error);
                 setLoading(false);
             });
     }, [open]);
@@ -84,6 +95,16 @@ export default function ModalAddWork({
             // Se for freelancerId e o valor for "0" (Nenhum), converter para null
             if (key === 'freelancerId') {
                 return { ...prev, [key]: value === '0' ? null : Number(value) };
+            }
+            // Se for clientId e o valor for "0" (Nenhum), converter para null
+            if (key === 'clientId') {
+                const clientId = value === '0' ? null : Number(value);
+                const selectedClient = clients.find((c) => c.id === clientId);
+                return { 
+                    ...prev, 
+                    [key]: clientId,
+                    client: selectedClient?.name || ''
+                };
             }
             return { ...prev, [key]: value };
         });
@@ -120,6 +141,10 @@ export default function ModalAddWork({
             freelancerId: form.freelancerId === '0' || form.freelancerId === '' || form.freelancerId === null 
                 ? null 
                 : (typeof form.freelancerId === 'string' ? Number(form.freelancerId) : form.freelancerId),
+            // Garantir que userId (clientId) seja null se for "0" ou string vazia
+            userId: form.clientId === '0' || form.clientId === '' || form.clientId === null 
+                ? null 
+                : (typeof form.clientId === 'string' ? Number(form.clientId) : form.clientId),
         };
 
         onSave(dataToSave);
@@ -152,12 +177,26 @@ export default function ModalAddWork({
                         <Label htmlFor="client" className="text-sm font-medium">
                             Cliente
                         </Label>
-                        <Input
-                            id="client"
-                            placeholder="Nome do cliente"
-                            value={form.client}
-                            onChange={(e) => handleChange('client', e.target.value)}
-                        />
+                        <Select
+                            value={form.clientId === null || form.clientId === '' ? '0' : form.clientId.toString()}
+                            onValueChange={(v) => handleChange('clientId', v)}
+                        >
+                            <SelectTrigger id="client">
+                                <SelectValue placeholder="Selecione o cliente (opcional)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="0">Nenhum</SelectItem>
+                                {loading ? (
+                                    <SelectItem value="loading" disabled>Carregando...</SelectItem>
+                                ) : (
+                                    clients.map((c) => (
+                                        <SelectItem key={c.id} value={c.id.toString()}>
+                                            {c.name} ({c.email})
+                                        </SelectItem>
+                                    ))
+                                )}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     {/* Data */}

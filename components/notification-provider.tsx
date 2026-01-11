@@ -7,17 +7,20 @@ import { useEffect } from 'react'
 /**
  * Provider global para notificações em tempo real
  * Este componente deve ser adicionado ao layout principal
+ * NOTA: Desabilitado para clientes (role CLIENTE)
  */
 export function NotificationProvider() {
   const { data: session, status } = useSession()
   
-  // Só habilitar notificações se o usuário estiver autenticado
+  // Só habilitar notificações se o usuário estiver autenticado E não for cliente
   const isAuthenticated = status === 'authenticated' && !!session
+  const isClient = session?.user?.role === 'CLIENTE'
+  const shouldEnable = isAuthenticated && !isClient
   
   const { notifications, unreadCount } = useNotifications({
     pollingInterval: 10000, // Verificar a cada 10 segundos
     showToasts: true,
-    enabled: isAuthenticated, // Só habilitar se estiver autenticado
+    enabled: shouldEnable, // Desabilitado para clientes
   })
 
   // O hook já gerencia os toasts automaticamente
