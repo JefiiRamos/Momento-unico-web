@@ -1,18 +1,18 @@
 {
+  "/api/admin/stats/route": "app/api/admin/stats/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-<<<<<<< HEAD
-  "/api/whatsapp/chats/route": "app/api/whatsapp/chats/route.js",
-  "/api/whatsapp/messages/route": "app/api/whatsapp/messages/route.js",
-  "/chat/page": "app/chat/page.js"
-=======
-  "/api/freelancers/[id]/route": "app/api/freelancers/[id]/route.js",
   "/api/freelancers/route": "app/api/freelancers/route.js",
+  "/api/notifications/route": "app/api/notifications/route.js",
+  "/api/works/[id]/attachments/route": "app/api/works/[id]/attachments/route.js",
+  "/api/works/[id]/checklist/route": "app/api/works/[id]/checklist/route.js",
+  "/api/works/[id]/images/route": "app/api/works/[id]/images/route.js",
+  "/api/works/[id]/route": "app/api/works/[id]/route.js",
+  "/api/works/[id]/upload/route": "app/api/works/[id]/upload/route.js",
   "/api/works/freela/route": "app/api/works/freela/route.js",
   "/api/works/route": "app/api/works/route.js",
   "/dashboard/page": "app/dashboard/page.js",
   "/dashboardfreela/page": "app/dashboardfreela/page.js",
-  "/page": "app/page.js",
   "/sigin/page": "app/sigin/page.js",
-  "/works/page": "app/works/page.js"
->>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
+  "/works/page": "app/works/page.js",
+  "/worksfreela/page": "app/worksfreela/page.js"
 }

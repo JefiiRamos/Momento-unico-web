@@ -1,12 +1,7 @@
 'use client';
 
-<<<<<<< HEAD
-import { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
-=======
 import { useEffect, useMemo, useState } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
->>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
+import { toast } from 'react-toastify';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';

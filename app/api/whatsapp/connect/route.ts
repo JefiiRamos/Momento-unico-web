@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
 import { wppConnectClient } from '@/lib/wppconnect-client';
+import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 
 export async function POST() {
     try {
-        // Cria a sessão no wppconnect (inicia o processo de conexão)
-        await wppConnectClient.createSession();
+        // Obtém o nome da sessão do usuário logado
+        const sessionName = await getCurrentUserSessionName();
+        
+        if (!sessionName) {
+            return NextResponse.json(
+                { error: 'Usuário não autenticado' },
+                { status: 401 }
+            );
+        }
+
+        // Cria a sessão no wppconnect (inicia o processo de conexão) usando a sessão do usuário
+        await wppConnectClient.createSession(sessionName);
 
         // Aguarda um pouco para a sessão iniciar
         await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -15,13 +26,13 @@ export async function POST() {
             await new Promise((resolve) => setTimeout(resolve, 2000));
             try {
                 // Tenta obter do endpoint getqrcode
-                qrResponse = await wppConnectClient.getQRCode();
+                qrResponse = await wppConnectClient.getQRCode(sessionName);
                 if (qrResponse.qrcode?.base64Image) {
                     break;
                 }
                 
                 // Se não tiver QR Code ainda, tenta obter do status
-                const statusResponse = await wppConnectClient.getConnectionStatus();
+                const statusResponse = await wppConnectClient.getConnectionStatus(sessionName);
                 if (statusResponse.qrcode?.base64Image) {
                     qrResponse = statusResponse;
                     break;

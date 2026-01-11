@@ -47,6 +47,17 @@ export async function RecentDemands() {
         try {
             // Busca os 5 trabalhos mais recentes (ordenados por ID descendente)
             const works = await prisma.work.findMany({
+                include: {
+                    freelancer: {
+                        include: {
+                            user: {
+                                select: {
+                                    name: true,
+                                },
+                            },
+                        },
+                    },
+                },
                 orderBy: { id: 'desc' },
                 take: 5,
             });
@@ -58,9 +69,9 @@ export async function RecentDemands() {
                     work.dueDate ||
                     new Date(work.createdAt).toLocaleDateString('pt-BR');
 
-                // Assumindo que work.freelancerResponsible é o nome do freelancer
+                // Busca o nome do freelancer através da relação
                 const freelancerName =
-                    work.freelancerResponsible || 'Não Atribuído';
+                    work.freelancer?.user?.name || 'Não Atribuído';
 
                 // Mapeia o status, garantindo que seja minúsculo para corresponder ao statusConfig
                 // Fallback para 'baixa' se o status não for reconhecido (ex: usa o campo urgency/difficulty como fallback)

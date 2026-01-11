@@ -1,27 +1,29 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
-const prisma = new PrismaClient();
-
-// NOTA: Esta é uma função de exemplo. Você deve substituí-la
-// pela sua lógica real de autenticação para obter o ID do usuário logado.
-async function getAuthenticatedUserId(): Promise<number | null> {
-  // Exemplo: se você tivesse um usuário admin fixo com ID 1
-  return 1;
-  // Em um app real, você pegaria isso de uma sessão (NextAuth.js, Clerk, etc.)
-}
-
-// GET - Listar todas notificações
+// GET - Listar todas notificações do usuário logado
 export async function GET() {
   try {
-    const userId = await getAuthenticatedUserId();
+    const session = await getServerSession(authOptions);
 
-    if (!userId) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
     }
 
+    // Busca o usuário pelo email
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
+    }
+
     const notifications = await prisma.notificationClient.findMany({
-      where: { userId: userId },
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     });
 

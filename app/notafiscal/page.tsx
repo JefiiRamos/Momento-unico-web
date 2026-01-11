@@ -11,6 +11,14 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -19,6 +27,14 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -27,7 +43,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { MoreHorizontal, Search } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { MoreHorizontal, Search, Plus, AlertTriangle, Trash2 } from 'lucide-react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -44,6 +61,8 @@ interface Invoice {
     status: InvoiceStatus;
     fileUrl?: string | null;
     fileName?: string | null;
+    clientDoc?: string | null;
+    description?: string | null;
 }
 
 export default function NotaFiscalFreelaPage() {
@@ -53,6 +72,25 @@ export default function NotaFiscalFreelaPage() {
 
     const [searchNumber, setSearchNumber] = useState('');
     const [dateFilter, setDateFilter] = useState('');
+
+    // Estados do modal e formulário
+    const [modalOpen, setModalOpen] = useState(false);
+    const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    // Estados do modal de confirmação de exclusão
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    // Estados do formulário
+    const [clientName, setClientName] = useState('');
+    const [clientDoc, setClientDoc] = useState('');
+    const [serviceDescription, setServiceDescription] = useState('');
+    const [value, setValue] = useState('');
+    const [issueDate, setIssueDate] = useState('');
+    const [status, setStatus] = useState<InvoiceStatus>('PENDENTE');
+    const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
 
     // 🔁 Carrega notas fiscais da API
     useEffect(() => {
@@ -145,6 +183,159 @@ export default function NotaFiscalFreelaPage() {
         window.open(invoice.fileUrl, '_blank');
     };
 
+    const handleOpenCreateModal = () => {
+        setEditingInvoice(null);
+        setClientName('');
+        setClientDoc('');
+        setServiceDescription('');
+        setValue('');
+        setIssueDate('');
+        setStatus('PENDENTE');
+        setInvoiceFile(null);
+        setModalOpen(true);
+    };
+
+    const handleOpenEditModal = (invoice: Invoice) => {
+        setEditingInvoice(invoice);
+        setClientName(invoice.client);
+        setClientDoc(invoice.clientDoc || '');
+        setServiceDescription(invoice.description || '');
+        setValue(invoice.value.toString());
+        setIssueDate(new Date(invoice.date).toISOString().split('T')[0]);
+        setStatus(invoice.status);
+        setInvoiceFile(null);
+        setModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setModalOpen(false);
+        setEditingInvoice(null);
+        setClientName('');
+        setClientDoc('');
+        setServiceDescription('');
+        setValue('');
+        setIssueDate('');
+        setStatus('PENDENTE');
+        setInvoiceFile(null);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        try {
+            setSubmitting(true);
+
+            const formData = new FormData();
+            formData.append('clientName', clientName);
+            formData.append('clientDoc', clientDoc);
+            formData.append('serviceDescription', serviceDescription);
+            formData.append('value', value);
+            formData.append('issueDate', issueDate);
+            formData.append('status', status);
+            if (invoiceFile) formData.append('invoiceFile', invoiceFile);
+
+            const url = editingInvoice
+                ? `/api/invoices/${editingInvoice.id}`
+                : '/api/invoices';
+            const method = editingInvoice ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                body: formData,
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data?.error || 'Erro ao salvar nota fiscal');
+            }
+
+            if (editingInvoice) {
+                // Atualizar na lista
+                setInvoices((prev) =>
+                    prev.map((inv) =>
+                        inv.id === editingInvoice.id
+                            ? {
+                                  id: inv.id,
+                                  number: inv.number,
+                                  client: data.invoice.client,
+                                  date: data.invoice.issueDate,
+                                  value: data.invoice.amount,
+                                  status: data.invoice.status,
+                                  fileUrl: data.invoice.fileUrl,
+                                  fileName: data.invoice.fileName,
+                                  clientDoc: data.invoice.clientDoc,
+                                  description: data.invoice.description,
+                              }
+                            : inv
+                    )
+                );
+                toast.success('Nota fiscal atualizada com sucesso!');
+            } else {
+                // Adicionar na lista
+                setInvoices((prev) => [
+                    {
+                        id: data.invoice.id,
+                        number: data.invoice.number,
+                        client: data.invoice.client,
+                        date: data.invoice.issueDate,
+                        value: data.invoice.amount,
+                        status: data.invoice.status,
+                        fileUrl: data.invoice.fileUrl,
+                        fileName: data.invoice.fileName,
+                        clientDoc: data.invoice.clientDoc,
+                        description: data.invoice.description,
+                    },
+                    ...prev,
+                ]);
+                toast.success('Nota fiscal criada com sucesso!');
+            }
+
+            handleCloseModal();
+        } catch (err: any) {
+            console.error(err);
+            toast.error(err.message || 'Erro ao salvar nota fiscal.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleDeleteClick = (invoice: Invoice) => {
+        setInvoiceToDelete(invoice);
+        setDeleteConfirmOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!invoiceToDelete) return;
+
+        try {
+            setDeleting(true);
+            const res = await fetch(`/api/invoices/${invoiceToDelete.id}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data?.error || 'Erro ao excluir nota fiscal');
+            }
+
+            setInvoices((prev) => prev.filter((inv) => inv.id !== invoiceToDelete.id));
+            toast.success('Nota fiscal excluída com sucesso!');
+            setDeleteConfirmOpen(false);
+            setInvoiceToDelete(null);
+        } catch (err: any) {
+            console.error(err);
+            toast.error(err.message || 'Erro ao excluir nota fiscal.');
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    const handleDeleteCancel = () => {
+        setDeleteConfirmOpen(false);
+        setInvoiceToDelete(null);
+    };
+
     return (
         <div className="flex min-h-screen bg-background">
             <Sidebar />
@@ -176,7 +367,10 @@ export default function NotaFiscalFreelaPage() {
                             onChange={(e) => setDateFilter(e.target.value)}
                         />
                     </div>
-                    {/* 🔹 sem botão de adicionar nota fiscal */}
+                    <Button onClick={handleOpenCreateModal}>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Nova Nota Fiscal
+                    </Button>
                 </div>
 
                 {/* Lista de notas */}
@@ -298,7 +492,23 @@ export default function NotaFiscalFreelaPage() {
                                                         )}
 
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem className="text-red-500">
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                handleOpenEditModal(
+                                                                    invoice
+                                                                )
+                                                            }
+                                                        >
+                                                            Editar
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className="text-red-500"
+                                                            onClick={() =>
+                                                                handleDeleteClick(
+                                                                    invoice
+                                                                )
+                                                            }
+                                                        >
                                                             Excluir
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
@@ -311,6 +521,209 @@ export default function NotaFiscalFreelaPage() {
                         </Table>
                     </CardContent>
                 </Card>
+
+                {/* Modal de Criar/Editar Nota Fiscal */}
+                <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+                    <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {editingInvoice
+                                    ? 'Editar Nota Fiscal'
+                                    : 'Nova Nota Fiscal'}
+                            </DialogTitle>
+                        </DialogHeader>
+
+                        <form onSubmit={handleSubmit} className="grid gap-6 py-4">
+                            <div className="grid gap-2">
+                                <Label>Nome do Cliente *</Label>
+                                <Input
+                                    value={clientName}
+                                    onChange={(e) =>
+                                        setClientName(e.target.value)
+                                    }
+                                    required
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label>CNPJ/CPF (opcional)</Label>
+                                <Input
+                                    value={clientDoc}
+                                    onChange={(e) =>
+                                        setClientDoc(e.target.value)
+                                    }
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label>Descrição do Serviço (opcional)</Label>
+                                <Textarea
+                                    value={serviceDescription}
+                                    onChange={(e) =>
+                                        setServiceDescription(e.target.value)
+                                    }
+                                    rows={3}
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label>Valor *</Label>
+                                    <Input
+                                        type="number"
+                                        step="0.01"
+                                        value={value}
+                                        onChange={(e) =>
+                                            setValue(e.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label>Data de Emissão *</Label>
+                                    <Input
+                                        type="date"
+                                        value={issueDate}
+                                        onChange={(e) =>
+                                            setIssueDate(e.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label>Status *</Label>
+                                <Select
+                                    value={status}
+                                    onValueChange={(value) =>
+                                        setStatus(value as InvoiceStatus)
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="PENDENTE">
+                                            Pendente
+                                        </SelectItem>
+                                        <SelectItem value="PAGA">Paga</SelectItem>
+                                        <SelectItem value="CANCELADA">
+                                            Cancelada
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label>Anexo (PDF/XML)</Label>
+                                <Input
+                                    type="file"
+                                    accept=".pdf,.xml"
+                                    onChange={(e) =>
+                                        setInvoiceFile(
+                                            e.target.files?.[0] || null
+                                        )
+                                    }
+                                />
+                                {editingInvoice?.fileName && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Arquivo atual: {editingInvoice.fileName}
+                                        {invoiceFile && ' (será substituído)'}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleCloseModal}
+                                    disabled={submitting}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button type="submit" disabled={submitting}>
+                                    {submitting
+                                        ? 'Salvando...'
+                                        : editingInvoice
+                                          ? 'Salvar Alterações'
+                                          : 'Criar Nota Fiscal'}
+                                </Button>
+                            </div>
+                        </form>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Modal de Confirmação de Exclusão */}
+                <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <div className="flex items-center gap-4">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
+                                    <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                </div>
+                                <div className="flex-1">
+                                    <DialogTitle className="text-xl">
+                                        Confirmar Exclusão
+                                    </DialogTitle>
+                                    <DialogDescription className="mt-2">
+                                        Esta ação não pode ser desfeita.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        <div className="py-4">
+                            <p className="text-sm text-muted-foreground">
+                                Tem certeza que deseja excluir a nota fiscal{' '}
+                                <span className="font-semibold text-foreground">
+                                    {invoiceToDelete?.number}
+                                </span>
+                                ?
+                            </p>
+                            {invoiceToDelete && (
+                                <div className="mt-4 rounded-lg bg-muted/50 p-3 space-y-1">
+                                    <p className="text-xs text-muted-foreground">
+                                        Cliente: <span className="font-medium text-foreground">{invoiceToDelete.client}</span>
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Valor: <span className="font-medium text-foreground">{formatCurrency(invoiceToDelete.value)}</span>
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex justify-end gap-3">
+                            <Button
+                                variant="outline"
+                                onClick={handleDeleteCancel}
+                                disabled={deleting}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                variant="destructive"
+                                onClick={handleDeleteConfirm}
+                                disabled={deleting}
+                                className="gap-2"
+                            >
+                                {deleting ? (
+                                    <>
+                                        <span className="animate-spin">⏳</span>
+                                        Excluindo...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 className="h-4 w-4" />
+                                        Excluir
+                                    </>
+                                )}
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </main>
         </div>
     );

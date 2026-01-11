@@ -28,42 +28,40 @@ export async function GET(req: Request) {
         const email = session.user.email;
         console.log('📧 Email do usuário:', email);
 
-        // 👇 MODO ADMIN: se for o Erick, busca tudo
-        const isAdminEmail = email === 'erickloi@gmail.com';
+        // 👇 Buscar usuário no banco para verificar role
+        const user = await prisma.user.findUnique({
+            where: { email },
+            select: { id: true, role: true },
+        });
 
-        console.log(isAdminEmail);
+        console.log('✅ Usuário encontrado:', user);
+
+        if (!user) {
+            console.warn('⚠️ Usuário não encontrado');
+            return NextResponse.json(
+                { error: 'Usuário não encontrado' },
+                { status: 404 }
+            );
+        }
+
+        // 👇 MODO ADMIN: se for ADMIN, busca tudo
+        const isAdmin = user.role === 'ADMIN';
+
+        console.log('👑 É admin?', isAdmin);
 
         let userIdFilter: number | null = null;
 
-        if (!isAdminEmail) {
-            console.log('👤 Buscando usuário no banco...');
-            const user = await prisma.user.findUnique({
-                where: { email },
-                select: { id: true },
-            });
-
-            console.log('✅ Usuário encontrado:', user);
-
-            if (!user) {
-                console.warn('⚠️ Usuário não encontrado');
-                return NextResponse.json(
-                    { error: 'Usuário não encontrado' },
-                    { status: 404 }
-                );
-            }
-
+        if (!isAdmin) {
             userIdFilter = user.id;
         } else {
-            console.log(
-                '👑 Email admin detectado, buscando TODAS as notas fiscais'
-            );
+            console.log('👑 Usuário admin detectado, buscando TODAS as notas fiscais');
         }
 
         console.log('📦 Modelos Prisma disponíveis:', Object.keys(prisma));
 
         console.log('📄 Buscando notas fiscais...');
         const invoices = await prisma.invoice.findMany({
-            where: isAdminEmail
+            where: isAdmin
                 ? {} // admin vê tudo
                 : { userId: userIdFilter! }, // usuário comum vê só as dele
             orderBy: { issueDate: 'desc' },
@@ -182,8 +180,9 @@ export async function POST(req: NextRequest) {
         }
 
         console.log('🔢 Buscando última nota...');
+        // Buscar a última nota fiscal globalmente (não apenas do usuário)
+        // porque o campo 'number' é único em toda a tabela
         const lastInvoice = await prisma.invoice.findFirst({
-            where: { userId: user.id },
             orderBy: { id: 'desc' },
             select: { id: true },
         });

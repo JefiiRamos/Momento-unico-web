@@ -1,9 +1,24 @@
 import { NextResponse } from 'next/server';
 import { wppConnectClient } from '@/lib/wppconnect-client';
+import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 
 export async function GET() {
     try {
-        const status = await wppConnectClient.getConnectionStatus();
+        // Obtém o nome da sessão do usuário logado
+        const sessionName = await getCurrentUserSessionName();
+        
+        if (!sessionName) {
+            return NextResponse.json(
+                {
+                    connected: false,
+                    status: 'disconnected',
+                    message: 'Usuário não autenticado',
+                },
+                { status: 401 }
+            );
+        }
+
+        const status = await wppConnectClient.getConnectionStatus(sessionName);
 
         // Mapeia o connectionState do wppconnect para o formato esperado
         const connectionState = status.connectionState || 'UNKNOWN';
@@ -30,9 +45,9 @@ export async function GET() {
         // Tenta obter QR Code do status se não tiver no response
         let qrCode = status.qrcode?.base64Image;
         if (!qrCode && (connectionState === 'QRCODE' || connectionState === 'CREATING' || connectionState === 'QR_CODE')) {
-            // Se estiver em estado QRCODE ou CREATING, tenta buscar o QR Code diretamente
-            try {
-                const qrResponse = await wppConnectClient.getQRCode();
+                // Se estiver em estado QRCODE ou CREATING, tenta buscar o QR Code diretamente
+                try {
+                    const qrResponse = await wppConnectClient.getQRCode(sessionName);
                 if (qrResponse.qrcode?.base64Image) {
                     qrCode = qrResponse.qrcode.base64Image;
                 }

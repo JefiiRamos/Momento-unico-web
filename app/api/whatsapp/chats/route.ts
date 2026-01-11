@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { getServerSession } from 'next-auth';
 import { wppConnectClient } from '@/lib/wppconnect-client';
+import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 
 export async function GET() {
     try {
@@ -14,8 +15,18 @@ export async function GET() {
             );
         }
 
-        // Busca chats do wppconnect
-        const chatsResponse = await wppConnectClient.getAllChats();
+        // Obtém o nome da sessão do usuário logado
+        const sessionName = await getCurrentUserSessionName();
+        
+        if (!sessionName) {
+            return NextResponse.json(
+                { error: 'Usuário não encontrado' },
+                { status: 404 }
+            );
+        }
+
+        // Busca chats do wppconnect usando a sessão do usuário
+        const chatsResponse = await wppConnectClient.getAllChats(sessionName);
 
         if (chatsResponse.status && chatsResponse.chats) {
             // Mapeia os chats do formato wppconnect para o formato esperado pelo frontend
@@ -46,16 +57,25 @@ export async function GET() {
                     (chat.isGroup && chat.groupMetadata?.pic) ||
                     undefined;
 
-                // Extrai última mensagem
+                // Extrai última mensagem - tenta múltiplos campos
                 const lastMessage = chat.lastMessage?.body || 
                                    chat.lastMessage?.caption || 
-                                   chat.lastMessage?.text || 
+                                   chat.lastMessage?.text ||
+                                   chat.lastMessage?.content ||
+                                   chat.lastMessage?.message?.body ||
+                                   chat.lastMessage?.message?.caption ||
+                                   chat.lastMessage?.message?.text ||
+                                   chat.msgs?.[0]?.body ||
+                                   chat.msgs?.[0]?.caption ||
+                                   chat.msgs?.[0]?.text ||
                                    '';
 
                 // Extrai timestamp da última mensagem
                 const lastMessageTime = chat.lastMessage?.timestamp 
                     ? new Date(chat.lastMessage.timestamp * 1000) 
-                    : (chat.timestamp ? new Date(chat.timestamp * 1000) : undefined);
+                    : (chat.lastMessage?.t || chat.lastMessage?.message?.timestamp 
+                        ? new Date((chat.lastMessage.t || chat.lastMessage.message.timestamp) * 1000)
+                        : (chat.timestamp ? new Date(chat.timestamp * 1000) : undefined));
 
                 return {
                     id: chatId, // ID completo do chat (ex: 5511999999999@c.us)

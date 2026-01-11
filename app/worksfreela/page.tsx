@@ -16,6 +16,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -26,6 +33,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
+import { Calendar, Clock, User, AlertCircle, Target, MapPin, FileText, Info } from "lucide-react";
 import Sidebarfreela from "../sidebarfreela/page";
 
 /* ============================
@@ -48,6 +56,7 @@ type Job = {
   difficulty: string;
   technicalDescription: string;
   observation?: string;
+  location?: string;
   images?: JobImage[];
 };
 
@@ -94,7 +103,7 @@ function getStatusInfo(status: string) {
 /* ============================
    COMPONENTE DE UPLOAD
 ============================ */
-function UploadDialog({ job }: { job: Job }) {
+function UploadDialog({ job, onUploadSuccess }: { job: Job; onUploadSuccess?: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [observation, setObservation] = useState("");
   const [open, setOpen] = useState(false);
@@ -164,20 +173,32 @@ function UploadDialog({ job }: { job: Job }) {
       });
 
       if (!res.ok) {
-        console.error("Erro no upload");
+        const errorData = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
+        alert(`Erro ao fazer upload: ${errorData.error || 'Erro desconhecido'}`);
         return;
       }
 
-      setFiles([]);
-      setObservation("");
-      setOpen(false);
+      const result = await res.json();
+      
+      if (result.success) {
+        setFiles([]);
+        setObservation("");
+        setOpen(false);
 
-      // Reset do input após upload bem-sucedido
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+        // Reset do input após upload bem-sucedido
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+
+        // Notificar sucesso e recarregar lista
+        alert('Fotos enviadas com sucesso! O trabalho foi marcado como concluído.');
+        if (onUploadSuccess) {
+          onUploadSuccess();
+        }
       }
     } catch (err) {
       console.error("UPLOAD FRONT ERROR:", err);
+      alert('Erro ao fazer upload. Tente novamente.');
     } finally {
       setUploading(false);
     }
@@ -284,71 +305,179 @@ function JobDetailsDialog({ job }: { job: Job }) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{job.title}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
+        <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 border-b">
+          <DialogTitle className="text-2xl font-bold">{job.title}</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
             Informações completas do trabalho
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 text-sm">
-          <p>
-            <b>Cliente:</b> {job.client}
-          </p>
-          <p>
-            <b>Prazo:</b> {job.date}
-          </p>
-          <p>
-            <b>Urgência:</b> {job.urgency}
-          </p>
-          <p>
-            <b>Dificuldade:</b> {job.difficulty}
-          </p>
+        <div className="px-6 py-4 overflow-y-auto flex-1 space-y-6">
+          {/* Informações Gerais */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <div className="h-1 w-1 rounded-full bg-primary"></div>
+              Informações Gerais
+            </h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
+                  <User className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Cliente
+                  </Label>
+                  <p className="text-sm font-semibold text-foreground">{job.client}</p>
+                </div>
+              </div>
 
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10 shrink-0">
+                  <Calendar className="h-5 w-5 text-purple-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Prazo de Entrega
+                  </Label>
+                  <p className="text-sm font-semibold text-foreground">{job.date}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10 shrink-0">
+                  <MapPin className="h-5 w-5 text-green-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Localização
+                  </Label>
+                  <p className="text-sm font-semibold text-foreground">
+                    {job.location || "Não informado"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 shrink-0">
+                  <AlertCircle className="h-5 w-5 text-amber-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Urgência
+                  </Label>
+                  <p className="text-sm font-semibold text-foreground">{job.urgency}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-500/10 shrink-0">
+                  <Target className="h-5 w-5 text-rose-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Dificuldade
+                  </Label>
+                  <p className="text-sm font-semibold text-foreground">{job.difficulty}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-500/10 shrink-0">
+                  <Info className="h-5 w-5 text-slate-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1 block">
+                    Status
+                  </Label>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusInfo(job.status).className}`}>
+                    {getStatusInfo(job.status).label}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Detalhes do Projeto */}
           {!!job.details && (
-            <p>
-              <b>Detalhes:</b> {job.details}
-            </p>
+            <div className="space-y-3">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Detalhes do Projeto
+              </h3>
+              <div className="p-4 bg-muted/50 rounded-lg border border-border/50">
+                <p className="text-sm text-foreground whitespace-pre-wrap">{job.details}</p>
+              </div>
+            </div>
           )}
 
+          {/* Descrição Técnica */}
           {!!job.technicalDescription && (
-            <p>
-              <b>Descrição técnica:</b> {job.technicalDescription}
-            </p>
+            <div className="space-y-3">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Descrição Técnica
+              </h3>
+              <div className="p-4 bg-muted/50 rounded-lg border border-border/50">
+                <p className="text-sm text-foreground whitespace-pre-wrap">{job.technicalDescription}</p>
+              </div>
+            </div>
           )}
 
+          {/* Observações */}
           {!!job.observation && (
-            <p>
-              <b>Observações:</b> {job.observation}
-            </p>
-          )}
-        </div>
-
-        <div className="pt-4">
-          <h3 className="font-semibold mb-2">Imagens</h3>
-
-          {loading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              Carregando imagens...
-            </div>
-          ) : images.length === 0 ? (
-            <div className="py-6 text-center text-sm text-muted-foreground">
-              Nenhuma imagem enviada ainda.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {images.map((img) => (
-                <a key={img.id} href={img.url} target="_blank" rel="noreferrer">
-                  <img
-                    src={img.url}
-                    alt={img.filename}
-                    className="rounded-lg border object-cover w-full h-36 hover:opacity-90 transition"
-                  />
-                </a>
-              ))}
+            <div className="space-y-3">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Info className="h-5 w-5 text-primary" />
+                Observações
+              </h3>
+              <div className="p-4 bg-muted/50 rounded-lg border border-border/50">
+                <p className="text-sm text-foreground whitespace-pre-wrap">{job.observation}</p>
+              </div>
             </div>
           )}
+
+          {/* Imagens */}
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <div className="h-1 w-1 rounded-full bg-primary"></div>
+              Imagens
+            </h3>
+
+            {loading ? (
+              <div className="py-12 text-center">
+                <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                  Carregando imagens...
+                </div>
+              </div>
+            ) : images.length === 0 ? (
+              <div className="py-12 text-center p-4 bg-muted/30 rounded-lg border border-dashed">
+                <p className="text-sm text-muted-foreground">Nenhuma imagem enviada ainda.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {images.map((img) => (
+                  <a
+                    key={img.id}
+                    href={img.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all hover:shadow-lg"
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.filename}
+                      className="object-cover w-full h-40 group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -364,45 +493,46 @@ export default function WorksFreelaPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const loadJobs = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/works/freela");
+      const data = await res.json();
+
+      const normalized: Job[] = data.map((w: any) => {
+        // Prioridade: w.client (campo direto) > clientUserName (do User) > fallback
+        let clientName = "Cliente não identificado";
+        if (w.client && w.client.trim() !== "" && w.client !== "Cliente Desconhecido") {
+          clientName = w.client;
+        } else if (w.clientUserName && w.clientUserName.trim() !== "") {
+          clientName = w.clientUserName;
+        }
+
+        return {
+          id: w.id,
+          title: w.title,
+          client: clientName,
+          date: formatDate(w.dueDate),
+          status: w.status || "ABERTA",
+          details: w.details || "",
+          urgency: w.urgency || "Média",
+          difficulty: w.difficulty || "Média",
+          technicalDescription: w.technicalDescription || "",
+          observation: w.observation || undefined,
+          location: w.location || "",
+        };
+      });
+
+      setJobs(normalized);
+    } catch (error) {
+      console.error("Erro ao carregar trabalhos:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/works/freela");
-        const data = await res.json();
-
-        const normalized: Job[] = data.map((w: any) => {
-          // Prioridade: w.client (campo direto) > clientUserName (do User) > fallback
-          let clientName = "Cliente não identificado";
-          if (w.client && w.client.trim() !== "" && w.client !== "Cliente Desconhecido") {
-            clientName = w.client;
-          } else if (w.clientUserName && w.clientUserName.trim() !== "") {
-            clientName = w.clientUserName;
-          }
-
-          return {
-            id: w.id,
-            title: w.title,
-            client: clientName,
-            date: formatDate(w.dueDate),
-            status: w.status || "ABERTA",
-            details: w.details || "",
-            urgency: w.urgency || "Média",
-            difficulty: w.difficulty || "Média",
-            technicalDescription: w.technicalDescription || "",
-            observation: w.observation || undefined,
-          };
-        });
-
-        setJobs(normalized);
-      } catch (error) {
-        console.error("Erro ao carregar trabalhos:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
+    loadJobs();
   }, []);
 
   const filteredJobs = useMemo(() => {
@@ -419,6 +549,46 @@ export default function WorksFreelaPage() {
       <Sidebarfreela />
       <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
         <h1 className="text-3xl font-bold text-center">Meus Trabalhos</h1>
+
+        {/* Filtros */}
+        <div className="flex flex-wrap gap-4 items-center justify-center">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="urgency-filter" className="text-sm font-medium">
+              Urgência:
+            </Label>
+            <Select value={selectedUrgency} onValueChange={setSelectedUrgency}>
+              <SelectTrigger id="urgency-filter" className="w-[140px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Todas">Todas</SelectItem>
+                <SelectItem value="Baixa">Baixa</SelectItem>
+                <SelectItem value="Média">Média</SelectItem>
+                <SelectItem value="Alta">Alta</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label htmlFor="difficulty-filter" className="text-sm font-medium">
+              Dificuldade:
+            </Label>
+            <Select
+              value={selectedDifficulty}
+              onValueChange={setSelectedDifficulty}
+            >
+              <SelectTrigger id="difficulty-filter" className="w-[140px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Todas">Todas</SelectItem>
+                <SelectItem value="Fácil">Fácil</SelectItem>
+                <SelectItem value="Média">Média</SelectItem>
+                <SelectItem value="Difícil">Difícil</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         {loading ? (
           <div className="flex justify-center py-24">
@@ -450,34 +620,72 @@ export default function WorksFreelaPage() {
               const statusInfo = getStatusInfo(job.status);
 
               return (
-                <Card key={job.id}>
-                  <CardHeader className="flex justify-between flex-row">
-                    <CardTitle>{job.title}</CardTitle>
+                <Card key={job.id} className="hover:shadow-lg transition-shadow">
+                  <CardHeader className="flex justify-between flex-row items-start pb-3">
+                    <CardTitle className="text-lg font-semibold pr-2">
+                      {job.title}
+                    </CardTitle>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs ${statusInfo.className}`}
+                      className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${statusInfo.className}`}
                     >
                       {statusInfo.label}
                     </span>
                   </CardHeader>
 
-                  <CardContent className="space-y-2 text-sm">
-                    <p>
-                      <b>Cliente:</b> {job.client}
-                    </p>
-                    <p>
-                      <b>Prazo:</b> {job.date}
-                    </p>
-                    <p>
-                      <b>Urgência:</b> {job.urgency}
-                    </p>
-                    <p>
-                      <b>Dificuldade:</b> {job.difficulty}
-                    </p>
+                  <CardContent className="space-y-3 text-sm">
+                    <div className="flex items-center gap-2">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <span className="text-muted-foreground">Cliente: </span>
+                        <span className="font-medium">{job.client}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <span className="text-muted-foreground">Prazo: </span>
+                        <span className="font-medium">{job.date}</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 pt-2">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                        <div className="flex-1">
+                          <span className="text-muted-foreground text-xs">
+                            Urgência
+                          </span>
+                          <p className="font-medium">{job.urgency}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Target className="h-4 w-4 text-muted-foreground" />
+                        <div className="flex-1">
+                          <span className="text-muted-foreground text-xs">
+                            Dificuldade
+                          </span>
+                          <p className="font-medium">{job.difficulty}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {job.details && (
+                      <div className="pt-2 border-t">
+                        <p className="text-muted-foreground text-xs mb-1">
+                          Descrição:
+                        </p>
+                        <p className="text-sm line-clamp-2">{job.details}</p>
+                      </div>
+                    )}
                   </CardContent>
 
-                  <CardFooter className="flex gap-2">
+                  <CardFooter className="flex gap-2 pt-4">
                     <JobDetailsDialog job={job} />
-                    <UploadDialog job={job} />
+                    {statusInfo.label !== "Concluído" && (
+                      <UploadDialog job={job} onUploadSuccess={loadJobs} />
+                    )}
                   </CardFooter>
                 </Card>
               );

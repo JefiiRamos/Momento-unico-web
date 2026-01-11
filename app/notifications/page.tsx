@@ -37,6 +37,13 @@ export default function NotificationsPage() {
     };
 
     fetchNotifications();
+
+    // Polling para atualizar notificações a cada 5 segundos
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, []);
 
   return (

@@ -1,205 +1,208 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "mysql"
-    url      = env("DATABASE_URL")
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-    id             Int                  @id @default(autoincrement())
-    name           String
-    email          String               @unique
-    password       String
-    phone          String?
-    createdAt      DateTime             @default(now())
-    updatedAt      DateTime             @updatedAt
-    role           UserRole             @default(CLIENTE)
-    agendas        Agenda[]
-    notifications  NotificationClient[]
-    payments       Payments[]
-    prestador      Prestador? // 1–1 com Prestador
-    bookings       ServiceAgendado[]
-    clientInvoices Invoice[]            @relation("ClientInvoices")
+  id            Int                  @id @default(autoincrement())
+  name          String
+  email         String               @unique
+  password      String
+  phone         String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  role          UserRole             @default(CLIENTE)
+  agendas       Agenda[]
+  notifications NotificationClient[]
+  payments      Payments[]
+  prestador     Prestador? // 1–1 com Prestador
+  bookings      ServiceAgendado[]
 
-    // trabalhos criados pelo usuário (cliente)
-    works   Work[]    @relation("ClientWorks")
-    Invoice Invoice[]
+  // trabalhos criados pelo usuário (cliente)
+  works   Work[]    @relation("ClientWorks")
+  Invoice Invoice[]
 }
 
 model Agenda {
-    id        Int      @id @default(autoincrement())
-    title     String
-    date      DateTime
-    notes     String?
-    createdAt DateTime @default(now())
-    userId    Int
-    user      User     @relation(fields: [userId], references: [id])
+  id        Int      @id @default(autoincrement())
+  title     String
+  date      DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
 
-    @@index([userId])
+  @@index([userId])
 }
 
 model Prestador {
-    id          Int     @id @default(autoincrement())
-    cpf         String
-    cnpj        String?
-    equipamento String?
-    userId      Int     @unique
-    active      Boolean @default(true)
+  id          Int     @id @default(autoincrement())
+  cpf         String
+  cnpj        String?
+  equipamento String?
+  userId      Int     @unique
+  active      Boolean @default(true)
 
-    user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
-    // trabalhos em que este Prestador é o freelancer
-    works    Work[]    @relation("PrestadorWorks")
-    invoices Invoice[] @relation("FreelancerInvoices")
+  // trabalhos em que este Prestador é o freelancer
+  works Work[] @relation("PrestadorWorks")
 }
 
 model ServiceAgendado {
-    id          Int      @id @default(autoincrement())
-    description String
-    date        DateTime
-    status      String
-    createdAt   DateTime @default(now())
-    userId      Int
-    user        User     @relation(fields: [userId], references: [id])
+  id          Int      @id @default(autoincrement())
+  description String
+  date        DateTime
+  status      String
+  createdAt   DateTime @default(now())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
 
-    @@index([userId])
+  @@index([userId])
 }
 
 model NotificationClient {
-    id        Int      @id @default(autoincrement())
-    title     String
-    message   String
-    read      Boolean  @default(false)
-    createdAt DateTime @default(now())
-    userId    Int
-    user      User     @relation(fields: [userId], references: [id])
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
 
-    @@index([userId])
+  @@index([userId])
 }
 
 model Payments {
-    id        Int      @id @default(autoincrement())
-    amount    Float
-    method    String
-    status    String
-    userId    Int
-    createdAt DateTime @default(now())
-    user      User     @relation(fields: [userId], references: [id])
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  method    String
+  status    String
+  userId    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
 
-    @@index([userId])
+  @@index([userId])
 }
 
 model Work {
-    id         Int    @id @default(autoincrement())
-    title      String
-    client     String @default("Cliente Desconhecido")
-    dueDate    String @default("01/01/2000")
-    urgency    String @default("Baixa")
-    difficulty String @default("Média")
+  id         Int    @id @default(autoincrement())
+  title      String
+  client     String @default("Cliente Desconhecido")
+  dueDate    String @default("01/01/2000")
+  urgency    String @default("Baixa")
+  difficulty String @default("Média")
 
-    // CLIENTE (quem criou o trabalho)
-    userId Int?
-    user   User? @relation("ClientWorks", fields: [userId], references: [id])
+  // CLIENTE (quem criou o trabalho)
+  userId Int?
+  user   User? @relation("ClientWorks", fields: [userId], references: [id])
 
-    // FREELANCER (Prestador)
-    freelancerId Int?
-    freelancer   Prestador? @relation("PrestadorWorks", fields: [freelancerId], references: [id])
+  // FREELANCER (Prestador)
+  freelancerId Int?
+  freelancer   Prestador? @relation("PrestadorWorks", fields: [freelancerId], references: [id])
 
-    status WorkStatus? @default(ABERTA)
+  status WorkStatus? @default(ABERTA)
 
-    details              String?
-    technicalDescription String?
-    observation          String?
-    description          String?
+  details              String?
+  technicalDescription String?
+  observation          String?
+  description          String?
+  location             String?
 
-    // 👇 relação com imagens
-    images WorkImage[]
+  // 👇 relação com imagens
+  images WorkImage[]
 
-    createdAt DateTime @default(now())
+  // 👇 relação com checklist
+  checklistItems ChecklistItem[]
 
-    @@index([userId])
-    @@index([freelancerId])
+  // 👇 relação com anexos
+  attachments WorkAttachment[]
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([freelancerId])
 }
 
 model WorkImage {
-    id        Int      @id @default(autoincrement())
-    workId    Int
-    work      Work     @relation(fields: [workId], references: [id])
-    url       String
-    filename  String
-    createdAt DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  workId    Int
+  work      Work     @relation(fields: [workId], references: [id])
+  url       String
+  filename  String
+  createdAt DateTime @default(now())
 
-    @@index([workId])
+  @@index([workId])
+}
+
+model ChecklistItem {
+  id        Int      @id @default(autoincrement())
+  workId    Int
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  text      String
+  completed Boolean  @default(false)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workId])
+}
+
+model WorkAttachment {
+  id        Int      @id @default(autoincrement())
+  workId    Int
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  url       String
+  filename  String
+  fileSize  Int? // tamanho em bytes
+  mimeType  String? // tipo MIME do arquivo
+  createdAt DateTime @default(now())
+
+  @@index([workId])
 }
 
 enum UserRole {
-    CLIENTE
-    PRESTADOR
-    ADMIN
+  CLIENTE
+  PRESTADOR
+  ADMIN
 }
 
 enum WorkStatus {
-    ABERTA
-    EM_ANDAMENTO
-    CONCLUIDA
-    PENDENTE
-}
-
-<<<<<<< HEAD
-model Invoice {
-    id           Int           @id @default(autoincrement())
-    number       String
-    fileName     String?
-    fileUrl      String?
-    amount       Float
-    issueDate    DateTime
-    status       InvoiceStatus @default(PENDENTE)
-    description  String?
-    clientId     Int?
-    freelancerId Int?
-
-    client     User?      @relation("ClientInvoices", fields: [clientId], references: [id])
-    freelancer Prestador? @relation("FreelancerInvoices", fields: [freelancerId], references: [id])
-=======
-enum InvoiceStatus {
-    PAGA
-    PENDENTE
-    CANCELADA
-}
-
-model Invoice {
-    id          Int           @id @default(autoincrement())
-    number      String        @unique
-    client      String
-    clientDoc   String? // CPF/CNPJ do cliente
-    description String? // descrição do serviço
-    issueDate   DateTime
-    amount      Float
-    status      InvoiceStatus @default(PENDENTE)
-
-    fileUrl  String? @db.Text
-    fileName String?
-    fileMime String?
-
-    userId Int
-    user   User @relation(fields: [userId], references: [id])
->>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
-
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-
-<<<<<<< HEAD
-    @@index([clientId])
-    @@index([freelancerId])
+  ABERTA
+  EM_ANDAMENTO
+  CONCLUIDA
+  PENDENTE
 }
 
 enum InvoiceStatus {
-    PENDENTE
-    APROVADA
-    REJEITADA
-=======
-    @@index([userId])
->>>>>>> 04f80a2a937cc9e0ec0529ebdd775b1f722500c1
+  PAGA
+  PENDENTE
+  CANCELADA
+}
+
+model Invoice {
+  id          Int           @id @default(autoincrement())
+  number      String        @unique
+  client      String        @default("Cliente Desconhecido")
+  clientDoc   String? // CPF/CNPJ do cliente
+  description String? // descrição do serviço
+  issueDate   DateTime
+  amount      Float
+  status      InvoiceStatus @default(PENDENTE)
+
+  fileUrl  String? @db.Text
+  fileName String?
+  fileMime String?
+
+  userId Int?
+  user   User? @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

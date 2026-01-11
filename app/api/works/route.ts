@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { notifyWorkCreated } from '@/lib/notifications';
 
 export async function GET(req: Request) {
     try {
@@ -15,6 +16,12 @@ export async function GET(req: Request) {
             orderBy: { createdAt: 'desc' },
             include: {
                 images: true, // 👈 traz as imagens
+                checklistItems: {
+                    orderBy: { order: 'asc' },
+                },
+                attachments: {
+                    orderBy: { createdAt: 'desc' },
+                },
                 freelancer: {
                     include: {
                         user: true,
@@ -44,6 +51,11 @@ export async function POST(req: Request) {
             );
         }
 
+        // Garantir que freelancerId seja um número ou null
+        const freelancerId = data.freelancerId 
+            ? (typeof data.freelancerId === 'string' ? Number(data.freelancerId) : data.freelancerId)
+            : null;
+
         const work = await prisma.work.create({
             data: {
                 title: data.title,
@@ -56,11 +68,40 @@ export async function POST(req: Request) {
                 observation: data.observation,
                 technicalDescription: data.technicalDescription,
                 description: data.description,
-                freelancerId: data.freelancerId ?? null,
+                location: data.location,
+                freelancerId: freelancerId,
+                userId: data.userId ?? null,
+            },
+            include: {
+                freelancer: {
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
             },
         });
 
-        console.log(work);
+        console.log('✅ Trabalho criado:', { id: work.id, title: work.title, freelancerId: work.freelancerId });
+
+        // Criar notificação para o cliente se houver userId
+        if (work.userId) {
+          try {
+            await notifyWorkCreated({
+              id: work.id,
+              title: work.title,
+              userId: work.userId,
+            })
+          } catch (notificationError) {
+            console.error('Erro ao criar notificação:', notificationError)
+            // Não falha a criação do trabalho se a notificação falhar
+          }
+        }
 
         return NextResponse.json(work, { status: 201 });
     } catch (error) {

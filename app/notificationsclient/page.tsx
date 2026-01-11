@@ -10,19 +10,45 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import { Clock } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Sidebarclient from '../sidebarclient/page';
 
 interface Notification {
-    id: string;
+    id: number;
     title: string;
-    description: string;
-    timestamp: Date;
+    message: string;
+    read: boolean;
+    createdAt: string;
 }
 
 export default function NotificationsPage() {
-    // ✅ SEM MOCK — estado vazio por padrão
-    const [notifications] = useState<Notification[]>([]);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        async function loadNotifications() {
+            try {
+                setLoading(true);
+                setError(null);
+
+                const res = await fetch('/api/notifications');
+                if (!res.ok) {
+                    throw new Error('Erro ao carregar notificações');
+                }
+
+                const data = await res.json();
+                setNotifications(Array.isArray(data) ? data : []);
+            } catch (err: any) {
+                console.error('Erro ao carregar notificações:', err);
+                setError('Não foi possível carregar as notificações.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        loadNotifications();
+    }, []);
 
     return (
         <div className="min-h-screen bg-background flex">
@@ -46,7 +72,15 @@ export default function NotificationsPage() {
                         </CardHeader>
 
                         <CardContent>
-                            {notifications.length === 0 ? (
+                            {loading ? (
+                                <div className="flex justify-center py-8">
+                                    <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                                </div>
+                            ) : error ? (
+                                <div className="text-center py-8 text-destructive">
+                                    <p>{error}</p>
+                                </div>
+                            ) : notifications.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
                                     <h3 className="text-lg font-semibold text-foreground mb-2">
                                         Nenhuma notificação disponível
@@ -61,27 +95,32 @@ export default function NotificationsPage() {
                                     {notifications.map((notification) => (
                                         <div
                                             key={notification.id}
-                                            className="flex flex-col gap-2 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50"
+                                            className={`flex flex-col gap-2 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50 ${
+                                                !notification.read ? 'bg-primary/5 border-primary/20' : ''
+                                            }`}
                                         >
                                             <h3 className="font-semibold text-foreground">
                                                 {notification.title}
                                             </h3>
 
                                             <p className="text-sm text-muted-foreground">
-                                                {notification.description}
+                                                {notification.message}
                                             </p>
 
                                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                 <Clock className="h-3 w-3" />
                                                 <span>
                                                     {format(
-                                                        new Date(
-                                                            notification.timestamp
-                                                        ),
+                                                        new Date(notification.createdAt),
                                                         "dd 'de' MMMM 'às' HH:mm",
                                                         { locale: ptBR }
                                                     )}
                                                 </span>
+                                                {!notification.read && (
+                                                    <span className="ml-auto px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">
+                                                        Nova
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

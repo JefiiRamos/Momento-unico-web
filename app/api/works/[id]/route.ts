@@ -1,17 +1,45 @@
-import { PrismaClient, WorkStatus } from '@prisma/client';
+import { WorkStatus } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
-
-const prisma = new PrismaClient();
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { prisma } from '@/lib/prisma';
+import { notifyWorkUpdated } from '@/lib/notifications';
 
 // ✅ Interface ÚNICA
 interface Params {
-    params: {
+    params: Promise<{
         id: string;
-    };
+    }>;
 }
 
 // ✅ Função para normalizar status corretamente
 function normalizeStatus(status: string): WorkStatus | null {
+    if (!status) return null;
+
+    // Mapeamento direto de status do frontend para enum do banco
+    const statusMap: Record<string, WorkStatus> = {
+        'aberta': WorkStatus.ABERTA,
+        'em andamento': WorkStatus.EM_ANDAMENTO,
+        'em_andamento': WorkStatus.EM_ANDAMENTO,
+        'concluída': WorkStatus.CONCLUIDA,
+        'concluida': WorkStatus.CONCLUIDA,
+        'pendente': WorkStatus.PENDENTE,
+        // Valores já no formato do enum
+        'ABERTA': WorkStatus.ABERTA,
+        'EM_ANDAMENTO': WorkStatus.EM_ANDAMENTO,
+        'CONCLUIDA': WorkStatus.CONCLUIDA,
+        'CONCLUÍDA': WorkStatus.CONCLUIDA,
+        'PENDENTE': WorkStatus.PENDENTE,
+    };
+
+    const lowerStatus = status.toLowerCase().trim();
+    
+    // Tenta encontrar no mapa primeiro
+    if (statusMap[lowerStatus]) {
+        return statusMap[lowerStatus];
+    }
+
+    // Se não encontrou, tenta normalizar
     const normalized = status
         .toUpperCase()
         .normalize('NFD') // remove acentos
@@ -22,6 +50,7 @@ function normalizeStatus(status: string): WorkStatus | null {
         return normalized as WorkStatus;
     }
 
+    console.error('Status não reconhecido:', status, 'normalized:', normalized);
     return null;
 }
 
@@ -30,10 +59,11 @@ function normalizeStatus(status: string): WorkStatus | null {
 // ----------------------------------------------------------------------
 export async function GET(
     _req: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const workId = Number(params.id);
+        const { id } = await params;
+        const workId = Number(id);
 
         console.log('entrei aqui 2');
 
@@ -41,6 +71,12 @@ export async function GET(
             where: { id: workId },
             include: {
                 images: true, // 👈 aqui também
+                checklistItems: {
+                    orderBy: { order: 'asc' },
+                },
+                attachments: {
+                    orderBy: { createdAt: 'desc' },
+                },
                 freelancer: {
                     include: { user: true },
                 },
@@ -69,7 +105,30 @@ export async function GET(
 // ----------------------------------------------------------------------
 export async function PUT(request: NextRequest, { params }: Params) {
     try {
-        const workId = Number(params.id);
+        // Verificar autenticação
+        const session = await getServerSession(authOptions);
+        if (!session?.user?.email) {
+            return NextResponse.json(
+                { message: 'Não autenticado.' },
+                { status: 401 }
+            );
+        }
+
+        // Verificar se é admin
+        const user = await prisma.user.findUnique({
+            where: { email: session.user.email },
+            select: { role: true },
+        });
+
+        if (!user || user.role !== 'ADMIN') {
+            return NextResponse.json(
+                { message: 'Acesso negado. Apenas administradores podem editar trabalhos.' },
+                { status: 403 }
+            );
+        }
+
+        const { id } = await params;
+        const workId = Number(id);
         if (isNaN(workId)) {
             return NextResponse.json(
                 { message: 'ID inválido.' },
@@ -79,31 +138,76 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
         const body = await request.json();
 
-        const dataToUpdate: any = {
-            title: body.title,
-            client: body.client,
-            dueDate: body.date || body.dueDate,
-            urgency: body.urgency,
-            difficulty: body.difficulty,
-            details: body.details,
-            technicalDescription: body.technicalDescription,
-            observation: body.observation,
-            description: body.description,
-            freelancerId: body.freelancerId ?? null,
-        };
-
-        // ✅ Converte status corretamente
-        if (body.status) {
+        // Se apenas status foi enviado, atualizar apenas o status
+        const dataToUpdate: any = {};
+        
+        if (body.status !== undefined) {
+            console.log('Status recebido:', body.status);
             const normalized = normalizeStatus(body.status);
+            console.log('Status normalizado:', normalized);
+            
             if (normalized) {
                 dataToUpdate.status = normalized;
+            } else {
+                return NextResponse.json(
+                    { message: `Status inválido: "${body.status}". Status válidos: "aberta", "em andamento", "concluída", "pendente"` },
+                    { status: 400 }
+                );
             }
         }
+
+        // Se outros campos foram enviados, atualizar também
+        if (body.title !== undefined) dataToUpdate.title = body.title;
+        if (body.client !== undefined) dataToUpdate.client = body.client;
+        if (body.date !== undefined || body.dueDate !== undefined) {
+            dataToUpdate.dueDate = body.date || body.dueDate;
+        }
+        if (body.urgency !== undefined) dataToUpdate.urgency = body.urgency;
+        if (body.difficulty !== undefined) dataToUpdate.difficulty = body.difficulty;
+        if (body.details !== undefined) dataToUpdate.details = body.details;
+        if (body.technicalDescription !== undefined) dataToUpdate.technicalDescription = body.technicalDescription;
+        if (body.observation !== undefined) dataToUpdate.observation = body.observation;
+        if (body.description !== undefined) dataToUpdate.description = body.description;
+        if (body.location !== undefined) dataToUpdate.location = body.location;
+        if (body.freelancerId !== undefined) dataToUpdate.freelancerId = body.freelancerId ?? null;
+
+        // Buscar o trabalho antes de atualizar para obter userId e title
+        const existingWork = await prisma.work.findUnique({
+            where: { id: workId },
+            select: { userId: true, title: true },
+        })
 
         const updatedWork = await prisma.work.update({
             where: { id: workId },
             data: dataToUpdate,
+            include: {
+                images: true,
+                checklistItems: {
+                    orderBy: { order: 'asc' },
+                },
+                attachments: {
+                    orderBy: { createdAt: 'desc' },
+                },
+                freelancer: {
+                    include: { user: true },
+                },
+            },
         });
+
+        // Criar notificação para o cliente se houver userId
+        if (existingWork?.userId) {
+          try {
+            await notifyWorkUpdated({
+              id: updatedWork.id,
+              title: existingWork.title,
+              userId: existingWork.userId,
+              status: updatedWork.status?.toString() || '',
+            })
+          } catch (notificationError) {
+            console.error('Erro ao criar notificação:', notificationError)
+            // Não falha a atualização do trabalho se a notificação falhar
+          }
+        }
 
         return NextResponse.json(updatedWork, { status: 200 });
     } catch (error: any) {
@@ -117,7 +221,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         }
 
         return NextResponse.json(
-            { message: 'Erro ao atualizar trabalho.' },
+            { message: 'Erro ao atualizar trabalho.', error: error.message },
             { status: 500 }
         );
     }
@@ -128,7 +232,30 @@ export async function PUT(request: NextRequest, { params }: Params) {
 // ----------------------------------------------------------------------
 export async function DELETE(request: NextRequest, { params }: Params) {
     try {
-        const workId = Number(params.id);
+        // Verificar autenticação
+        const session = await getServerSession(authOptions);
+        if (!session?.user?.email) {
+            return NextResponse.json(
+                { message: 'Não autenticado.' },
+                { status: 401 }
+            );
+        }
+
+        // Verificar se é admin
+        const user = await prisma.user.findUnique({
+            where: { email: session.user.email },
+            select: { role: true },
+        });
+
+        if (!user || user.role !== 'ADMIN') {
+            return NextResponse.json(
+                { message: 'Acesso negado. Apenas administradores podem excluir trabalhos.' },
+                { status: 403 }
+            );
+        }
+
+        const { id } = await params;
+        const workId = Number(id);
         if (isNaN(workId)) {
             return NextResponse.json(
                 { message: 'ID inválido.' },

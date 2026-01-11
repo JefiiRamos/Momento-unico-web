@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { getServerSession } from 'next-auth';
 import { wppConnectClient } from '@/lib/wppconnect-client';
+import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 
 export async function GET(req: Request) {
     try {
@@ -11,6 +12,16 @@ export async function GET(req: Request) {
             return NextResponse.json(
                 { error: 'Não autenticado' },
                 { status: 401 }
+            );
+        }
+
+        // Obtém o nome da sessão do usuário logado
+        const sessionName = await getCurrentUserSessionName();
+        
+        if (!sessionName) {
+            return NextResponse.json(
+                { error: 'Usuário não encontrado' },
+                { status: 404 }
             );
         }
 
@@ -25,7 +36,7 @@ export async function GET(req: Request) {
             );
         }
 
-        const history = await wppConnectClient.getChatHistory(chatId, amount);
+        const history = await wppConnectClient.getChatHistory(chatId, amount, sessionName);
 
         if (history.status && history.messages) {
             return NextResponse.json({
@@ -57,6 +68,16 @@ export async function POST(req: Request) {
             );
         }
 
+        // Obtém o nome da sessão do usuário logado
+        const sessionName = await getCurrentUserSessionName();
+        
+        if (!sessionName) {
+            return NextResponse.json(
+                { error: 'Usuário não encontrado' },
+                { status: 404 }
+            );
+        }
+
         const body = await req.json();
         const { chatId, phoneNumber, message, type, fileUrl, filename, caption } = body;
 
@@ -85,7 +106,8 @@ export async function POST(req: Request) {
                 targetId,
                 fileUrl,
                 filename || 'imagem.jpg',
-                caption || message || ''
+                caption || message || '',
+                sessionName
             );
         } else if (type === 'file' && fileUrl) {
             // Envia arquivo/documento
@@ -99,7 +121,8 @@ export async function POST(req: Request) {
                 targetId,
                 fileUrl,
                 filename || 'documento.pdf',
-                caption || message || ''
+                caption || message || '',
+                sessionName
             );
         } else {
             // Envia texto simples
@@ -109,7 +132,7 @@ export async function POST(req: Request) {
                     { status: 400 }
                 );
             }
-            result = await wppConnectClient.sendMessage(targetId, message);
+            result = await wppConnectClient.sendMessage(targetId, message, sessionName);
         }
 
         if (result.status) {

@@ -16,41 +16,95 @@ export async function GET() {
         }
 
         const email = session.user.email;
+        console.log('🔍 [WORKS FREELA] Buscando trabalhos para email:', email);
 
-        // ⚠️ Usando query RAW com parâmetros (seguro)
-        const works = await prisma.$queryRaw<any[]>`
-            SELECT
-                w.id,
-                w.title,
-                w.client,
-                w.dueDate,
-                w.urgency,
-                w.difficulty,
-                w.status,
-                w.details,
-                w.technicalDescription,
-                w.observation,
-                w.description,
-                w.createdAt,
-                w.userId,
-                w.freelancerId,
-                c.id    AS clientUserId,
-                c.name  AS clientUserName,
-                c.email AS clientUserEmail
-            FROM Work w
-            INNER JOIN Prestador p
-                ON w.freelancerId = p.id
-            INNER JOIN User fu
-                ON fu.id = p.userId          -- usuário FREELANCER (logado)
-            LEFT JOIN User c
-                ON c.id = w.userId           -- usuário CLIENTE (quem criou o job)
-            WHERE fu.email = ${email}
-            ORDER BY w.createdAt DESC
-        `;
+        // 1. Buscar o Prestador diretamente pelo email do usuário (relação por email)
+        const prestador = await prisma.prestador.findFirst({
+            where: {
+                user: {
+                    email: email,
+                },
+            },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        role: true,
+                    },
+                },
+            },
+        });
 
-        return NextResponse.json(works, { status: 200 });
+        console.log('👤 [WORKS FREELA] Prestador encontrado:', prestador ? { id: prestador.id, userId: prestador.userId, email: prestador.user.email } : 'NÃO ENCONTRADO');
+
+        if (!prestador) {
+            console.log('⚠️ [WORKS FREELA] Prestador não encontrado para o email:', email);
+            return NextResponse.json(
+                [],
+                { status: 200 }
+            );
+        }
+
+        const prestadorId = prestador.id;
+        console.log('🔑 [WORKS FREELA] Prestador ID:', prestadorId);
+
+        // 3. Buscar todos os trabalhos atribuídos a este prestador
+        const works = await prisma.work.findMany({
+            where: {
+                freelancerId: prestadorId,
+            },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                    },
+                },
+                images: true,
+                checklistItems: {
+                    orderBy: { order: 'asc' },
+                },
+                attachments: {
+                    orderBy: { createdAt: 'desc' },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        console.log('📋 [WORKS FREELA] Trabalhos encontrados:', works.length);
+        console.log('📋 [WORKS FREELA] IDs dos trabalhos:', works.map(w => ({ id: w.id, title: w.title, freelancerId: w.freelancerId })));
+
+        // 4. Formatar os dados para retornar
+        const formattedWorks = works.map((w) => ({
+            id: w.id,
+            title: w.title,
+            client: w.client || w.user?.name || 'Cliente não identificado',
+            dueDate: w.dueDate,
+            urgency: w.urgency,
+            difficulty: w.difficulty,
+            status: w.status,
+            details: w.details || '',
+            technicalDescription: w.technicalDescription || '',
+            observation: w.observation || '',
+            description: w.description || '',
+            location: w.location || '',
+            createdAt: w.createdAt,
+            userId: w.userId,
+            freelancerId: w.freelancerId,
+            clientUserId: w.user?.id || null,
+            clientUserName: w.user?.name || null,
+            clientUserEmail: w.user?.email || null,
+            images: w.images || [],
+            checklistItems: w.checklistItems || [],
+            attachments: w.attachments || [],
+        }));
+
+        return NextResponse.json(formattedWorks, { status: 200 });
     } catch (err) {
-        console.error('WORKS FREELA ERROR:', err);
+        console.error('❌ [WORKS FREELA ERROR]:', err);
         return NextResponse.json(
             { error: 'Erro ao buscar trabalhos do freelancer' },
             { status: 500 }

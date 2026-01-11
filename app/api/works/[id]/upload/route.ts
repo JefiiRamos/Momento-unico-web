@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { WorkStatus } from '@prisma/client';
 import { bucket } from '../../../../../lib/firebase-admin';
 import { prisma } from '../../../../../lib/prisma';
 
@@ -71,14 +72,19 @@ export async function POST(
             });
         }
 
+        // Atualizar observação e status para CONCLUÍDA quando fotos forem enviadas
+        const updateData: any = {
+            status: WorkStatus.CONCLUIDA,
+        };
+
         if (observation && observation.trim().length > 0) {
-            await prisma.work.update({
-                where: { id: workId },
-                data: {
-                    observation: observation.trim(),
-                },
-            });
+            updateData.observation = observation.trim();
         }
+
+        await prisma.work.update({
+            where: { id: workId },
+            data: updateData,
+        });
 
         return NextResponse.json(
             {

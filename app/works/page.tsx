@@ -2,6 +2,7 @@
 
 import ModalAddWork from '@/components/modal-add-work';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
     Card,
     CardContent,
@@ -24,13 +25,31 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ChangeEvent, useEffect, useMemo, useState, useRef } from 'react';
 import Sidebar from '../sidebar/page';
+import { X, Plus, Upload, File, Trash2, Eye, Calendar, User, AlertCircle, Target, Clock, UserCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 // ----------------------------------------------------
 // INTERFACE DE DADOS (WORK)
 // ----------------------------------------------------
 type WorkStatus = 'aberta' | 'em andamento' | 'concluída' | 'pendente';
+
+interface ChecklistItem {
+    id?: number;
+    text: string;
+    completed: boolean;
+    order: number;
+}
+
+interface WorkAttachment {
+    id: number;
+    url: string;
+    filename: string;
+    fileSize?: number;
+    mimeType?: string;
+}
 
 interface Work {
     id: string;
@@ -44,15 +63,25 @@ interface Work {
     freelancerResponsible: string;
     technicalDescription: string;
     observation: string;
+    location?: string;
+    checklistItems?: ChecklistItem[];
+    attachments?: WorkAttachment[];
 }
 
 // ----------------------------------------------------
 // INTERFACE DE PROPS DO FORMULÁRIO
 // ----------------------------------------------------
+interface FreelancerOption {
+    id: number;
+    name: string;
+    email: string;
+}
+
 interface WorkFormProps {
     initial?: Work;
     onSubmit: (form: Work) => void;
-    freelancers: string[];
+    freelancers: FreelancerOption[];
+    onCancel?: () => void;
 }
 
 const statusOptions: WorkStatus[] = [
@@ -90,70 +119,576 @@ function normalizeStatusFromDB(status: string | null | undefined): WorkStatus {
 }
 
 /* ----------------------------- VIEW COMPONENT ----------------------------- */
-function WorkView({ work }: { work: Work }) {
+function WorkView({ 
+    work, 
+    onEdit 
+}: { 
+    work: Work;
+    onEdit?: () => void;
+}) {
+    const getStatusColor = (status: string) => {
+        const statusLower = status.toLowerCase();
+        if (statusLower === 'concluída' || statusLower === 'concluida') {
+            return 'bg-green-100 text-green-700 border-green-200';
+        }
+        if (statusLower === 'em andamento' || statusLower === 'emandamento') {
+            return 'bg-blue-100 text-blue-700 border-blue-200';
+        }
+        if (statusLower === 'pendente') {
+            return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+        }
+        return 'bg-gray-100 text-gray-700 border-gray-200';
+    };
+
+    const getUrgencyColor = (urgency: string) => {
+        if (urgency === 'Alta') return 'text-red-600 bg-red-50 border-red-200';
+        if (urgency === 'Média') return 'text-orange-600 bg-orange-50 border-orange-200';
+        return 'text-green-600 bg-green-50 border-green-200';
+    };
+
+    const getDifficultyColor = (difficulty: string) => {
+        if (difficulty === 'Difícil' || difficulty === 'Alta') return 'text-red-600 bg-red-50 border-red-200';
+        if (difficulty === 'Média') return 'text-orange-600 bg-orange-50 border-orange-200';
+        return 'text-green-600 bg-green-50 border-green-200';
+    };
+
     return (
-        <div className="space-y-4 p-2">
-            <h3 className="text-xl font-semibold border-b pb-2 text-gray-700">
-                Informações Gerais
-            </h3>
-            <div className="grid grid-cols-2 gap-4">
-                <p>
-                    <b>Cliente:</b> {work.client}
-                </p>
-                <p>
-                    <b>Prazo:</b> {work.date}
-                </p>
-                <p>
-                    <b>Status:</b>{' '}
-                    <span className="font-semibold text-blue-600">
-                        {work.status}
-                    </span>
-                </p>
-                <p>
-                    <b>Freelancer:</b>{' '}
-                    <span className="font-semibold text-purple-600">
-                        {work.freelancerResponsible || 'Não Atribuído'}
-                    </span>
-                </p>
-                <p>
-                    <b>Urgência:</b>{' '}
-                    <span className="font-semibold text-red-600">
-                        {work.urgency}
-                    </span>
-                </p>
-                <p>
-                    <b>Dificuldade:</b>{' '}
-                    <span className="font-semibold text-yellow-600">
-                        {work.difficulty}
-                    </span>
-                </p>
+        <div className="space-y-6">
+            {/* Header com Título e Botão de Editar */}
+            <div className="flex items-start justify-between gap-4 pb-4 border-b">
+                <div className="flex-1">
+                    <h2 className="text-2xl font-bold text-foreground mb-2">
+                        {work.title}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        ID: {work.id}
+                    </p>
+                </div>
+                {onEdit && (
+                    <Button
+                        onClick={onEdit}
+                        variant="outline"
+                        size="sm"
+                        className="flex-shrink-0"
+                    >
+                        Editar
+                    </Button>
+                )}
             </div>
 
-            <h3 className="text-xl font-semibold border-b pt-4 pb-2 text-gray-700">
+            {/* Informações Gerais */}
+            <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                    <div className="h-1 w-1 rounded-full bg-primary"></div>
+                Informações Gerais
+            </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Cliente</Label>
+                        <p className="text-sm font-medium text-foreground">
+                            {work.client || 'Não informado'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Prazo de Entrega</Label>
+                        <p className="text-sm font-medium text-foreground">
+                            {work.date || 'Não definido'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Localização</Label>
+                        <p className="text-sm font-medium text-foreground">
+                            {work.location || 'Não informado'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Status</Label>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(work.status)}`}>
+                            {work.status.charAt(0).toUpperCase() + work.status.slice(1)}
+                    </span>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Freelancer Responsável</Label>
+                        <p className="text-sm font-medium text-primary">
+                            {work.freelancerResponsible || 'Não atribuído'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Urgência</Label>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getUrgencyColor(work.urgency)}`}>
+                        {work.urgency}
+                    </span>
+                    </div>
+
+                    <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Dificuldade</Label>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getDifficultyColor(work.difficulty)}`}>
+                        {work.difficulty}
+                    </span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Detalhes do Projeto */}
+            <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                    <div className="h-1 w-1 rounded-full bg-primary"></div>
                 Detalhes do Projeto
             </h3>
-            <p>
-                <b>Detalhes:</b> {work.details}
-            </p>
-            <p>
-                <b>Descrição Técnica:</b> {work.technicalDescription}
-            </p>
-            <p>
-                <b>Observação:</b> {work.observation}
-            </p>
+
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">Detalhes</Label>
+                        <div className="p-3 bg-muted rounded-lg border min-h-[60px]">
+                            <p className="text-sm text-foreground whitespace-pre-wrap">
+                                {work.details || 'Nenhum detalhe informado.'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">Descrição Técnica</Label>
+                        <div className="p-3 bg-muted rounded-lg border min-h-[60px]">
+                            <p className="text-sm text-foreground whitespace-pre-wrap">
+                                {work.technicalDescription || 'Nenhuma descrição técnica informada.'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">Observações Internas</Label>
+                        <div className="p-3 bg-muted rounded-lg border min-h-[60px]">
+                            <p className="text-sm text-foreground whitespace-pre-wrap">
+                                {work.observation || 'Nenhuma observação registrada.'}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Checklist */}
+            {work.checklistItems && work.checklistItems.length > 0 && (
+                <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                        <div className="h-1 w-1 rounded-full bg-primary"></div>
+                        Checklist
+                    </h3>
+                    <div className="space-y-2">
+                        {work.checklistItems.map((item, index) => (
+                            <div key={item.id || index} className="flex items-center gap-2 p-2 bg-muted rounded">
+                                <Checkbox checked={item.completed} disabled />
+                                <span
+                                    className={`text-sm ${
+                                        item.completed ? 'line-through text-muted-foreground' : ''
+                                    }`}
+                                >
+                                    {item.text}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Anexos */}
+            {work.attachments && work.attachments.length > 0 && (
+                <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                        <div className="h-1 w-1 rounded-full bg-primary"></div>
+                        Anexos
+                    </h3>
+                    <div className="space-y-2">
+                        {work.attachments.map((attachment) => (
+                            <div
+                                key={attachment.id}
+                                className="flex items-center justify-between p-3 bg-muted rounded-lg border"
+                            >
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                    <File className="h-4 w-4 flex-shrink-0" />
+                                    <a
+                                        href={attachment.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-sm text-primary hover:underline truncate"
+                                    >
+                                        {attachment.filename}
+                                    </a>
+                                    {attachment.fileSize && (
+                                        <span className="text-xs text-muted-foreground">
+                                            ({attachment.fileSize < 1024 ? attachment.fileSize + ' B' : attachment.fileSize < 1024 * 1024 ? (attachment.fileSize / 1024).toFixed(1) + ' KB' : (attachment.fileSize / (1024 * 1024)).toFixed(1) + ' MB'})
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/* ----------------------------- CHECKLIST COMPONENT ----------------------------- */
+function ChecklistSection({ 
+    workId, 
+    initialItems,
+    onItemsChange 
+}: { 
+    workId: string; 
+    initialItems: ChecklistItem[];
+    onItemsChange?: (items: ChecklistItem[]) => void;
+}) {
+    const [items, setItems] = useState<ChecklistItem[]>(initialItems);
+    const [newItemText, setNewItemText] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (workId && workId !== 'new') {
+            loadChecklist();
+        }
+    }, [workId]);
+
+    const loadChecklist = async () => {
+        if (workId === 'new') return;
+        try {
+            const res = await fetch(`/api/works/${workId}/checklist`);
+            if (res.ok) {
+                const data = await res.json();
+                setItems(data);
+            }
+        } catch (error) {
+            console.error('Erro ao carregar checklist:', error);
+        }
+    };
+
+    const addItem = async () => {
+        if (!newItemText.trim()) return;
+
+        if (workId === 'new') {
+            // Se for novo trabalho, apenas adiciona localmente
+            const newItem: ChecklistItem = {
+                text: newItemText.trim(),
+                completed: false,
+                order: items.length,
+            };
+            const updatedItems = [...items, newItem];
+            setItems(updatedItems);
+            onItemsChange?.(updatedItems);
+            setNewItemText('');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/works/${workId}/checklist`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text: newItemText.trim(),
+                    order: items.length,
+                }),
+            });
+            if (res.ok) {
+                const newItem = await res.json();
+                const updatedItems = [...items, newItem];
+                setItems(updatedItems);
+                onItemsChange?.(updatedItems);
+                setNewItemText('');
+            }
+        } catch (error) {
+            console.error('Erro ao adicionar item:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const toggleItem = async (index: number) => {
+        const updatedItems = [...items];
+        updatedItems[index].completed = !updatedItems[index].completed;
+
+        if (workId === 'new') {
+            setItems(updatedItems);
+            onItemsChange?.(updatedItems);
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/works/${workId}/checklist`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: updatedItems }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setItems(data);
+                onItemsChange?.(data);
+            }
+        } catch (error) {
+            console.error('Erro ao atualizar item:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const deleteItem = async (index: number) => {
+        const item = items[index];
+        if (!item.id) {
+            // Item local, apenas remove
+            const updatedItems = items.filter((_, i) => i !== index);
+            setItems(updatedItems);
+            onItemsChange?.(updatedItems);
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/works/${workId}/checklist?itemId=${item.id}`, {
+                method: 'DELETE',
+            });
+            if (res.ok) {
+                const updatedItems = items.filter((_, i) => i !== index);
+                setItems(updatedItems);
+                onItemsChange?.(updatedItems);
+            }
+        } catch (error) {
+            console.error('Erro ao deletar item:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="space-y-2">
+            <Label className="text-sm font-medium">Checklist</Label>
+            <div className="border rounded-lg p-4 space-y-2">
+                {items.map((item, index) => (
+                    <div key={item.id || index} className="flex items-center gap-2">
+                        <Checkbox
+                            checked={item.completed}
+                            onCheckedChange={() => toggleItem(index)}
+                            disabled={loading}
+                        />
+                        <span
+                            className={`flex-1 text-sm ${
+                                item.completed ? 'line-through text-muted-foreground' : ''
+                            }`}
+                        >
+                            {item.text}
+                        </span>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteItem(index)}
+                            disabled={loading}
+                            className="h-6 w-6 p-0"
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+                <div className="flex gap-2 mt-2">
+                    <Input
+                        placeholder="Adicionar item..."
+                        value={newItemText}
+                        onChange={(e) => setNewItemText(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                addItem();
+                            }
+                        }}
+                        disabled={loading}
+                    />
+                    <Button
+                        onClick={addItem}
+                        disabled={loading || !newItemText.trim()}
+                        size="sm"
+                    >
+                        <Plus className="h-4 w-4" />
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* ----------------------------- ATTACHMENTS COMPONENT ----------------------------- */
+function AttachmentsSection({ workId, initialAttachments }: { workId: string; initialAttachments: WorkAttachment[] }) {
+    const [attachments, setAttachments] = useState<WorkAttachment[]>(initialAttachments);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (workId && workId !== 'new') {
+            loadAttachments();
+        }
+    }, [workId]);
+
+    const loadAttachments = async () => {
+        if (workId === 'new') return;
+        try {
+            const res = await fetch(`/api/works/${workId}/attachments`);
+            if (res.ok) {
+                const data = await res.json();
+                setAttachments(data);
+            }
+        } catch (error) {
+            console.error('Erro ao carregar anexos:', error);
+        }
+    };
+
+    const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        if (workId === 'new') {
+            alert('Salve o trabalho primeiro antes de adicionar anexos.');
+            return;
+        }
+
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            Array.from(files).forEach((file) => {
+                formData.append('files', file);
+            });
+
+            const res = await fetch(`/api/works/${workId}/attachments`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                setAttachments([...attachments, ...data.attachments]);
+            } else {
+                alert('Erro ao fazer upload dos anexos.');
+            }
+        } catch (error) {
+            console.error('Erro ao fazer upload:', error);
+            alert('Erro ao fazer upload dos anexos.');
+        } finally {
+            setUploading(false);
+            if (e.target) {
+                e.target.value = '';
+            }
+        }
+    };
+
+    const deleteAttachment = async (attachmentId: number) => {
+        if (workId === 'new') {
+            setAttachments(attachments.filter((a) => a.id !== attachmentId));
+            return;
+        }
+
+        if (!confirm('Tem certeza que deseja excluir este anexo?')) return;
+
+        try {
+            const res = await fetch(`/api/works/${workId}/attachments?attachmentId=${attachmentId}`, {
+                method: 'DELETE',
+            });
+            if (res.ok) {
+                setAttachments(attachments.filter((a) => a.id !== attachmentId));
+            }
+        } catch (error) {
+            console.error('Erro ao deletar anexo:', error);
+            alert('Erro ao deletar anexo.');
+        }
+    };
+
+    const formatFileSize = (bytes?: number) => {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
+    return (
+        <div className="space-y-2">
+            <Label className="text-sm font-medium">Anexos</Label>
+            <div className="border rounded-lg p-4 space-y-2">
+                {attachments.length > 0 && (
+                    <div className="space-y-2">
+                        {attachments.map((attachment, index) => (
+                            <div
+                                key={attachment.id ?? `attachment-${index}`}
+                                className="flex items-center justify-between p-2 bg-muted rounded"
+                            >
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                    <File className="h-4 w-4 flex-shrink-0" />
+                                    <a
+                                        href={attachment.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-sm text-primary hover:underline truncate"
+                                    >
+                                        {attachment.filename}
+                                    </a>
+                                    {attachment.fileSize && (
+                                        <span className="text-xs text-muted-foreground">
+                                            ({formatFileSize(attachment.fileSize)})
+                                        </span>
+                                    )}
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => deleteAttachment(attachment.id)}
+                                    className="h-6 w-6 p-0"
+                                >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <div>
+                    <input
+                        type="file"
+                        multiple
+                        onChange={handleFileUpload}
+                        disabled={uploading || workId === 'new'}
+                        className="hidden"
+                        ref={fileInputRef}
+                    />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                            if (workId === 'new') {
+                                alert('Salve o trabalho primeiro antes de adicionar anexos.');
+                                return;
+                            }
+                            fileInputRef.current?.click();
+                        }}
+                        disabled={uploading || workId === 'new'}
+                        className="w-full"
+                    >
+                        <Upload className="h-4 w-4 mr-2" />
+                        {uploading ? 'Enviando...' : 'Adicionar Anexos'}
+                    </Button>
+                </div>
+            </div>
         </div>
     );
 }
 
 /* ----------------------------- FORM COMPONENT ----------------------------- */
-function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
+function WorkForm({ initial, onSubmit, freelancers, onCancel }: WorkFormProps) {
     const [form, setForm] = useState<Work>(
         initial ?? {
             id: 'new',
             title: '',
             client: '',
             date: '',
-            // Status inicial ajustado
             status: 'aberta',
             details: '',
             urgency: 'Média',
@@ -161,6 +696,7 @@ function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
             freelancerResponsible: '',
             technicalDescription: '',
             observation: '',
+            location: '',
         }
     );
 
@@ -171,7 +707,6 @@ function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
     };
 
     const handleSelectChange = (field: keyof Work) => (value: string) => {
-        // Garantindo que 'status' é tratado corretamente
         if (field === 'status') {
             setForm(
                 (prev) => ({ ...prev, status: value as WorkStatus } as Work)
@@ -182,48 +717,92 @@ function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
     };
 
     return (
-        <div className="grid gap-4">
+        <div className="space-y-5">
+            {/* Título */}
+            <div className="space-y-2">
+                <Label htmlFor="title" className="text-sm font-medium">
+                    Título <span className="text-red-500">*</span>
+                </Label>
             <Input
                 id="title"
-                placeholder="Título"
+                    placeholder="Digite o título do trabalho"
                 value={form.title}
                 onChange={handleInputChange}
-            />
+                    required
+                />
+            </div>
+
+            {/* Cliente */}
+            <div className="space-y-2">
+                <Label htmlFor="client" className="text-sm font-medium">
+                    Cliente
+                </Label>
             <Input
                 id="client"
-                placeholder="Cliente"
+                    placeholder="Nome do cliente"
                 value={form.client}
                 onChange={handleInputChange}
             />
+            </div>
+
+            {/* Data */}
+            <div className="space-y-2">
+                <Label htmlFor="date" className="text-sm font-medium">
+                    Prazo de Entrega
+                </Label>
             <Input
                 id="date"
-                placeholder="Prazo (DD/MM/AAAA)"
+                    type="date"
                 value={form.date}
                 onChange={handleInputChange}
             />
+            </div>
 
-            {/* Selects para Urgência, Dificuldade e Status */}
-            <div className="grid grid-cols-3 gap-4">
+            {/* Localização */}
+            <div className="space-y-2">
+                <Label htmlFor="location" className="text-sm font-medium">
+                    Localização <span className="text-red-500">*</span>
+                </Label>
+            <Input
+                id="location"
+                    placeholder="Endereço completo onde ocorrerá o trabalho"
+                value={form.location || ''}
+                onChange={handleInputChange}
+                    required
+            />
+            </div>
+
+            {/* Urgência, Dificuldade e Status em Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="urgency" className="text-sm font-medium">
+                        Urgência
+                    </Label>
                 <Select
                     value={form.urgency}
                     onValueChange={handleSelectChange('urgency')}
                 >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Urgência" />
+                        <SelectTrigger id="urgency">
+                            <SelectValue placeholder="Selecione a urgência" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="Alta">Alta</SelectItem>
-                        <SelectItem value="Média">Média</SelectItem>
                         <SelectItem value="Baixa">Baixa</SelectItem>
+                            <SelectItem value="Média">Média</SelectItem>
+                            <SelectItem value="Alta">Alta</SelectItem>
                     </SelectContent>
                 </Select>
+                </div>
 
+                <div className="space-y-2">
+                    <Label htmlFor="difficulty" className="text-sm font-medium">
+                        Dificuldade
+                    </Label>
                 <Select
                     value={form.difficulty}
                     onValueChange={handleSelectChange('difficulty')}
                 >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Dificuldade" />
+                        <SelectTrigger id="difficulty">
+                            <SelectValue placeholder="Selecione a dificuldade" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Fácil">Fácil</SelectItem>
@@ -231,13 +810,18 @@ function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
                         <SelectItem value="Difícil">Difícil</SelectItem>
                     </SelectContent>
                 </Select>
+                </div>
 
+                <div className="space-y-2">
+                    <Label htmlFor="status" className="text-sm font-medium">
+                        Status
+                    </Label>
                 <Select
                     value={form.status}
                     onValueChange={handleSelectChange('status')}
                 >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Status" />
+                        <SelectTrigger id="status">
+                            <SelectValue placeholder="Selecione o status" />
                     </SelectTrigger>
                     <SelectContent>
                         {statusOptions.map((status) => (
@@ -248,50 +832,108 @@ function WorkForm({ initial, onSubmit, freelancers }: WorkFormProps) {
                         ))}
                     </SelectContent>
                 </Select>
+                </div>
             </div>
 
-            {/* Select para Freelancer */}
+            {/* Freelancer */}
+            <div className="space-y-2">
+                <Label htmlFor="freelancer" className="text-sm font-medium">
+                    Freelancer Responsável
+                </Label>
             <Select
-                value={form.freelancerResponsible}
-                onValueChange={handleSelectChange('freelancerResponsible')}
-            >
-                <SelectTrigger>
-                    <SelectValue placeholder="Freelancer Responsável" />
+                    value={form.freelancerResponsible || "0"}
+                    onValueChange={(value) => {
+                        handleSelectChange('freelancerResponsible')(value === "0" ? "" : value);
+                    }}
+                >
+                    <SelectTrigger id="freelancer">
+                        <SelectValue placeholder="Selecione o freelancer (opcional)" />
                 </SelectTrigger>
                 <SelectContent>
+                        <SelectItem value="0">Nenhum</SelectItem>
                     {freelancers.map((f) => (
-                        <SelectItem key={f} value={f}>
-                            {f}
+                        <SelectItem key={`freelancer-${f.id}`} value={f.name}>
+                            {f.name} ({f.email})
                         </SelectItem>
                     ))}
                 </SelectContent>
             </Select>
+            </div>
 
+            {/* Descrição */}
+            <div className="space-y-2">
+                <Label htmlFor="details" className="text-sm font-medium">
+                    Descrição do Projeto
+                </Label>
             <Textarea
                 id="details"
-                placeholder="Detalhes do projeto"
+                    placeholder="Descreva os detalhes do projeto..."
                 value={form.details}
                 onChange={handleInputChange}
-            />
+                    rows={4}
+                />
+            </div>
+
+            {/* Descrição Técnica */}
+            <div className="space-y-2">
+                <Label htmlFor="technicalDescription" className="text-sm font-medium">
+                    Descrição Técnica
+                </Label>
             <Textarea
                 id="technicalDescription"
-                placeholder="Descrição técnica para o freelancer"
+                    placeholder="Informações técnicas para o freelancer..."
                 value={form.technicalDescription}
                 onChange={handleInputChange}
-            />
+                    rows={4}
+                />
+            </div>
+
+            {/* Observações */}
+            <div className="space-y-2">
+                <Label htmlFor="observation" className="text-sm font-medium">
+                    Observações Internas
+                </Label>
             <Textarea
                 id="observation"
-                placeholder="Observações internas"
+                    placeholder="Observações adicionais (não visíveis para o freelancer)..."
                 value={form.observation}
                 onChange={handleInputChange}
+                    rows={3}
+                />
+            </div>
+
+            {/* Checklist */}
+            <ChecklistSection 
+                workId={form.id} 
+                initialItems={form.checklistItems || []}
+                onItemsChange={(items) => {
+                    setForm((prev) => ({ ...prev, checklistItems: items }));
+                }}
             />
 
+            {/* Anexos */}
+            <AttachmentsSection workId={form.id} initialAttachments={form.attachments || []} />
+
+            {/* Botões */}
+            <div className="flex gap-2 pt-2">
+                <Button
+                    variant="outline"
+                    onClick={() => {
+                        if (onCancel) {
+                            onCancel();
+                        }
+                    }}
+                    className="flex-1"
+                >
+                    Cancelar
+                </Button>
             <Button
                 onClick={() => onSubmit(form)}
-                className="bg-green-600 hover:bg-green-700"
+                    className="flex-1 bg-primary text-primary-foreground"
             >
                 Salvar Alterações
             </Button>
+            </div>
         </div>
     );
 }
@@ -305,19 +947,33 @@ export default function Works() {
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [freelancers, setFreelancers] = useState<FreelancerOption[]>([]);
 
     // Filtros
     const [selectedUrgency, setSelectedUrgency] = useState('Todas');
     const [selectedDifficulty, setSelectedDifficulty] = useState('Todas');
     const [deadlineSort, setDeadlineSort] = useState('newest');
 
-    const freelancers = [
-        'Ana Silva',
-        'Carlos Souza',
-        'Mariana Costa',
-        'Pedro Lima',
-        'Julia Santos',
-    ];
+    const loadFreelancers = async () => {
+        try {
+            const res = await fetch('/api/freelancers');
+            if (!res.ok) {
+                console.error('Erro carregando freelancers');
+                return;
+            }
+            const data = await res.json();
+            const freelancersData: FreelancerOption[] = data
+                .map((f: any) => ({
+                    id: f.id,
+                    name: f.user?.name || '',
+                    email: f.user?.email || '',
+                }))
+                .filter((f: FreelancerOption) => f.name); // Remove freelancers sem nome
+            setFreelancers(freelancersData);
+        } catch (err) {
+            console.error('Erro ao carregar freelancers:', err);
+        }
+    };
 
     const loadWorks = async () => {
         try {
@@ -343,7 +999,10 @@ export default function Works() {
                 details: w.details ?? '',
                 observation: w.observation ?? '',
                 technicalDescription: w.technicalDescription ?? '',
+                location: w.location ?? '',
                 freelancerResponsible: w.freelancer?.user.name ?? '',
+                checklistItems: w.checklistItems || [],
+                attachments: w.attachments || [],
             }));
 
             setWorks(normalized);
@@ -356,29 +1015,95 @@ export default function Works() {
 
     useEffect(() => {
         loadWorks();
+        loadFreelancers();
     }, []);
 
     // Função unificada de submit (criação e edição)
-    const handleSubmit = async (formData: Work) => {
+    const handleSubmit = async (formData: Work, closeModal: boolean = true) => {
+        try {
         if (formData.id === 'new') {
             // Criação
-            await fetch('/api/works', {
+                const res = await fetch('/api/works', {
                 method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     ...formData,
                     id: Date.now().toString(),
                 }),
             });
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.error || 'Erro ao criar trabalho.');
+                }
+                
+                const newWork = await res.json();
+                const workId = newWork.id.toString();
+                
+                // Salvar checklist se houver itens
+                if (formData.checklistItems && formData.checklistItems.length > 0) {
+                    try {
+                        await fetch(`/api/works/${workId}/checklist`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ items: formData.checklistItems }),
+                        });
+                    } catch (err) {
+                        console.error('Erro ao salvar checklist:', err);
+                    }
+                }
         } else {
             // Edição
-            await fetch(`/api/works/${formData.id}`, {
+            // Converter freelancerResponsible (nome) para freelancerId (ID)
+            let freelancerId = null;
+            if (formData.freelancerResponsible) {
+                const selectedFreelancer = freelancers.find(
+                    (f) => f.name === formData.freelancerResponsible
+                );
+                if (selectedFreelancer) {
+                    freelancerId = selectedFreelancer.id;
+                }
+            }
+
+            const payload = {
+                ...formData,
+                freelancerId: freelancerId,
+            };
+
+                const res = await fetch(`/api/works/${formData.id}`, {
                 method: 'PUT',
-                body: JSON.stringify(formData),
+                    headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
             });
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.message || 'Erro ao atualizar trabalho.');
+                }
+                
+                // A API PUT já retorna o trabalho atualizado com freelancer incluído
+                const updatedWork = await res.json();
+                // Normalizar o trabalho atualizado
+                const normalized = {
+                    ...updatedWork,
+                    id: updatedWork.id.toString(),
+                    date: updatedWork.dueDate || updatedWork.date || '',
+                    status: normalizeStatusFromDB(updatedWork.status),
+                    freelancerResponsible: updatedWork.freelancer?.user?.name ?? '',
+                    location: updatedWork.location ?? '',
+                    checklistItems: updatedWork.checklistItems || [],
+                    attachments: updatedWork.attachments || [],
+                };
+                setSelectedWork(normalized);
         }
         await loadWorks();
+            
         setIsEditing(false);
+            if (closeModal) {
         setIsViewModalOpen(false);
+            }
+        } catch (error: any) {
+            console.error('Erro ao salvar trabalho:', error);
+            alert(error.message || 'Erro ao salvar trabalho.');
+        }
     };
 
     // NOVA FUNÇÃO: Altera o status do trabalho e envia a atualização para a API
@@ -398,14 +1123,17 @@ export default function Works() {
             });
 
             if (!res.ok) {
-                console.error('Erro ao atualizar status');
+                const errorData = await res.json().catch(() => ({ message: 'Erro desconhecido' }));
+                console.error('Erro ao atualizar status:', errorData);
+                alert(`Erro ao atualizar status: ${errorData.message || 'Erro desconhecido'}`);
                 return;
             }
 
             // Recarrega os dados da API para garantir consistência
             await loadWorks();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao atualizar status:', error);
+            alert(`Erro ao atualizar status: ${error.message || 'Erro de conexão'}`);
         }
     };
 
@@ -489,12 +1217,42 @@ export default function Works() {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
     const handleCreateWork = async (data: any) => {
-        await fetch('/api/works', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        });
+        try {
+            // O ModalAddWork já envia freelancerId corretamente
+            // Apenas garantir que seja um número ou null
+            const payload = {
+                title: data.title,
+                client: data.client || '',
+                dueDate: data.dueDate || data.date || '',
+                urgency: data.urgency || 'Média',
+                difficulty: data.difficulty || 'Média',
+                details: data.details || '',
+                technicalDescription: data.technicalDescription || '',
+                observation: data.observation || '',
+                location: data.location || '',
+                freelancerId: data.freelancerId ? Number(data.freelancerId) : null,
+            };
 
-        loadWorks(); // recarrega lista
+            const res = await fetch('/api/works', {
+            method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
+                alert(`Erro ao criar trabalho: ${errorData.error || 'Erro desconhecido'}`);
+                return;
+            }
+
+            await loadWorks(); // recarrega lista
+            setIsAddModalOpen(false); // fecha o modal
+        } catch (error: any) {
+            console.error('Erro ao criar trabalho:', error);
+            alert(`Erro ao criar trabalho: ${error.message || 'Erro de conexão'}`);
+        }
     };
 
     return (
@@ -584,123 +1342,162 @@ export default function Works() {
                             Nenhum trabalho encontrado com os filtros selecionados.
                         </p>
                     ) : (
-                        filteredWorks.map((work) => (
-                            <Card
-                                key={work.id}
-                                className="rounded-2xl border shadow-sm hover:shadow-lg transition-all bg-white"
-                            >
-                                {/* HEADER */}
-                                <CardHeader className="flex flex-row items-start justify-between pb-2">
-                                    <div className="space-y-1">
-                                        <CardTitle className="text-lg font-bold text-gray-900">
-                                            {work.title}
-                                        </CardTitle>
+                        filteredWorks.map((work) => {
+                            const getStatusBadgeClass = (status: string) => {
+                                const statusLower = status.toLowerCase();
+                                if (statusLower === 'concluída' || statusLower === 'concluida') {
+                                    return 'bg-emerald-500/10 text-emerald-700 border-emerald-200 dark:text-emerald-400 dark:border-emerald-500/30';
+                                }
+                                if (statusLower === 'em andamento' || statusLower === 'emandamento') {
+                                    return 'bg-blue-500/10 text-blue-700 border-blue-200 dark:text-blue-400 dark:border-blue-500/30';
+                                }
+                                if (statusLower === 'pendente') {
+                                    return 'bg-amber-500/10 text-amber-700 border-amber-200 dark:text-amber-400 dark:border-amber-500/30';
+                                }
+                                return 'bg-slate-500/10 text-slate-700 border-slate-200 dark:text-slate-400 dark:border-slate-500/30';
+                            };
 
-                                        <span className="text-sm text-gray-500">
-                                            Cliente: {work.client}
-                                        </span>
-                                    </div>
+                            const getUrgencyBadgeClass = (urgency: string) => {
+                                if (urgency === 'Alta') return 'bg-red-500/10 text-red-700 border-red-200 dark:text-red-400 dark:border-red-500/30';
+                                if (urgency === 'Média') return 'bg-orange-500/10 text-orange-700 border-orange-200 dark:text-orange-400 dark:border-orange-500/30';
+                                return 'bg-green-500/10 text-green-700 border-green-200 dark:text-green-400 dark:border-green-500/30';
+                            };
 
-                                    {/* STATUS BADGE */}
-                                    <span
-                                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                            work.status === 'concluída'
-                                                ? 'bg-green-100 text-green-700'
-                                                : work.status === 'em andamento'
-                                                ? 'bg-blue-100 text-blue-700'
-                                                : work.status === 'pendente'
-                                                ? 'bg-yellow-100 text-yellow-700'
-                                                : 'bg-gray-100 text-gray-700'
-                                        }`}
-                                    >
-                                        {work.status}
-                                    </span>
-                                </CardHeader>
+                            const getDifficultyBadgeClass = (difficulty: string) => {
+                                if (difficulty === 'Difícil' || difficulty === 'Alta') return 'bg-red-500/10 text-red-700 border-red-200 dark:text-red-400 dark:border-red-500/30';
+                                if (difficulty === 'Média') return 'bg-orange-500/10 text-orange-700 border-orange-200 dark:text-orange-400 dark:border-orange-500/30';
+                                return 'bg-green-500/10 text-green-700 border-green-200 dark:text-green-400 dark:border-green-500/30';
+                            };
 
-                                {/* CONTENT */}
-                                <CardContent className="space-y-3 text-sm text-gray-700">
-                                    <div className="flex justify-between">
-                                        <span>
-                                            <b>Prazo:</b> {work.date}
-                                        </span>
-                                        <span>
-                                            <b>Freelancer:</b>{' '}
-                                            {work.freelancerResponsible ||
-                                                'Não atribuído'}
-                                        </span>
-                                    </div>
+                            return (
+                                <Card
+                                    key={work.id}
+                                    className="group relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-primary/5 hover:-translate-y-0.5"
+                                >
+                                    {/* Gradient accent bar */}
+                                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/50 via-primary to-primary/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-                                    <div className="flex justify-between">
-                                        <span
-                                            className={getUrgencyColor(
-                                                work.urgency
-                                            )}
-                                        >
-                                            <b>Urgência:</b> {work.urgency}
-                                        </span>
+                                    <CardHeader className="pb-4">
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex-1 space-y-2 min-w-0">
+                                                <CardTitle className="text-xl font-bold text-foreground leading-tight pr-2">
+                                                    {work.title}
+                                                </CardTitle>
+                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                    <UserCircle className="h-4 w-4 shrink-0" />
+                                                    <span className="truncate">{work.client}</span>
+                                                </div>
+                                            </div>
+                                            <Badge
+                                                variant="outline"
+                                                className={`shrink-0 border font-medium ${getStatusBadgeClass(work.status)}`}
+                                            >
+                                                {work.status.charAt(0).toUpperCase() + work.status.slice(1)}
+                                            </Badge>
+                                        </div>
+                                    </CardHeader>
 
-                                        <span
-                                            className={getDifficultyColor(
-                                                work.difficulty
-                                            )}
-                                        >
-                                            <b>Dificuldade:</b>{' '}
-                                            {work.difficulty}
-                                        </span>
-                                    </div>
-                                </CardContent>
+                                    <CardContent className="space-y-4 pb-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
+                                                    <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-0.5">
+                                                        Prazo
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-foreground truncate">
+                                                        {work.date || 'Não definido'}
+                                                    </p>
+                                                </div>
+                                            </div>
 
-                                {/* FOOTER */}
-                                <CardFooter className="flex items-center justify-between pt-4">
-                                    <div className="flex gap-2">
-                                        <Button
-                                            variant="outline"
-                                            className="rounded-xl"
-                                            onClick={() => {
-                                                setSelectedWork(work);
-                                                setIsViewModalOpen(true);
-                                            }}
-                                        >
-                                            Ver
-                                        </Button>
+                                            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10 shrink-0">
+                                                    <User className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-0.5">
+                                                        Freelancer
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-foreground truncate">
+                                                        {work.freelancerResponsible || 'Não atribuído'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
 
-                                        <Button
-                                            variant="outline"
-                                            className="rounded-xl text-red-600 border-red-200 hover:bg-red-50"
-                                            onClick={() =>
-                                                handleDelete(work.id)
+                                        <div className="flex items-center gap-3">
+                                            <Badge
+                                                variant="outline"
+                                                className={`border font-medium ${getUrgencyBadgeClass(work.urgency)}`}
+                                            >
+                                                <AlertCircle className="h-3 w-3 mr-1.5" />
+                                                Urgência: {work.urgency}
+                                            </Badge>
+                                            <Badge
+                                                variant="outline"
+                                                className={`border font-medium ${getDifficultyBadgeClass(work.difficulty)}`}
+                                            >
+                                                <Target className="h-3 w-3 mr-1.5" />
+                                                Dificuldade: {work.difficulty}
+                                            </Badge>
+                                        </div>
+                                    </CardContent>
+
+                                    <CardFooter className="flex items-center justify-between gap-3 pt-4 border-t bg-muted/30">
+                                        <div className="flex gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="gap-2"
+                                                onClick={() => {
+                                                    setSelectedWork(work);
+                                                    setIsViewModalOpen(true);
+                                                }}
+                                            >
+                                                <Eye className="h-4 w-4" />
+                                                Ver
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/20"
+                                                onClick={() => handleDelete(work.id)}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                Excluir
+                                            </Button>
+                                        </div>
+
+                                        <Select
+                                            value={work.status}
+                                            onValueChange={(v) =>
+                                                handleStatusChange(
+                                                    work.id,
+                                                    v as WorkStatus
+                                                )
                                             }
                                         >
-                                            Excluir
-                                        </Button>
-                                    </div>
-
-                                    <Select
-                                        value={work.status}
-                                        onValueChange={(v) =>
-                                            handleStatusChange(
-                                                work.id,
-                                                v as WorkStatus
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger className="w-[150px] rounded-xl">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {statusOptions.map((status) => (
-                                                <SelectItem
-                                                    key={status}
-                                                    value={status}
-                                                >
-                                                    {status}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </CardFooter>
-                            </Card>
-                        ))
+                                            <SelectTrigger className="w-[160px] h-9">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {statusOptions.map((status) => (
+                                                    <SelectItem
+                                                        key={status}
+                                                        value={status}
+                                                    >
+                                                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </CardFooter>
+                                </Card>
+                            );
+                        })
                     )}
                 </div>
 
@@ -710,23 +1507,47 @@ export default function Works() {
                         open={isViewModalOpen}
                         onOpenChange={setIsViewModalOpen}
                     >
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>
-                                    {isEditing
-                                        ? 'Editar Tarefa'
-                                        : selectedWork.title}
+                        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0">
+                            <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 border-b">
+                                <DialogTitle className="text-2xl">
+                                    {isEditing ? 'Editar Trabalho' : 'Detalhes do Trabalho'}
                                 </DialogTitle>
                             </DialogHeader>
 
+                            <div className="px-6 py-4 overflow-y-auto flex-1">
                             {isEditing ? (
                                 <WorkForm
                                     initial={selectedWork}
-                                    onSubmit={handleSubmit}
+                                        onSubmit={async (formData) => {
+                                            await handleSubmit(formData, false);
+                                        }}
+                                        onCancel={() => setIsEditing(false)}
                                     freelancers={freelancers}
                                 />
                             ) : (
-                                <WorkView work={selectedWork} />
+                                    <WorkView 
+                                        work={selectedWork}
+                                        onEdit={() => setIsEditing(true)}
+                                    />
+                                )}
+                            </div>
+
+                            {!isEditing && (
+                                <div className="px-6 pb-6 pt-4 flex gap-2 flex-shrink-0 border-t">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setIsViewModalOpen(false)}
+                                        className="flex-1"
+                                    >
+                                        Fechar
+                                    </Button>
+                                    <Button
+                                        onClick={() => setIsEditing(true)}
+                                        className="flex-1 bg-primary text-primary-foreground"
+                                    >
+                                        Editar Trabalho
+                                    </Button>
+                                </div>
                             )}
                         </DialogContent>
                     </Dialog>
