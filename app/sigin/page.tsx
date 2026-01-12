@@ -96,7 +96,7 @@ export default function SignIn() {
                                     <Label htmlFor="password">Senha</Label>
                                     <Link
                                         href="/forgotPassword"
-                                        className="text-sm text-primary hover:underline"
+                                        className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                                     >
                                         Esqueceu a senha?
                                     </Link>
@@ -122,7 +122,7 @@ export default function SignIn() {
                                         onClick={() =>
                                             setShowPassword(!showPassword)
                                         }
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                                         disabled={isLoading}
                                     >
                                         {showPassword ? '👁️' : '🙈'}

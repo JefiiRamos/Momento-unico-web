@@ -6,16 +6,52 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { toast } from 'react-toastify'
+import { ToastContainer } from 'react-toastify'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // Aqui você pode adicionar a lógica de recuperação de senha
-    console.log('Recuperação de senha:', { email })
-    setIsSubmitted(true)
+    
+    if (!email.trim()) {
+      toast.error('Por favor, informe seu email')
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      const res = await fetch('/api/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Erro ao enviar email de recuperação')
+      }
+
+      // Verificar se o usuário foi encontrado
+      if (data.userFound === false) {
+        toast.error(data.message || 'Este email não está cadastrado em nosso sistema.')
+        return
+      }
+
+      toast.success(data.message || 'Email de recuperação enviado! Verifique sua caixa de entrada.')
+      setIsSubmitted(true)
+    } catch (error: any) {
+      console.error('Erro ao solicitar recuperação de senha:', error)
+      toast.error(error.message || 'Erro ao enviar email de recuperação')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   if (isSubmitted) {
@@ -77,6 +113,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <ToastContainer position="top-right" autoClose={3000} />
       <div className="w-full max-w-md">
         <Card className="shadow-lg">
           <CardHeader className="space-y-1 text-center">
@@ -97,10 +134,16 @@ export default function ForgotPassword() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full"
+                  disabled={isLoading}
                 />
               </div>
-              <Button type="submit" className="w-full" size="lg">
-                Enviar link de recuperação
+              <Button 
+                type="submit" 
+                className="w-full" 
+                size="lg"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Enviando...' : 'Enviar link de recuperação'}
               </Button>
             </form>
             <div className="mt-6 text-center text-sm">

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -23,6 +23,10 @@ type Message = {
     senderRole: string;
     timestamp: Date;
     isRead: boolean;
+    imageUrl?: string; // URL da imagem (data URL ou URL pública)
+    fileUrl?: string; // URL do arquivo
+    fileType?: 'image' | 'file'; // Tipo do arquivo
+    filename?: string; // Nome do arquivo
 };
 
 type Conversation = {
@@ -68,6 +72,59 @@ function truncateLastMessage(message: string | undefined, maxLength: number = 60
     return cleaned;
 }
 
+// Função helper para detectar se uma string é uma imagem base64
+function isBase64Image(str: string): boolean {
+    if (!str || typeof str !== 'string') return false;
+    
+    // Remove espaços e quebras de linha
+    const cleaned = str.trim().replace(/\s/g, '');
+    
+    // Verifica se é um data URL de imagem
+    if (cleaned.startsWith('data:image/')) return true;
+    
+    // Verifica se é base64 puro de imagem (sem prefixo data:)
+    // Base64 válido contém apenas A-Z, a-z, 0-9, +, /, = e tem comprimento mínimo
+    const base64Pattern = /^[A-Za-z0-9+/=]+$/;
+    const isBase64 = base64Pattern.test(cleaned) && cleaned.length > 100;
+    
+    if (isBase64) {
+        // Verifica os marcadores de início de imagens comuns
+        // JPEG em base64 começa com /9j/4AAQ (que é o início de um JPEG codificado)
+        const jpegStart = cleaned.startsWith('/9j/');
+        // PNG em base64 começa com iVBORw0KGgo (que é o início de um PNG codificado)
+        const pngStart = cleaned.startsWith('iVBORw0KGgo');
+        // GIF em base64 começa com R0lGODlh ou R0lGODdh
+        const gifStart = cleaned.startsWith('R0lGODlh') || cleaned.startsWith('R0lGODdh');
+        // WebP em base64 começa com UklGR
+        const webpStart = cleaned.startsWith('UklGR');
+        
+        return jpegStart || pngStart || gifStart || webpStart;
+    }
+    
+    return false;
+}
+
+// Função helper para converter base64 puro em data URL
+function convertBase64ToDataUrl(base64: string, mimeType: string = 'image/jpeg'): string {
+    if (base64.startsWith('data:')) return base64;
+    
+    // Remove espaços e quebras de linha
+    const cleaned = base64.trim().replace(/\s/g, '');
+    
+    // Detecta o tipo MIME baseado no início da string
+    if (cleaned.startsWith('/9j/')) {
+        mimeType = 'image/jpeg';
+    } else if (cleaned.startsWith('iVBORw0KGgo')) {
+        mimeType = 'image/png';
+    } else if (cleaned.startsWith('R0lGODlh') || cleaned.startsWith('R0lGODdh')) {
+        mimeType = 'image/gif';
+    } else if (cleaned.startsWith('UklGR')) {
+        mimeType = 'image/webp';
+    }
+    
+    return `data:${mimeType};base64,${cleaned}`;
+}
+
 export default function ChatPage() {
     const { data: session, status } = useSession();
     const router = useRouter();
@@ -78,10 +135,17 @@ export default function ChatPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [showArchived, setShowArchived] = useState(false); // Controla exibição de arquivados
     const [uploadingFile, setUploadingFile] = useState(false); // Controla upload de arquivo
+    const [selectedImage, setSelectedImage] = useState<string | null>(null); // Imagem selecionada para visualização em tela cheia
     const fileInputRef = useRef<HTMLInputElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(true);
+    const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    const messagesPollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    const lastMessageCountRef = useRef<number>(0);
+    const lastMessageTimestampRef = useRef<Date | null>(null);
+    const isUserAtBottomRef = useRef<boolean>(true);
+    const isLoadingMessagesRef = useRef<boolean>(false);
 
     useEffect(() => {
         if (status === 'loading') return;
@@ -91,34 +155,119 @@ export default function ChatPage() {
             return;
         }
 
-        loadConversations();
+        // Primeira carga com loading
+        loadConversations(false);
+
+        // Polling para atualizar conversas a cada 2 segundos (silencioso, sem loading)
+        pollingIntervalRef.current = setInterval(() => {
+            loadConversations(true); // true = atualização silenciosa
+        }, 2000);
+
+        return () => {
+            if (pollingIntervalRef.current) {
+                clearInterval(pollingIntervalRef.current);
+            }
+        };
     }, [status, session, router]);
 
     useEffect(() => {
-        if (selectedConversation && conversations.length > 0) {
+        if (selectedConversation) {
+            // Limpa o polling anterior de mensagens
+            if (messagesPollingIntervalRef.current) {
+                clearInterval(messagesPollingIntervalRef.current);
+            }
+
+            // Reset das referências quando muda de conversa
+            lastMessageCountRef.current = 0;
+            lastMessageTimestampRef.current = null;
+
+            // Carrega mensagens inicialmente
             loadMessages(selectedConversation);
+
+            // Polling mais frequente para atualizar mensagens em tempo real (2 segundos)
+            messagesPollingIntervalRef.current = setInterval(() => {
+                if (!isLoadingMessagesRef.current && selectedConversation) {
+                    loadMessages(selectedConversation, true); // true = polling mode
+                }
+            }, 2000);
         }
-    }, [selectedConversation, conversations]);
+
+        return () => {
+            if (messagesPollingIntervalRef.current) {
+                clearInterval(messagesPollingIntervalRef.current);
+            }
+        };
+    }, [selectedConversation]);
 
     useEffect(() => {
-        scrollToBottom();
+        // Scroll automático apenas se o usuário estiver no final
+        if (isUserAtBottomRef.current) {
+            scrollToBottom();
+        }
     }, [messages]);
 
-    const loadConversations = async () => {
+    // Detecta quando o usuário está no final da conversa
+    useEffect(() => {
+        const messagesContainer = messagesEndRef.current?.parentElement;
+        if (!messagesContainer) return;
+
+        const handleScroll = () => {
+            const { scrollTop, scrollHeight, clientHeight } = messagesContainer;
+            const isAtBottom = scrollHeight - scrollTop - clientHeight < 100; // 100px de tolerância
+            isUserAtBottomRef.current = isAtBottom;
+        };
+
+        messagesContainer.addEventListener('scroll', handleScroll);
+        return () => messagesContainer.removeEventListener('scroll', handleScroll);
+    }, [selectedConversation]);
+
+    // Fecha o modal de imagem com a tecla ESC
+    useEffect(() => {
+        const handleEscape = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && selectedImage) {
+                setSelectedImage(null);
+            }
+        };
+
+        if (selectedImage) {
+            document.addEventListener('keydown', handleEscape);
+            // Previne scroll do body quando o modal está aberto
+            document.body.style.overflow = 'hidden';
+        }
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+            document.body.style.overflow = 'unset';
+        };
+    }, [selectedImage]);
+
+    const loadConversations = async (silent: boolean = false) => {
         try {
-            setLoading(true);
+            // Só mostra loading na primeira carga, não nas atualizações de polling
+            if (!silent) {
+                setLoading(true);
+            }
             const res = await fetch('/api/whatsapp/chats');
             if (res.ok) {
                 const data = await res.json();
+                // Sempre atualiza a lista, mesmo em modo silencioso
                 setConversations(data.chats || []);
             } else {
-                setConversations([]);
+                // Só limpa a lista se não for modo silencioso
+                if (!silent) {
+                    setConversations([]);
+                }
             }
         } catch (error) {
             console.error('Erro ao carregar conversas:', error);
-            setConversations([]);
+            // Só limpa a lista se não for modo silencioso
+            if (!silent) {
+                setConversations([]);
+            }
         } finally {
-            setLoading(false);
+            if (!silent) {
+                setLoading(false);
+            }
         }
     };
 
@@ -134,8 +283,13 @@ export default function ChatPage() {
         return matchesSearch && matchesArchiveFilter;
     });
 
-    const loadMessages = async (conversationId: string) => {
+    const loadMessages = async (conversationId: string, isPolling: boolean = false) => {
+        // Evita múltiplas requisições simultâneas
+        if (isLoadingMessagesRef.current) return;
+        
         try {
+            isLoadingMessagesRef.current = true;
+            
             // Busca mensagens do chat via API
             const conv = conversations.find((c) => c.id === conversationId);
             if (!conv) return;
@@ -148,23 +302,115 @@ export default function ChatPage() {
                 const data = await res.json();
                 
                 // Transforma as mensagens do formato wppconnect para o formato esperado
-                const formattedMessages: Message[] = (data.messages || []).map((msg: any) => ({
-                    id: msg.id?.id || msg.id || Date.now().toString(),
-                    text: msg.body || msg.caption || '',
-                    senderId: msg.fromMe ? parseInt(session?.user?.id || '0') : parseInt(msg.from?.replace('@c.us', '') || '0'),
-                    senderName: msg.sender?.pushname || msg.sender?.name || 'Desconhecido',
-                    senderRole: msg.fromMe ? session?.user?.role || '' : 'CLIENTE',
-                    timestamp: new Date(msg.timestamp * 1000),
-                    isRead: msg.ack === 3,
-                }));
+                const formattedMessages: Message[] = (data.messages || []).map((msg: any) => {
+                    const body = msg.body || '';
+                    const caption = msg.caption || '';
+                    
+                    // Detecta se a mensagem tem imagem ou mídia
+                    const hasMedia = msg.hasMedia || msg.type === 'image' || msg.type === 'sticker' || msg.mimetype?.startsWith('image/');
+                    const mediaUrl = msg.mediaUrl || msg.media?.url;
+                    
+                    // Verifica se o body é uma imagem base64 (com ou sem prefixo data:)
+                    const bodyIsImage = isBase64Image(body);
+                    
+                    // Se tem mídia e é imagem, extrai a URL
+                    let imageUrl: string | undefined = undefined;
+                    let text: string = '';
+                    
+                    if (hasMedia && (msg.type === 'image' || msg.mimetype?.startsWith('image/'))) {
+                        // Se tem mediaUrl, usa ele
+                        if (mediaUrl) {
+                            imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, msg.mimetype || 'image/jpeg');
+                        } else if (bodyIsImage) {
+                            // Se não tem mediaUrl mas o body é imagem, usa o body
+                            imageUrl = convertBase64ToDataUrl(body, msg.mimetype || 'image/jpeg');
+                        }
+                        // Texto é apenas a caption se houver
+                        text = caption || '';
+                    } else if (bodyIsImage) {
+                        // Se o body é uma imagem base64, converte para data URL
+                        imageUrl = convertBase64ToDataUrl(body, msg.mimetype || 'image/jpeg');
+                        // Texto é apenas a caption se houver
+                        text = caption || '';
+                    } else {
+                        // Mensagem de texto normal
+                        text = body || caption || '';
+                    }
+                    
+                    return {
+                        id: msg.id?.id || msg.id || Date.now().toString(),
+                        text: text,
+                        senderId: msg.fromMe ? parseInt(session?.user?.id || '0') : parseInt(msg.from?.replace('@c.us', '') || '0'),
+                        senderName: msg.sender?.pushname || msg.sender?.name || 'Desconhecido',
+                        senderRole: msg.fromMe ? session?.user?.role || '' : 'CLIENTE',
+                        timestamp: new Date(msg.timestamp * 1000),
+                        isRead: msg.ack === 3,
+                        imageUrl: imageUrl,
+                        fileUrl: hasMedia && !imageUrl ? mediaUrl : undefined,
+                        fileType: hasMedia ? (imageUrl ? 'image' : 'file') : undefined,
+                        filename: msg.filename || msg.media?.filename || (imageUrl ? 'Imagem' : undefined),
+                    };
+                });
                 
-                setMessages(formattedMessages);
+                // Se estiver em modo polling, só atualiza se houver novas mensagens
+                if (isPolling) {
+                    setMessages((prevMessages) => {
+                        // Compara pelo ID e timestamp para detectar novas mensagens
+                        const prevMessageIds = new Set(prevMessages.map(m => m.id));
+                        const newMessages = formattedMessages.filter(m => !prevMessageIds.has(m.id));
+                        
+                        // Se houver novas mensagens, atualiza
+                        if (newMessages.length > 0) {
+                            // Atualiza referências
+                            lastMessageCountRef.current = formattedMessages.length;
+                            if (formattedMessages.length > 0) {
+                                lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
+                            }
+                            
+                            // Se o usuário estiver no final, faz scroll automático
+                            if (isUserAtBottomRef.current) {
+                                setTimeout(() => scrollToBottom(), 100);
+                            }
+                            
+                            return formattedMessages;
+                        }
+                        
+                        // Se não houver novas mensagens, mas a contagem mudou, atualiza (pode ter sido atualização de status)
+                        if (formattedMessages.length !== prevMessages.length) {
+                            lastMessageCountRef.current = formattedMessages.length;
+                            return formattedMessages;
+                        }
+                        
+                        // Verifica se alguma mensagem foi atualizada (ex: status de leitura)
+                        const hasUpdates = formattedMessages.some((newMsg, index) => {
+                            const oldMsg = prevMessages[index];
+                            return !oldMsg || 
+                                   oldMsg.isRead !== newMsg.isRead ||
+                                   oldMsg.text !== newMsg.text;
+                        });
+                        
+                        return hasUpdates ? formattedMessages : prevMessages;
+                    });
+                } else {
+                    // Primeira carga ou recarga manual - sempre atualiza
+                    setMessages(formattedMessages);
+                    lastMessageCountRef.current = formattedMessages.length;
+                    if (formattedMessages.length > 0) {
+                        lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
+                    }
+                }
             } else {
-                setMessages([]);
+                if (!isPolling) {
+                    setMessages([]);
+                }
             }
         } catch (error) {
             console.error('Erro ao carregar mensagens:', error);
-            setMessages([]);
+            if (!isPolling) {
+                setMessages([]);
+            }
+        } finally {
+            isLoadingMessagesRef.current = false;
         }
     };
 
@@ -200,23 +446,50 @@ export default function ChatPage() {
                 throw new Error(errorData.error || 'Erro ao enviar mensagem');
             }
 
+            const responseData = await res.json();
+            
             // Adiciona a mensagem localmente (otimista)
+            // Usa a URL pública do Firebase se disponível na resposta, senão usa o data URL original
+            let finalImageUrl: string | undefined = undefined;
+            let finalFileUrl: string | undefined = undefined;
+            
+            if (fileType === 'image') {
+                // Se tem imageUrl na resposta, usa ele
+                if (responseData.imageUrl) {
+                    finalImageUrl = responseData.imageUrl;
+                } else if (fileUrl) {
+                    // Se fileUrl é base64 puro, converte para data URL
+                    if (isBase64Image(fileUrl)) {
+                        finalImageUrl = convertBase64ToDataUrl(fileUrl);
+                    } else {
+                        finalImageUrl = fileUrl;
+                    }
+                }
+                // Para imagens, o texto é apenas a caption (messageText)
+            } else if (fileType === 'file') {
+                finalFileUrl = responseData.fileUrl || fileUrl;
+            }
+            
             const newMessage: Message = {
                 id: Date.now().toString(),
-                text: fileUrl ? (messageText || `Enviou um ${fileType === 'image' ? 'arquivo de imagem' : 'arquivo'}`) : messageText,
+                text: fileType === 'image' ? messageText : messageText, // Texto da legenda (se houver) ou mensagem normal
                 senderId: parseInt(session?.user?.id || '0'),
                 senderName: session?.user?.name || '',
                 senderRole: session?.user?.role || '',
                 timestamp: new Date(),
                 isRead: false,
+                imageUrl: finalImageUrl,
+                fileUrl: finalFileUrl,
+                fileType: fileType,
+                filename: filename,
             };
 
             setMessages([...messages, newMessage]);
             setMessageText('');
 
-            // Recarrega as mensagens para garantir sincronização
+            // Recarrega as mensagens para garantir sincronização (sem polling para evitar conflito)
             setTimeout(() => {
-                loadMessages(selectedConversation);
+                loadMessages(selectedConversation, false);
             }, 1000);
         } catch (error) {
             console.error('Erro ao enviar mensagem:', error);
@@ -296,6 +569,8 @@ export default function ChatPage() {
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        // Atualiza a referência de que o usuário está no final
+        isUserAtBottomRef.current = true;
     };
 
     const getSidebar = () => {
@@ -492,7 +767,7 @@ export default function ChatPage() {
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1">
+                                    {/* <div className="flex items-center gap-1">
                                         <Button variant="ghost" size="icon" className="hover:bg-accent/80">
                                             <Phone className="h-5 w-5" />
                                         </Button>
@@ -502,7 +777,7 @@ export default function ChatPage() {
                                         <Button variant="ghost" size="icon" className="hover:bg-accent/80">
                                             <MoreVertical className="h-5 w-5" />
                                         </Button>
-                                    </div>
+                                    </div> */}
                                 </div>
 
                                 {/* Mensagens */}
@@ -545,9 +820,44 @@ export default function ChatPage() {
                                                                 {message.senderName}
                                                             </p>
                                                         )}
-                                                        <p className="text-sm whitespace-pre-wrap" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-                                                            {message.text}
-                                                        </p>
+                                                        
+                                                        {/* Renderiza imagem se houver */}
+                                                        {message.imageUrl && (
+                                                            <div className="mb-2 rounded-lg overflow-hidden max-w-full cursor-pointer" onClick={() => setSelectedImage(message.imageUrl || null)}>
+                                                                <img
+                                                                    src={message.imageUrl}
+                                                                    alt={message.filename || 'Imagem'}
+                                                                    className="w-auto h-auto max-w-full rounded-lg hover:opacity-90 transition-opacity"
+                                                                    style={{ objectFit: 'contain' }}
+                                                                    onError={(e) => {
+                                                                        // Se falhar ao carregar, esconde a imagem
+                                                                        (e.target as HTMLImageElement).style.display = 'none';
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        
+                                                        {/* Renderiza arquivo se houver (e não for imagem) */}
+                                                        {message.fileUrl && !message.imageUrl && (
+                                                            <div className="mb-2 p-2 rounded-lg bg-background/50 border border-border/50 flex items-center gap-2">
+                                                                <Paperclip className="h-4 w-4 flex-shrink-0" />
+                                                                <a
+                                                                    href={message.fileUrl}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="text-sm hover:underline truncate"
+                                                                >
+                                                                    {message.filename || 'Arquivo'}
+                                                                </a>
+                                                            </div>
+                                                        )}
+                                                        
+                                                        {/* Renderiza texto da mensagem se houver (caption da imagem ou texto normal) */}
+                                                        {message.text && message.text.trim() && (
+                                                            <p className="text-sm whitespace-pre-wrap" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                                                                {message.text}
+                                                            </p>
+                                                        )}
                                                         <div className="flex items-center justify-end gap-1 mt-1">
                                                             <p
                                                                 className={`text-[11px] ${
@@ -670,6 +980,34 @@ export default function ChatPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Modal de Imagem em Tela Cheia */}
+            {selectedImage && (
+                <div 
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-sm"
+                    onClick={() => setSelectedImage(null)}
+                >
+                    <div className="relative w-full h-full flex items-center justify-center p-4">
+                        {/* Botão de Fechar */}
+                        <button
+                            onClick={() => setSelectedImage(null)}
+                            className="absolute top-4 right-4 z-10 p-3 rounded-full bg-black/70 hover:bg-black/90 text-white transition-colors shadow-lg"
+                            aria-label="Fechar imagem"
+                        >
+                            <X className="h-6 w-6" />
+                        </button>
+                        
+                        {/* Imagem Ampliada */}
+                        <img
+                            src={selectedImage}
+                            alt="Imagem ampliada"
+                            className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
+                            style={{ maxWidth: '98vw', maxHeight: '98vh' }}
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

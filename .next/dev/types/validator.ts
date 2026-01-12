@@ -281,6 +281,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/reset-password/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/reset-password">> = Specific
+  const handler = {} as typeof import("../../../app/reset-password/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/servicosagendados/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/servicosagendados">> = Specific
@@ -425,6 +434,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/forgot-password/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/forgot-password">> = Specific
+  const handler = {} as typeof import("../../../app/api/forgot-password/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/freelancer/stats/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/freelancer/stats">> = Specific
@@ -510,6 +528,78 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/payments">> = Specific
   const handler = {} as typeof import("../../../app/api/payments/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/portfolio/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/portfolio/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/portfolio/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/portfolio/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/portfolio">> = Specific
+  const handler = {} as typeof import("../../../app/api/portfolio/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/portfolio/upload/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/portfolio/upload">> = Specific
+  const handler = {} as typeof import("../../../app/api/portfolio/upload/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/profile/client/avatar/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/profile/client/avatar">> = Specific
+  const handler = {} as typeof import("../../../app/api/profile/client/avatar/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/profile/client/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/profile/client">> = Specific
+  const handler = {} as typeof import("../../../app/api/profile/client/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/profile/freelancer/avatar/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/profile/freelancer/avatar">> = Specific
+  const handler = {} as typeof import("../../../app/api/profile/freelancer/avatar/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/profile/freelancer/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/profile/freelancer">> = Specific
+  const handler = {} as typeof import("../../../app/api/profile/freelancer/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/reset-password/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/reset-password">> = Specific
+  const handler = {} as typeof import("../../../app/api/reset-password/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

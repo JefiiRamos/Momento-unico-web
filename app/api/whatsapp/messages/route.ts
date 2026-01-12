@@ -3,6 +3,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { getServerSession } from 'next-auth';
 import { wppConnectClient } from '@/lib/wppconnect-client';
 import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
+import { bucket } from '@/lib/firebase-admin';
 
 export async function GET(req: Request) {
     try {
@@ -92,6 +93,8 @@ export async function POST(req: Request) {
         }
 
         let result;
+        let uploadedImageUrl: string | undefined;
+        let uploadedFileUrl: string | undefined;
 
         // Envia baseado no tipo de mensagem
         if (type === 'image' && fileUrl) {
@@ -102,9 +105,55 @@ export async function POST(req: Request) {
                     { status: 400 }
                 );
             }
+            
+            let imagePath = fileUrl;
+            
+            // Se fileUrl é um data URL (base64), faz upload para Firebase Storage
+            if (fileUrl.startsWith('data:image/')) {
+                try {
+                    // Extrai o mime type e os dados base64
+                    const matches = fileUrl.match(/^data:image\/(\w+);base64,(.+)$/);
+                    if (!matches) {
+                        return NextResponse.json(
+                            { error: 'Formato de data URL inválido' },
+                            { status: 400 }
+                        );
+                    }
+                    
+                    const mimeType = matches[1]; // jpeg, png, etc.
+                    const base64Data = matches[2];
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    
+                    // Gera nome único para o arquivo
+                    const ext = mimeType === 'jpeg' ? 'jpg' : mimeType;
+                    const storagePath = `whatsapp-images/${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
+                    
+                    // Faz upload para Firebase Storage
+                    const gcsFile = bucket.file(storagePath);
+                    await gcsFile.save(buffer, {
+                        contentType: `image/${mimeType}`,
+                        public: true,
+                        resumable: false,
+                    });
+                    
+                    // Obtém URL pública
+                    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+                    
+                    // Usa a URL pública do Firebase
+                    imagePath = publicUrl;
+                    uploadedImageUrl = publicUrl; // Salva para retornar ao frontend
+                } catch (uploadError) {
+                    console.error('Erro ao fazer upload da imagem para Firebase:', uploadError);
+                    return NextResponse.json(
+                        { error: 'Erro ao processar imagem' },
+                        { status: 500 }
+                    );
+                }
+            }
+            
             result = await wppConnectClient.sendImage(
                 targetId,
-                fileUrl,
+                imagePath,
                 filename || 'imagem.jpg',
                 caption || message || '',
                 sessionName
@@ -117,9 +166,57 @@ export async function POST(req: Request) {
                     { status: 400 }
                 );
             }
+            
+            let filePath = fileUrl;
+            
+            // Se fileUrl é um data URL, faz upload para Firebase Storage
+            if (fileUrl.startsWith('data:')) {
+                try {
+                    // Extrai o mime type e os dados base64
+                    const matches = fileUrl.match(/^data:([^;]+);base64,(.+)$/);
+                    if (!matches) {
+                        return NextResponse.json(
+                            { error: 'Formato de data URL inválido' },
+                            { status: 400 }
+                        );
+                    }
+                    
+                    const mimeType = matches[1];
+                    const base64Data = matches[2];
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    
+                    // Determina extensão do arquivo
+                    const ext = filename?.split('.').pop() || 'bin';
+                    
+                    // Gera nome único para o arquivo
+                    const storagePath = `whatsapp-files/${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
+                    
+                    // Faz upload para Firebase Storage
+                    const gcsFile = bucket.file(storagePath);
+                    await gcsFile.save(buffer, {
+                        contentType: mimeType,
+                        public: true,
+                        resumable: false,
+                    });
+                    
+                    // Obtém URL pública
+                    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+                    
+                    // Usa a URL pública do Firebase
+                    filePath = publicUrl;
+                    uploadedFileUrl = publicUrl; // Salva para retornar ao frontend
+                } catch (uploadError) {
+                    console.error('Erro ao fazer upload do arquivo para Firebase:', uploadError);
+                    return NextResponse.json(
+                        { error: 'Erro ao processar arquivo' },
+                        { status: 500 }
+                    );
+                }
+            }
+            
             result = await wppConnectClient.sendFile(
                 targetId,
-                fileUrl,
+                filePath,
                 filename || 'documento.pdf',
                 caption || message || '',
                 sessionName
@@ -139,6 +236,8 @@ export async function POST(req: Request) {
             return NextResponse.json({
                 success: true,
                 messageId: result.message,
+                imageUrl: uploadedImageUrl, // Retorna URL do Firebase se houver upload
+                fileUrl: uploadedFileUrl, // Retorna URL do Firebase se houver upload
             });
         } else {
             return NextResponse.json(

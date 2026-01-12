@@ -24,8 +24,11 @@ export default function Register() {
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
+    const [emailError, setEmailError] = useState('');
     const [password, setPassword] = useState('');
+    const [passwordError, setPasswordError] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [confirmPasswordError, setConfirmPasswordError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [cpf, setCpf] = useState('');
@@ -33,11 +36,201 @@ export default function Register() {
     const [equipamento, setEquipamento] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
+    // Função para validar email
+    const validateEmail = (emailValue: string): boolean => {
+        // Remove espaços em branco
+        const trimmedEmail = emailValue.trim();
+        
+        // Verifica se está vazio
+        if (!trimmedEmail) {
+            setEmailError('Email é obrigatório');
+            return false;
+        }
+
+        // Regex para validar formato de email
+        // Permite: letras, números, pontos, hífens, underscores, arroba
+        // Não permite: espaços, caracteres especiais inválidos
+        const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        
+        // Verifica se contém caracteres inválidos
+        const invalidChars = /[<>()[\]{}|\\\/\s,;:!?#$%^&*+=`~]/;
+        if (invalidChars.test(trimmedEmail)) {
+            setEmailError('Email contém caracteres inválidos');
+            return false;
+        }
+
+        // Verifica formato básico
+        if (!emailRegex.test(trimmedEmail)) {
+            setEmailError('Formato de email inválido');
+            return false;
+        }
+
+        // Verifica se não começa ou termina com ponto, hífen ou underscore
+        if (/^[._-]|[._-]$/.test(trimmedEmail.split('@')[0])) {
+            setEmailError('Email não pode começar ou terminar com ponto, hífen ou underscore');
+            return false;
+        }
+
+        // Verifica se não tem pontos consecutivos
+        if (trimmedEmail.includes('..')) {
+            setEmailError('Email não pode conter pontos consecutivos');
+            return false;
+        }
+
+        // Verifica se tem apenas um @
+        const atCount = (trimmedEmail.match(/@/g) || []).length;
+        if (atCount !== 1) {
+            setEmailError('Email deve conter exatamente um @');
+            return false;
+        }
+
+        // Verifica se o domínio é válido
+        const parts = trimmedEmail.split('@');
+        if (parts.length !== 2) {
+            setEmailError('Formato de email inválido');
+            return false;
+        }
+
+        const [localPart, domain] = parts;
+        
+        // Valida parte local (antes do @)
+        if (localPart.length === 0 || localPart.length > 64) {
+            setEmailError('A parte local do email deve ter entre 1 e 64 caracteres');
+            return false;
+        }
+
+        // Valida domínio
+        if (domain.length === 0 || domain.length > 255) {
+            setEmailError('O domínio do email é inválido');
+            return false;
+        }
+
+        // Verifica se o domínio tem pelo menos um ponto
+        if (!domain.includes('.')) {
+            setEmailError('O domínio do email deve conter pelo menos um ponto');
+            return false;
+        }
+
+        // Verifica se a extensão do domínio tem pelo menos 2 caracteres
+        const domainParts = domain.split('.');
+        const extension = domainParts[domainParts.length - 1];
+        if (extension.length < 2) {
+            setEmailError('A extensão do domínio deve ter pelo menos 2 caracteres');
+            return false;
+        }
+
+        setEmailError('');
+        return true;
+    };
+
+    const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const emailValue = e.target.value;
+        setEmail(emailValue);
+        
+        // Valida em tempo real apenas se o usuário já digitou algo
+        if (emailValue.length > 0) {
+            validateEmail(emailValue);
+        } else {
+            setEmailError('');
+        }
+    };
+
+    // Função para validar senha forte
+    const validatePassword = (passwordValue: string): boolean => {
+        // Remove espaços em branco
+        const trimmedPassword = passwordValue.trim();
+        
+        // Verifica se está vazio
+        if (!trimmedPassword) {
+            setPasswordError('Senha é obrigatória');
+            return false;
+        }
+
+        // Verifica tamanho mínimo
+        if (trimmedPassword.length < 8) {
+            setPasswordError('A senha deve ter no mínimo 8 caracteres');
+            return false;
+        }
+
+        // Verifica se tem pelo menos uma letra maiúscula
+        if (!/[A-Z]/.test(trimmedPassword)) {
+            setPasswordError('A senha deve conter pelo menos uma letra maiúscula');
+            return false;
+        }
+
+        // Verifica se tem pelo menos um número
+        if (!/[0-9]/.test(trimmedPassword)) {
+            setPasswordError('A senha deve conter pelo menos um número');
+            return false;
+        }
+
+        // Verifica se tem pelo menos um caractere especial
+        if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(trimmedPassword)) {
+            setPasswordError('A senha deve conter pelo menos um caractere especial (!@#$%^&* etc.)');
+            return false;
+        }
+
+        setPasswordError('');
+        return true;
+    };
+
+    const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const passwordValue = e.target.value;
+        setPassword(passwordValue);
+        
+        // Valida em tempo real apenas se o usuário já digitou algo
+        if (passwordValue.length > 0) {
+            validatePassword(passwordValue);
+            // Se já tem confirmPassword, valida também a confirmação
+            if (confirmPassword) {
+                if (passwordValue !== confirmPassword) {
+                    setConfirmPasswordError('As senhas não coincidem');
+                } else {
+                    setConfirmPasswordError('');
+                }
+            }
+        } else {
+            setPasswordError('');
+        }
+    };
+
+    const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const confirmValue = e.target.value;
+        setConfirmPassword(confirmValue);
+        
+        // Valida se as senhas coincidem
+        if (confirmValue.length > 0) {
+            if (password !== confirmValue) {
+                setConfirmPasswordError('As senhas não coincidem');
+            } else {
+                setConfirmPasswordError('');
+            }
+        } else {
+            setConfirmPasswordError('');
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setIsLoading(true);
 
+        // Valida email antes de continuar
+        if (!validateEmail(email)) {
+            toast.error('Por favor, corrija o email antes de continuar');
+            setIsLoading(false);
+            return;
+        }
+
+        // Valida senha forte
+        if (!validatePassword(password)) {
+            toast.error('Por favor, crie uma senha forte antes de continuar');
+            setIsLoading(false);
+            return;
+        }
+
+        // Valida confirmação de senha
         if (password !== confirmPassword) {
+            setConfirmPasswordError('As senhas não coincidem');
             toast.error('As senhas não coincidem');
             setIsLoading(false);
             return;
@@ -159,10 +352,25 @@ export default function Register() {
                                     type="email"
                                     placeholder="seu@email.com"
                                     value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
+                                    onChange={handleEmailChange}
+                                    onBlur={() => validateEmail(email)}
                                     required
-                                    className="w-full"
+                                    className={`w-full ${
+                                        emailError
+                                            ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                                            : ''
+                                    }`}
                                 />
+                                {emailError && (
+                                    <p className="text-sm text-red-500 mt-1">
+                                        {emailError}
+                                    </p>
+                                )}
+                                {!emailError && email.length > 0 && (
+                                    <p className="text-sm text-green-500 mt-1">
+                                        ✓ Email válido
+                                    </p>
+                                )}
                             </div>
 
                             {/* Campos específicos de prestador */}
@@ -226,18 +434,21 @@ export default function Register() {
                                         }
                                         placeholder="••••••••"
                                         value={password}
-                                        onChange={(e) =>
-                                            setPassword(e.target.value)
-                                        }
+                                        onChange={handlePasswordChange}
+                                        onBlur={() => validatePassword(password)}
                                         required
-                                        className="w-full pr-10"
+                                        className={`w-full pr-10 ${
+                                            passwordError
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                                                : ''
+                                        }`}
                                     />
                                     <button
                                         type="button"
                                         onClick={() =>
                                             setShowPassword(!showPassword)
                                         }
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                                         aria-label={
                                             showPassword
                                                 ? 'Ocultar senha'
@@ -284,6 +495,21 @@ export default function Register() {
                                         )}
                                     </button>
                                 </div>
+                                {passwordError && (
+                                    <p className="text-sm text-red-500 mt-1">
+                                        {passwordError}
+                                    </p>
+                                )}
+                                {!passwordError && password.length > 0 && (
+                                    <p className="text-sm text-green-500 mt-1">
+                                        ✓ Senha válida
+                                    </p>
+                                )}
+                                {password.length === 0 && (
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        A senha deve ter: mínimo 8 caracteres, 1 maiúscula, 1 número e 1 caractere especial
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
@@ -300,11 +526,20 @@ export default function Register() {
                                         }
                                         placeholder="••••••••"
                                         value={confirmPassword}
-                                        onChange={(e) =>
-                                            setConfirmPassword(e.target.value)
-                                        }
+                                        onChange={handleConfirmPasswordChange}
+                                        onBlur={() => {
+                                            if (confirmPassword && password !== confirmPassword) {
+                                                setConfirmPasswordError('As senhas não coincidem');
+                                            } else {
+                                                setConfirmPasswordError('');
+                                            }
+                                        }}
                                         required
-                                        className="w-full pr-10"
+                                        className={`w-full pr-10 ${
+                                            confirmPasswordError
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                                                : ''
+                                        }`}
                                     />
                                     <button
                                         type="button"
@@ -313,7 +548,7 @@ export default function Register() {
                                                 !showConfirmPassword
                                             )
                                         }
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                                         aria-label={
                                             showConfirmPassword
                                                 ? 'Ocultar senha'
@@ -360,6 +595,16 @@ export default function Register() {
                                         )}
                                     </button>
                                 </div>
+                                {confirmPasswordError && (
+                                    <p className="text-sm text-red-500 mt-1">
+                                        {confirmPasswordError}
+                                    </p>
+                                )}
+                                {!confirmPasswordError && confirmPassword.length > 0 && password === confirmPassword && (
+                                    <p className="text-sm text-green-500 mt-1">
+                                        ✓ Senhas coincidem
+                                    </p>
+                                )}
                             </div>
 
                             <Button type="submit" className="w-full" size="lg">

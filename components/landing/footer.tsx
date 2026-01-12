@@ -17,31 +17,31 @@ export function Footer() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-semibold">Produto</h4>
+            <h4 className="font-semibold">Sobre </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link href="#features" className="hover:text-primary transition-colors">Recursos</Link></li>
-              <li><Link href="#" className="hover:text-primary transition-colors">Preços</Link></li>
-              <li><Link href="#" className="hover:text-primary transition-colors">API</Link></li>
+              <li><Link href="#how-it-works" className="hover:text-primary transition-colors">Como Funciona</Link></li>
+              <li><Link href="#testimonials-section" className="hover:text-primary transition-colors">Depoiomentos</Link></li>
             </ul>
           </div>
 
-          <div className="space-y-3">
+          {/* <div className="space-y-3">
             <h4 className="font-semibold">Empresa</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link href="#" className="hover:text-primary transition-colors">Sobre</Link></li>
               <li><Link href="#" className="hover:text-primary transition-colors">Blog</Link></li>
               <li><Link href="#" className="hover:text-primary transition-colors">Carreiras</Link></li>
             </ul>
-          </div>
+          </div> */}
 
-          <div className="space-y-3">
+          {/* <div className="space-y-3">
             <h4 className="font-semibold">Legal</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link href="#" className="hover:text-primary transition-colors">Privacidade</Link></li>
               <li><Link href="#" className="hover:text-primary transition-colors">Termos</Link></li>
               <li><Link href="#" className="hover:text-primary transition-colors">Contato</Link></li>
             </ul>
-          </div>
+          </div> */}
         </div>
 
         <div className="pt-8 border-t text-center text-sm text-muted-foreground">
