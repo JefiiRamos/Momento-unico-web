@@ -1243,6 +1243,10 @@
     height: 300px;
   }
 
+  .h-\[320px\] {
+    height: 320px;
+  }
+
   .h-\[calc\(100\%-1px\)\] {
     height: calc(100% - 1px);
   }

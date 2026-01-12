@@ -69,10 +69,10 @@ export function AdminDashboardClient() {
     ];
 
     const barData = [
-        { status: 'Aberta', quantidade: stats.worksByStatus.ABERTA },
-        { status: 'Em Andamento', quantidade: stats.worksByStatus.EM_ANDAMENTO },
-        { status: 'Concluída', quantidade: stats.worksByStatus.CONCLUIDA },
-        { status: 'Pendente', quantidade: stats.worksByStatus.PENDENTE },
+        { status: 'Aberta', quantidade: stats.worksByStatus.ABERTA, color: '#8E6AB8' },
+        { status: 'Em Andamento', quantidade: stats.worksByStatus.EM_ANDAMENTO, color: '#667eea' },
+        { status: 'Concluída', quantidade: stats.worksByStatus.CONCLUIDA, color: '#10b981' },
+        { status: 'Pendente', quantidade: stats.worksByStatus.PENDENTE, color: '#f59e0b' },
     ];
 
     return (
@@ -85,14 +85,14 @@ export function AdminDashboardClient() {
             />
 
             <div className="grid gap-8 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Distribuição de Trabalhos por Status</CardTitle>
-                        <CardDescription>
+                <Card className="border-border shadow-lg">
+                    <CardHeader className="pb-3">
+                        <CardTitle className="text-xl font-semibold">Distribuição de Trabalhos por Status</CardTitle>
+                        <CardDescription className="text-sm">
                             Visualização dos trabalhos por status atual
                         </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pt-4">
                         <ChartContainer
                             config={{
                                 quantidade: {
@@ -100,27 +100,75 @@ export function AdminDashboardClient() {
                                     color: 'hsl(var(--primary))',
                                 },
                             }}
-                            className="h-[300px]"
+                            className="h-[320px] w-full"
                         >
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={barData}>
+                                <BarChart 
+                                    data={barData}
+                                    margin={{ top: 20, right: 10, left: 0, bottom: 10 }}
+                                    barCategoryGap="20%"
+                                >
+                                    <defs>
+                                        <linearGradient id="gradientAberta" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#A689CC" stopOpacity={0.9} />
+                                            <stop offset="100%" stopColor="#8E6AB8" stopOpacity={0.8} />
+                                        </linearGradient>
+                                        <linearGradient id="gradientAndamento" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#764ba2" stopOpacity={0.9} />
+                                            <stop offset="100%" stopColor="#667eea" stopOpacity={0.8} />
+                                        </linearGradient>
+                                        <linearGradient id="gradientConcluida" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#34d399" stopOpacity={0.9} />
+                                            <stop offset="100%" stopColor="#10b981" stopOpacity={0.8} />
+                                        </linearGradient>
+                                        <linearGradient id="gradientPendente" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.9} />
+                                            <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.8} />
+                                        </linearGradient>
+                                    </defs>
                                     <XAxis
                                         dataKey="status"
                                         tickLine={false}
                                         axisLine={false}
-                                        tickMargin={8}
+                                        tickMargin={12}
+                                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 500 }}
+                                        angle={-15}
+                                        textAnchor="end"
+                                        height={60}
                                     />
                                     <YAxis
                                         tickLine={false}
                                         axisLine={false}
-                                        tickMargin={8}
+                                        tickMargin={10}
+                                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                                        width={40}
                                     />
-                                    <ChartTooltip content={<ChartTooltipContent />} />
+                                    <ChartTooltip 
+                                        content={<ChartTooltipContent 
+                                            className="rounded-lg border bg-background shadow-lg"
+                                        />} 
+                                        cursor={{ fill: 'rgba(0, 0, 0, 0.05)', radius: 8 }}
+                                    />
                                     <Bar
                                         dataKey="quantidade"
-                                        fill="hsl(var(--primary))"
-                                        radius={[8, 8, 0, 0]}
-                                    />
+                                        radius={[12, 12, 0, 0]}
+                                        animationDuration={800}
+                                        animationBegin={0}
+                                    >
+                                        {barData.map((entry, index) => {
+                                            const gradientId = 
+                                                entry.status === 'Aberta' ? 'gradientAberta' :
+                                                entry.status === 'Em Andamento' ? 'gradientAndamento' :
+                                                entry.status === 'Concluída' ? 'gradientConcluida' :
+                                                'gradientPendente';
+                                            return (
+                                                <Cell 
+                                                    key={`cell-${index}`} 
+                                                    fill={`url(#${gradientId})`}
+                                                />
+                                            );
+                                        })}
+                                    </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
                         </ChartContainer>

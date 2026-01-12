@@ -44,6 +44,7 @@ import {
   Edit,
   Save,
   X,
+  Lock,
 } from "lucide-react";
 
 interface Client {
@@ -61,11 +62,21 @@ export default function ClientsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [editForm, setEditForm] = useState({
     name: "",
     email: "",
     phone: "",
   });
+  const [passwordForm, setPasswordForm] = useState({
+    password: "",
+    confirmPassword: "",
+  });
+  const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   async function loadClients() {
     try {
@@ -90,8 +101,141 @@ export default function ClientsPage() {
       email: client.email,
       phone: client.phone || "",
     });
+    setPasswordForm({
+      password: "",
+      confirmPassword: "",
+    });
     setIsEditing(false);
+    setIsChangingPassword(false);
+    setPasswordError("");
+    setConfirmPasswordError("");
     setIsModalOpen(true);
+  };
+
+  // Função para validar senha forte
+  const validatePassword = (passwordValue: string): boolean => {
+    const trimmedPassword = passwordValue.trim();
+    
+    if (!trimmedPassword) {
+      setPasswordError('Senha é obrigatória');
+      return false;
+    }
+
+    if (trimmedPassword.length < 8) {
+      setPasswordError('A senha deve ter no mínimo 8 caracteres');
+      return false;
+    }
+
+    if (!/[A-Z]/.test(trimmedPassword)) {
+      setPasswordError('A senha deve conter pelo menos uma letra maiúscula');
+      return false;
+    }
+
+    if (!/[0-9]/.test(trimmedPassword)) {
+      setPasswordError('A senha deve conter pelo menos um número');
+      return false;
+    }
+
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(trimmedPassword)) {
+      setPasswordError('A senha deve conter pelo menos um caractere especial (!@#$%^&* etc.)');
+      return false;
+    }
+
+    setPasswordError('');
+    return true;
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const passwordValue = e.target.value;
+    setPasswordForm({ ...passwordForm, password: passwordValue });
+    
+    if (passwordValue.length > 0) {
+      validatePassword(passwordValue);
+      if (passwordForm.confirmPassword) {
+        if (passwordValue !== passwordForm.confirmPassword) {
+          setConfirmPasswordError('As senhas não coincidem');
+        } else {
+          setConfirmPasswordError('');
+        }
+      }
+    } else {
+      setPasswordError('');
+    }
+  };
+
+  const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const confirmValue = e.target.value;
+    setPasswordForm({ ...passwordForm, confirmPassword: confirmValue });
+    
+    if (confirmValue.length > 0) {
+      if (passwordForm.password !== confirmValue) {
+        setConfirmPasswordError('As senhas não coincidem');
+      } else {
+        setConfirmPasswordError('');
+      }
+    } else {
+      setConfirmPasswordError('');
+    }
+  };
+
+  const handleStartChangePassword = () => {
+    setIsChangingPassword(true);
+    setPasswordForm({ password: "", confirmPassword: "" });
+    setPasswordError("");
+    setConfirmPasswordError("");
+  };
+
+  const handleCancelChangePassword = () => {
+    setIsChangingPassword(false);
+    setPasswordForm({ password: "", confirmPassword: "" });
+    setPasswordError("");
+    setConfirmPasswordError("");
+  };
+
+  const handleSavePassword = async () => {
+    if (!selectedClient) return;
+
+    if (!passwordForm.password || !passwordForm.confirmPassword) {
+      toast.error('Preencha todos os campos');
+      return;
+    }
+
+    if (!validatePassword(passwordForm.password)) {
+      toast.error('Por favor, crie uma senha forte antes de continuar');
+      return;
+    }
+
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      setConfirmPasswordError('As senhas não coincidem');
+      toast.error('As senhas não coincidem');
+      return;
+    }
+
+    try {
+      setIsSavingPassword(true);
+
+      const res = await fetch(`/api/clients/${selectedClient.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: passwordForm.password,
+        }),
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || "Erro ao atualizar senha");
+      }
+
+      toast.success("Senha atualizada com sucesso!");
+      setIsChangingPassword(false);
+      setPasswordForm({ password: "", confirmPassword: "" });
+    } catch (error: any) {
+      console.error("Erro ao atualizar senha:", error);
+      toast.error(error.message || "Erro ao atualizar senha");
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
   const handleStartEdit = () => {
@@ -244,23 +388,32 @@ export default function ClientsPage() {
 
         {selectedClient && (
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-              <DialogHeader className="space-y-4 pb-4">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
-                    <UserCircle className="h-10 w-10 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <DialogTitle className="text-2xl font-bold">
-                      {isEditing ? "Editar Cliente" : selectedClient.name}
+            <DialogContent className={isEditing || isChangingPassword ? "sm:max-w-[500px]" : "sm:max-w-[600px] max-h-[90vh] overflow-y-auto"}>
+              <DialogHeader className={isEditing || isChangingPassword ? "" : "space-y-4 pb-4"}>
+                {isEditing || isChangingPassword ? (
+                  <>
+                    <DialogTitle>
+                      {isChangingPassword ? "Trocar Senha" : "Editar Cliente"}
                     </DialogTitle>
-                    <DialogDescription className="text-base mt-1">
-                      {isEditing
-                        ? "Edite as informações do cliente abaixo"
-                        : "Perfil completo do cliente"}
+                    <DialogDescription>
+                      {isChangingPassword
+                        ? "Digite a nova senha do cliente"
+                        : "Atualize os dados desejados"}
                     </DialogDescription>
-                  </div>
-                  {!isEditing && (
+                  </>
+                ) : (
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
+                      <UserCircle className="h-10 w-10 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <DialogTitle className="text-2xl font-bold">
+                        {selectedClient.name}
+                      </DialogTitle>
+                      <DialogDescription className="text-base mt-1">
+                        Perfil completo do cliente
+                      </DialogDescription>
+                    </div>
                     <Button
                       variant="outline"
                       size="icon"
@@ -269,13 +422,119 @@ export default function ClientsPage() {
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
-                  )}
-                </div>
+                  </div>
+                )}
               </DialogHeader>
 
-              <Separator className="my-4" />
-
-              <div className="space-y-6 py-2">
+              {isEditing ? (
+                <div className="space-y-3">
+                  <Input
+                    placeholder="Nome"
+                    value={editForm.name}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, name: e.target.value })
+                    }
+                  />
+                  <Input
+                    placeholder="Email"
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, email: e.target.value })
+                    }
+                  />
+                  <Input
+                    placeholder="Telefone"
+                    type="tel"
+                    value={editForm.phone}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, phone: e.target.value })
+                    }
+                  />
+                </div>
+              ) : isChangingPassword ? (
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Input
+                      placeholder="Nova Senha"
+                      type={showPassword ? 'text' : 'password'}
+                      value={passwordForm.password}
+                      onChange={handlePasswordChange}
+                      onBlur={() => validatePassword(passwordForm.password)}
+                      className={passwordError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}
+                      disabled={isSavingPassword}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                          <line x1="2" x2="22" y1="2" y2="22" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {passwordError && (
+                    <p className="text-sm text-red-500">{passwordError}</p>
+                  )}
+                  {!passwordError && passwordForm.password.length > 0 && (
+                    <p className="text-sm text-green-500">✓ Senha válida</p>
+                  )}
+                  <div className="relative">
+                    <Input
+                      placeholder="Confirmar Senha"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      value={passwordForm.confirmPassword}
+                      onChange={handleConfirmPasswordChange}
+                      onBlur={() => {
+                        if (passwordForm.confirmPassword && passwordForm.password !== passwordForm.confirmPassword) {
+                          setConfirmPasswordError('As senhas não coincidem');
+                        } else {
+                          setConfirmPasswordError('');
+                        }
+                      }}
+                      className={confirmPasswordError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}
+                      disabled={isSavingPassword}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showConfirmPassword ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                          <line x1="2" x2="22" y1="2" y2="22" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {confirmPasswordError && (
+                    <p className="text-sm text-red-500">{confirmPasswordError}</p>
+                  )}
+                  {!confirmPasswordError && passwordForm.confirmPassword.length > 0 && passwordForm.password === passwordForm.confirmPassword && (
+                    <p className="text-sm text-green-500">✓ Senhas coincidem</p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6 py-2">
                 {/* Informações Pessoais */}
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wide flex items-center gap-2">
@@ -297,126 +556,204 @@ export default function ClientsPage() {
                       </div>
                     </div>
 
-                    {isEditing ? (
-                      <>
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
-                            <UserCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <Label htmlFor="edit-name" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              Nome
-                            </Label>
-                            <Input
-                              id="edit-name"
-                              value={editForm.name}
-                              onChange={(e) =>
-                                setEditForm({ ...editForm, name: e.target.value })
-                              }
-                              className="w-full"
-                            />
-                          </div>
-                        </div>
+                    <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
+                        <UserCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                          Nome
+                        </p>
+                        <p className="text-sm font-semibold text-foreground">
+                          {selectedClient.name}
+                        </p>
+                      </div>
+                    </div>
 
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
-                            <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <Label htmlFor="edit-email" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              Email
-                            </Label>
-                            <Input
-                              id="edit-email"
-                              type="email"
-                              value={editForm.email}
-                              onChange={(e) =>
-                                setEditForm({ ...editForm, email: e.target.value })
-                              }
-                              className="w-full"
-                            />
-                          </div>
-                        </div>
+                    <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
+                        <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                          Email
+                        </p>
+                        <a
+                          href={`mailto:${selectedClient.email}`}
+                          className="text-sm font-medium text-foreground hover:text-primary transition-colors break-all"
+                        >
+                          {selectedClient.email}
+                        </a>
+                      </div>
+                    </div>
 
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10 shrink-0">
-                            <Phone className="h-5 w-5 text-green-600 dark:text-green-400" />
-                          </div>
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <Label htmlFor="edit-phone" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              Telefone
-                            </Label>
-                            <Input
-                              id="edit-phone"
-                              type="tel"
-                              value={editForm.phone}
-                              onChange={(e) =>
-                                setEditForm({ ...editForm, phone: e.target.value })
-                              }
-                              className="w-full"
-                              placeholder="(00) 00000-0000"
-                            />
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
-                            <UserCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-                              Nome
-                            </p>
-                            <p className="text-sm font-semibold text-foreground">
-                              {selectedClient.name}
-                            </p>
-                          </div>
-                        </div>
+                    <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10 shrink-0">
+                        <Phone className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                          Telefone
+                        </p>
+                        {selectedClient.phone ? (
+                          <a
+                            href={`tel:${selectedClient.phone}`}
+                            className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+                          >
+                            {selectedClient.phone}
+                          </a>
+                        ) : (
+                          <p className="text-sm text-muted-foreground italic">
+                            Não informado
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 shrink-0">
-                            <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-                              Email
-                            </p>
-                            <a
-                              href={`mailto:${selectedClient.email}`}
-                              className="text-sm font-medium text-foreground hover:text-primary transition-colors break-all"
-                            >
-                              {selectedClient.email}
-                            </a>
-                          </div>
-                        </div>
+                <Separator />
 
-                        <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10 shrink-0">
-                            <Phone className="h-5 w-5 text-green-600 dark:text-green-400" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-                              Telefone
-                            </p>
-                            {selectedClient.phone ? (
-                              <a
-                                href={`tel:${selectedClient.phone}`}
-                                className="text-sm font-medium text-foreground hover:text-primary transition-colors"
-                              >
-                                {selectedClient.phone}
-                              </a>
-                            ) : (
-                              <p className="text-sm text-muted-foreground italic">
-                                Não informado
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </>
+                {/* Trocar Senha */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wide flex items-center gap-2">
+                      <Lock className="h-4 w-4" />
+                      Senha
+                    </h3>
+                    {!isChangingPassword && !isEditing && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleStartChangePassword}
+                        className="text-xs"
+                      >
+                        <Lock className="h-3 w-3 mr-1" />
+                        Trocar senha
+                      </Button>
                     )}
                   </div>
+                  
+                  {isChangingPassword ? (
+                    <div className="grid gap-4 pl-6">
+                      <div className="space-y-2 p-4 rounded-lg border bg-muted/30">
+                        <Label htmlFor="new-password">Nova senha</Label>
+                        <div className="relative">
+                          <Input
+                            id="new-password"
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="Digite a nova senha"
+                            value={passwordForm.password}
+                            onChange={handlePasswordChange}
+                            onBlur={() => validatePassword(passwordForm.password)}
+                            className={`w-full pr-10 ${
+                              passwordError
+                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                                : ''
+                            }`}
+                            disabled={isSavingPassword}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            {showPassword ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            ) : (
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                <line x1="2" x2="22" y1="2" y2="22" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                        {passwordError && (
+                          <p className="text-sm text-red-500 mt-1">{passwordError}</p>
+                        )}
+                        {!passwordError && passwordForm.password.length > 0 && (
+                          <p className="text-sm text-green-500 mt-1">✓ Senha válida</p>
+                        )}
+                        {passwordForm.password.length === 0 && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            A senha deve ter: mínimo 8 caracteres, 1 maiúscula, 1 número e 1 caractere especial
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 p-4 rounded-lg border bg-muted/30">
+                        <Label htmlFor="confirm-new-password">Confirmar senha</Label>
+                        <div className="relative">
+                          <Input
+                            id="confirm-new-password"
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            placeholder="Digite a senha novamente"
+                            value={passwordForm.confirmPassword}
+                            onChange={handleConfirmPasswordChange}
+                            onBlur={() => {
+                              if (passwordForm.confirmPassword && passwordForm.password !== passwordForm.confirmPassword) {
+                                setConfirmPasswordError('As senhas não coincidem');
+                              } else {
+                                setConfirmPasswordError('');
+                              }
+                            }}
+                            className={`w-full pr-10 ${
+                              confirmPasswordError
+                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                                : ''
+                            }`}
+                            disabled={isSavingPassword}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            {showConfirmPassword ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            ) : (
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                <line x1="2" x2="22" y1="2" y2="22" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                        {confirmPasswordError && (
+                          <p className="text-sm text-red-500 mt-1">{confirmPasswordError}</p>
+                        )}
+                        {!confirmPasswordError && passwordForm.confirmPassword.length > 0 && passwordForm.password === passwordForm.confirmPassword && (
+                          <p className="text-sm text-green-500 mt-1">✓ Senhas coincidem</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 pl-6">
+                      <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 shrink-0">
+                          <Lock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                            Senha
+                          </p>
+                          <p className="text-sm text-muted-foreground italic">
+                            ••••••••
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <Separator />
@@ -474,39 +811,57 @@ export default function ClientsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
 
-              <Separator className="my-4" />
+              {!isEditing && !isChangingPassword && <Separator className="my-4" />}
 
-              <DialogFooter className="gap-2">
-                {isEditing ? (
+              <DialogFooter>
+                {isChangingPassword ? (
                   <>
                     <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      onClick={handleCancelEdit}
-                      disabled={isSaving}
+                      onClick={handleSavePassword}
+                      disabled={isSavingPassword || !passwordForm.password || !passwordForm.confirmPassword}
                     >
-                      <X className="h-4 w-4 mr-2" />
-                      Cancelar
+                      {isSavingPassword ? "Salvando..." : "Salvar Alterações"}
                     </Button>
+                    <DialogClose asChild>
+                      <Button variant="secondary" onClick={handleCancelChangePassword} disabled={isSavingPassword}>
+                        Cancelar
+                      </Button>
+                    </DialogClose>
+                  </>
+                ) : isEditing ? (
+                  <>
                     <Button
-                      type="button"
-                      size="lg"
                       onClick={handleSaveEdit}
                       disabled={isSaving || !editForm.name || !editForm.email}
                     >
-                      <Save className="h-4 w-4 mr-2" />
-                      {isSaving ? "Salvando..." : "Salvar"}
+                      {isSaving ? "Salvando..." : "Salvar Alterações"}
                     </Button>
+                    <DialogClose asChild>
+                      <Button variant="secondary" onClick={handleCancelEdit} disabled={isSaving}>
+                        Cancelar
+                      </Button>
+                    </DialogClose>
                   </>
                 ) : (
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline" size="lg">
-                      Fechar
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={handleStartChangePassword}
+                    >
+                      Trocar Senha
                     </Button>
-                  </DialogClose>
+                    <Button
+                      variant="outline"
+                      onClick={handleStartEdit}
+                    >
+                      Editar
+                    </Button>
+                    <DialogClose asChild>
+                      <Button variant="secondary">Fechar</Button>
+                    </DialogClose>
+                  </>
                 )}
               </DialogFooter>
             </DialogContent>
