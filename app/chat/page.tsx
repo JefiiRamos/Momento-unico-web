@@ -879,41 +879,80 @@ export default function ChatPage() {
                     toast.success('Download iniciado!');
                     return;
                 } else if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
-                    // Se for URL pública (Firebase Storage ou outra), faz download via fetch para garantir que seja baixado
-                    try {
-                        const response = await fetch(fileUrl);
-                        if (!response.ok) {
-                            throw new Error('Erro ao baixar arquivo');
+                    // Se for URL do Firebase Storage, usa API proxy para evitar CORS
+                    if (fileUrl.includes('storage.googleapis.com')) {
+                        try {
+                            const downloadRes = await fetch('/api/whatsapp/download-file', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ 
+                                    fileUrl: fileUrl,
+                                    filename: finalFilename
+                                }),
+                            });
+
+                            if (!downloadRes.ok) {
+                                const errorData = await downloadRes.json().catch(() => ({}));
+                                throw new Error(errorData.error || 'Erro ao baixar arquivo');
+                            }
+
+                            const blob = await downloadRes.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = finalFilename;
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                window.URL.revokeObjectURL(url);
+                                document.body.removeChild(a);
+                            }, 100);
+                            toast.success('Download iniciado!');
+                            return;
+                        } catch (fetchError) {
+                            console.error('Erro ao baixar via API proxy:', fetchError);
+                            throw new Error(fetchError instanceof Error ? fetchError.message : 'Erro ao baixar arquivo do Firebase Storage');
                         }
-                        const blob = await response.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = finalFilename;
-                        a.style.display = 'none';
-                        document.body.appendChild(a);
-                        a.click();
-                        setTimeout(() => {
-                            window.URL.revokeObjectURL(url);
-                            document.body.removeChild(a);
-                        }, 100);
-                        toast.success('Download iniciado!');
-                        return;
-                    } catch (fetchError) {
-                        // Se fetch falhar, tenta download direto como fallback
-                        console.warn('Erro ao baixar via fetch, tentando download direto:', fetchError);
-                        const a = document.createElement('a');
-                        a.href = fileUrl;
-                        a.download = finalFilename;
-                        a.target = '_blank';
-                        a.style.display = 'none';
-                        document.body.appendChild(a);
-                        a.click();
-                        setTimeout(() => {
-                            document.body.removeChild(a);
-                        }, 100);
-                        toast.success('Download iniciado!');
-                        return;
+                    } else {
+                        // Se for URL pública de outra origem, faz download direto via fetch
+                        try {
+                            const response = await fetch(fileUrl);
+                            if (!response.ok) {
+                                throw new Error('Erro ao baixar arquivo');
+                            }
+                            const blob = await response.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = finalFilename;
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                window.URL.revokeObjectURL(url);
+                                document.body.removeChild(a);
+                            }, 100);
+                            toast.success('Download iniciado!');
+                            return;
+                        } catch (fetchError) {
+                            // Se fetch falhar, tenta download direto como fallback
+                            console.warn('Erro ao baixar via fetch, tentando download direto:', fetchError);
+                            const a = document.createElement('a');
+                            a.href = fileUrl;
+                            a.download = finalFilename;
+                            a.target = '_blank';
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                document.body.removeChild(a);
+                            }, 100);
+                            toast.success('Download iniciado!');
+                            return;
+                        }
                     }
                 }
             }

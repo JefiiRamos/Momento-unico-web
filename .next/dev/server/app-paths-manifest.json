@@ -2,11 +2,8 @@
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/notifications/route": "app/api/notifications/route.js",
   "/api/whatsapp/chats/route": "app/api/whatsapp/chats/route.js",
-  "/api/whatsapp/connect/route": "app/api/whatsapp/connect/route.js",
   "/api/whatsapp/download-file/route": "app/api/whatsapp/download-file/route.js",
   "/api/whatsapp/download-media/route": "app/api/whatsapp/download-media/route.js",
   "/api/whatsapp/messages/route": "app/api/whatsapp/messages/route.js",
-  "/api/whatsapp/status/route": "app/api/whatsapp/status/route.js",
-  "/chat/page": "app/chat/page.js",
-  "/whatsapp-config/page": "app/whatsapp-config/page.js"
+  "/chat/page": "app/chat/page.js"
 }

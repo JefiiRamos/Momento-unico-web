@@ -62,10 +62,15 @@ export async function POST(req: Request) {
             const buffer = Buffer.from(arrayBuffer);
             const contentType = response.headers.get('content-type') || 'application/octet-stream';
 
+            // Codifica o filename para usar apenas caracteres ASCII (remove caracteres especiais do header)
+            const safeFilename = (filename || 'download')
+                .replace(/[^\x20-\x7E]/g, '_') // Substitui caracteres não-ASCII por underscore
+                .replace(/"/g, "'"); // Substitui aspas por apóstrofes
+            
             return new NextResponse(buffer, {
                 headers: {
                     'Content-Type': contentType,
-                    'Content-Disposition': `attachment; filename="${filename || 'download'}"`,
+                    'Content-Disposition': `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(filename || 'download')}`,
                 },
             });
         }
@@ -89,11 +94,16 @@ export async function POST(req: Request) {
         // Faz download do arquivo
         const [buffer] = await file.download();
 
+        // Codifica o filename para usar apenas caracteres ASCII (remove caracteres especiais do header)
+        const safeFilename = (filename || metadata.name || 'download')
+            .replace(/[^\x20-\x7E]/g, '_') // Substitui caracteres não-ASCII por underscore
+            .replace(/"/g, "'"); // Substitui aspas por apóstrofes
+        
         // Retorna o arquivo como resposta binária
         return new NextResponse(buffer, {
             headers: {
                 'Content-Type': contentType,
-                'Content-Disposition': `attachment; filename="${filename || metadata.name || 'download'}"`,
+                'Content-Disposition': `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(filename || metadata.name || 'download')}`,
             },
         });
     } catch (error) {
