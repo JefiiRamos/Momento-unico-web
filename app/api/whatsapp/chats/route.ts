@@ -100,9 +100,20 @@ export async function GET() {
             });
         }
     } catch (error) {
-        console.error('Erro ao buscar conversas:', error);
+        // Não loga erros conhecidos do WPPConnect para evitar spam no console
+        const errorMessage = error instanceof Error ? error.message : 'Erro ao buscar conversas';
+        const shouldLog = !errorMessage.includes('WPPConnect') && !errorMessage.includes('timeout');
+        
+        if (shouldLog) {
+            console.error('Erro ao buscar conversas:', error);
+        }
+        
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : 'Erro ao buscar conversas' },
+            { 
+                chats: [],
+                error: errorMessage,
+                message: 'Erro ao buscar conversas. Tente novamente mais tarde.',
+            },
             { status: 500 }
         );
     }

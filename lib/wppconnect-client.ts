@@ -96,8 +96,7 @@ class WppConnectClient {
             const data = await response.json();
             return data;
         } catch (error: any) {
-            console.error('Erro ao verificar status:', error);
-            // Se for erro de conexão, retorna status desconectado em vez de lançar erro
+            // Verifica se é erro de conexão antes de logar
             const isConnectionError = 
                 error.code === 'ECONNREFUSED' || 
                 error.message?.includes('fetch failed') ||
@@ -106,12 +105,16 @@ class WppConnectClient {
                 (error.name === 'AggregateError' && error.errors?.some((e: any) => e.code === 'ECONNREFUSED'));
             
             if (isConnectionError) {
+                // Não loga erros de conexão conhecidos (servidor não disponível)
                 return {
                     status: false,
                     connectionState: 'DISCONNECTED',
                     message: 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3001.',
                 };
             }
+            
+            // Só loga erros desconhecidos
+            console.error('Erro ao verificar status:', error);
             throw error;
         }
     }
@@ -363,8 +366,13 @@ class WppConnectClient {
                 },
             });
 
+            // Para erros HTTP (500, 503, etc), retorna objeto com status false em vez de lançar erro
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                return {
+                    status: false,
+                    chats: [],
+                    message: `Erro do servidor WPPConnect (status ${response.status})`,
+                };
             }
 
             const data = await response.json();
@@ -374,7 +382,10 @@ class WppConnectClient {
                 message: data.message,
             };
         } catch (error: any) {
-            console.error('Erro ao obter chats:', error);
+            // Só loga erros que não são de conexão (para evitar spam)
+            if (!(error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed'))) {
+                console.error('Erro ao obter chats:', error);
+            }
             if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
                 return {
                     status: false,

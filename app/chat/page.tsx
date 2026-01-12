@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -27,6 +27,8 @@ type Message = {
     fileUrl?: string; // URL do arquivo
     fileType?: 'image' | 'file'; // Tipo do arquivo
     filename?: string; // Nome do arquivo
+    messageId?: string; // ID da mensagem para download de mídia em alta qualidade
+    mimeType?: string; // Tipo MIME do arquivo (para download)
 };
 
 type Conversation = {
@@ -111,15 +113,22 @@ function convertBase64ToDataUrl(base64: string, mimeType: string = 'image/jpeg')
     // Remove espaços e quebras de linha
     const cleaned = base64.trim().replace(/\s/g, '');
     
-    // Detecta o tipo MIME baseado no início da string
-    if (cleaned.startsWith('/9j/')) {
-        mimeType = 'image/jpeg';
-    } else if (cleaned.startsWith('iVBORw0KGgo')) {
-        mimeType = 'image/png';
-    } else if (cleaned.startsWith('R0lGODlh') || cleaned.startsWith('R0lGODdh')) {
-        mimeType = 'image/gif';
-    } else if (cleaned.startsWith('UklGR')) {
-        mimeType = 'image/webp';
+    // Detecta o tipo MIME baseado no início da string (apenas para imagens)
+    // Para outros tipos de arquivo, usa o mimeType fornecido
+    if (!mimeType || mimeType === 'image/jpeg' || mimeType === 'application/octet-stream') {
+        if (cleaned.startsWith('/9j/')) {
+            mimeType = 'image/jpeg';
+        } else if (cleaned.startsWith('iVBORw0KGgo')) {
+            mimeType = 'image/png';
+        } else if (cleaned.startsWith('R0lGODlh') || cleaned.startsWith('R0lGODdh')) {
+            mimeType = 'image/gif';
+        } else if (cleaned.startsWith('UklGR')) {
+            mimeType = 'image/webp';
+        } else if (!mimeType || mimeType === 'application/octet-stream') {
+            // Se não conseguir detectar e não foi fornecido um mimeType, tenta detectar por extensão comum
+            // Mas para arquivos genéricos, mantém application/octet-stream
+            mimeType = 'application/octet-stream';
+        }
     }
     
     return `data:${mimeType};base64,${cleaned}`;
@@ -146,6 +155,8 @@ export default function ChatPage() {
     const lastMessageTimestampRef = useRef<Date | null>(null);
     const isUserAtBottomRef = useRef<boolean>(true);
     const isLoadingMessagesRef = useRef<boolean>(false);
+    const consecutiveErrorsRef = useRef<number>(0); // Contador de erros consecutivos
+    const currentPollingIntervalRef = useRef<number>(2000); // Intervalo dinâmico de polling
 
     useEffect(() => {
         if (status === 'loading') return;
@@ -158,10 +169,16 @@ export default function ChatPage() {
         // Primeira carga com loading
         loadConversations(false);
 
-        // Polling para atualizar conversas a cada 2 segundos (silencioso, sem loading)
-        pollingIntervalRef.current = setInterval(() => {
-            loadConversations(true); // true = atualização silenciosa
-        }, 2000);
+        // Polling para atualizar conversas (silencioso, sem loading)
+        const startPolling = () => {
+            if (pollingIntervalRef.current) {
+                clearInterval(pollingIntervalRef.current);
+            }
+            pollingIntervalRef.current = setInterval(() => {
+                loadConversations(true); // true = atualização silenciosa
+            }, currentPollingIntervalRef.current);
+        };
+        startPolling();
 
         return () => {
             if (pollingIntervalRef.current) {
@@ -252,22 +269,72 @@ export default function ChatPage() {
                 const data = await res.json();
                 // Sempre atualiza a lista, mesmo em modo silencioso
                 setConversations(data.chats || []);
+                
+                // Reset contador de erros quando sucesso
+                if (consecutiveErrorsRef.current > 0) {
+                    consecutiveErrorsRef.current = 0;
+                    // Se o intervalo estava aumentado, volta ao normal
+                    if (currentPollingIntervalRef.current > 2000) {
+                        currentPollingIntervalRef.current = 2000;
+                        // Reinicia o polling com o intervalo normal
+                        if (pollingIntervalRef.current) {
+                            clearInterval(pollingIntervalRef.current);
+                            pollingIntervalRef.current = setInterval(() => {
+                                loadConversations(true);
+                            }, currentPollingIntervalRef.current);
+                        }
+                    }
+                }
             } else {
                 // Só limpa a lista se não for modo silencioso
                 if (!silent) {
                     setConversations([]);
                 }
+                handlePollingError();
             }
         } catch (error) {
-            console.error('Erro ao carregar conversas:', error);
+            // Só loga erros em modo silencioso se for timeout (evita spam)
+            if (!silent || !(error instanceof Error && error.message.includes('timeout'))) {
+                console.error('Erro ao carregar conversas:', error);
+            }
             // Só limpa a lista se não for modo silencioso
             if (!silent) {
                 setConversations([]);
             }
+            handlePollingError();
         } finally {
             if (!silent) {
                 setLoading(false);
             }
+        }
+    };
+
+    const handlePollingError = () => {
+        consecutiveErrorsRef.current += 1;
+        
+        // Se há erros consecutivos, aumenta o intervalo de polling progressivamente
+        if (consecutiveErrorsRef.current >= 2) {
+            // Backoff exponencial: 2s -> 5s -> 12s -> 30s (máximo)
+            const newInterval = Math.min(
+                currentPollingIntervalRef.current * 2.5,
+                30000 // Máximo de 30 segundos
+            );
+            
+            // Só atualiza se realmente mudou
+            if (newInterval !== currentPollingIntervalRef.current) {
+                currentPollingIntervalRef.current = newInterval;
+                
+                // Reinicia o polling com o novo intervalo
+                if (pollingIntervalRef.current) {
+                    clearInterval(pollingIntervalRef.current);
+                    pollingIntervalRef.current = setInterval(() => {
+                        loadConversations(true);
+                    }, currentPollingIntervalRef.current);
+                }
+            }
+            
+            // Reset contador após ajustar intervalo
+            consecutiveErrorsRef.current = 0;
         }
     };
 
@@ -306,30 +373,102 @@ export default function ChatPage() {
                     const body = msg.body || '';
                     const caption = msg.caption || '';
                     
-                    // Detecta se a mensagem tem imagem ou mídia
-                    const hasMedia = msg.hasMedia || msg.type === 'image' || msg.type === 'sticker' || msg.mimetype?.startsWith('image/');
-                    const mediaUrl = msg.mediaUrl || msg.media?.url;
+                    // Detecta se a mensagem tem mídia (imagem, documento, vídeo, áudio, etc.)
+                    // IMPORTANTE: não usar hasMedia para mensagens de texto normais
+                    const msgType = msg.type || '';
+                    const mimeType = msg.mimetype || msg.document?.mimetype || msg.video?.mimetype || msg.audio?.mimetype || msg.image?.mimetype || '';
                     
-                    // Verifica se o body é uma imagem base64 (com ou sem prefixo data:)
-                    const bodyIsImage = isBase64Image(body);
+                    // Só considera hasMedia se for realmente um tipo de mídia
+                    const hasMedia = msgType !== 'chat' && msgType !== 'text' && (
+                        msg.hasMedia || 
+                        msgType === 'image' || 
+                        msgType === 'document' || 
+                        msgType === 'video' || 
+                        msgType === 'audio' || 
+                        msgType === 'ptt' || 
+                        msgType === 'sticker' ||
+                        mimeType.startsWith('image/') ||
+                        mimeType.startsWith('video/') ||
+                        mimeType.startsWith('audio/') ||
+                        mimeType.startsWith('application/')
+                    );
+                    
+                    // Para imagens: apenas usa mediaUrl ou body (base64)
+                    // Para arquivos: usa mediaUrl, deprecatedMms3Url, directPath, ou body
+                    // deprecatedMms3Url e directPath NÃO funcionam para exibir imagens diretamente
+                    const mediaUrl = msg.mediaUrl || msg.media?.url || body;
+                    
+                    // Verifica se é um arquivo (documento, PDF, APK, etc.) - PRIMEIRO para garantir que PDFs não sejam tratados como imagem
+                    const isFile = msgType === 'document' || 
+                        msgType === 'video' || 
+                        msgType === 'audio' || 
+                        msgType === 'ptt' ||
+                        mimeType === 'application/pdf' || // PDF sempre é arquivo
+                        (mimeType.startsWith('application/') && msgType !== 'chat' && msgType !== 'text') ||
+                        (mimeType.startsWith('video/') && msgType !== 'chat' && msgType !== 'text') ||
+                        (mimeType.startsWith('audio/') && msgType !== 'chat' && msgType !== 'text');
+                    
+                    // Verifica se é uma imagem (mas NÃO se for PDF ou outro arquivo)
+                    const isImage = !isFile && (
+                        msgType === 'image' || 
+                        msgType === 'sticker' || 
+                        mimeType.startsWith('image/') ||
+                        isBase64Image(body)
+                    );
                     
                     // Se tem mídia e é imagem, extrai a URL
                     let imageUrl: string | undefined = undefined;
+                    let fileUrl: string | undefined = undefined;
                     let text: string = '';
                     
-                    if (hasMedia && (msg.type === 'image' || msg.mimetype?.startsWith('image/'))) {
-                        // Se tem mediaUrl, usa ele
-                        if (mediaUrl) {
-                            imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, msg.mimetype || 'image/jpeg');
-                        } else if (bodyIsImage) {
+                    if (hasMedia && isImage) {
+                        // Para imagens: apenas usa mediaUrl ou body (base64)
+                        // deprecatedMms3Url/directPath NÃO funcionam para exibir imagens diretamente
+                        if (mediaUrl && mediaUrl !== body) {
+                            imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, mimeType || 'image/jpeg');
+                        } else if (isBase64Image(body)) {
                             // Se não tem mediaUrl mas o body é imagem, usa o body
-                            imageUrl = convertBase64ToDataUrl(body, msg.mimetype || 'image/jpeg');
+                            imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
                         }
                         // Texto é apenas a caption se houver
                         text = caption || '';
-                    } else if (bodyIsImage) {
+                    } else if (hasMedia && isFile) {
+                        // É um arquivo (documento, vídeo, áudio, etc.)
+                        // Para arquivos, podemos usar mediaUrl, body (base64), ou deixar vazio para usar messageId no download
+                        if (mediaUrl && mediaUrl !== body) {
+                            // Se mediaUrl é base64, converte para data URL
+                            if (mediaUrl.startsWith('data:')) {
+                                fileUrl = mediaUrl;
+                            } else if (!isBase64Image(mediaUrl) && mediaUrl.length > 100) {
+                                // Se for base64 puro mas não é imagem, converte para data URL
+                                fileUrl = convertBase64ToDataUrl(mediaUrl, mimeType || 'application/octet-stream');
+                            } else if (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://')) {
+                                // URL pública válida
+                                fileUrl = mediaUrl;
+                            }
+                            // Se não for URL válida, deixa fileUrl undefined para usar messageId no download
+                        } else if (body && !isBase64Image(body) && body.length > 100) {
+                            // Se o body é base64 mas não é imagem, pode ser um arquivo
+                            fileUrl = body.startsWith('data:') ? body : convertBase64ToDataUrl(body, mimeType || 'application/octet-stream');
+                        }
+                        // Se não tiver fileUrl mas tiver messageId, o download usará o endpoint do WPPConnect
+                        // Texto é apenas a caption se houver
+                        text = caption || '';
+                    } else if (hasMedia && !isImage && !isFile) {
+                        // Outro tipo de mídia não identificado, tenta tratar como arquivo
+                        if (mediaUrl && mediaUrl !== body) {
+                            if (mediaUrl.startsWith('data:')) {
+                                fileUrl = mediaUrl;
+                            } else if (!isBase64Image(mediaUrl) && mediaUrl.length > 100) {
+                                fileUrl = convertBase64ToDataUrl(mediaUrl, mimeType || 'application/octet-stream');
+                            } else if (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://')) {
+                                fileUrl = mediaUrl;
+                            }
+                        }
+                        text = caption || body || '';
+                    } else if (isBase64Image(body)) {
                         // Se o body é uma imagem base64, converte para data URL
-                        imageUrl = convertBase64ToDataUrl(body, msg.mimetype || 'image/jpeg');
+                        imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
                         // Texto é apenas a caption se houver
                         text = caption || '';
                     } else {
@@ -337,8 +476,38 @@ export default function ChatPage() {
                         text = body || caption || '';
                     }
                     
+                    // O WPPConnect retorna msg.id como string (já serializado)
+                    const messageIdStr = typeof msg.id === 'string' ? msg.id : (msg.id?.id || msg.id?._serialized || String(msg.id));
+                    
+                    // Define fileType baseado em hasMedia e tipo de mídia
+                    // IMPORTANTE: PDFs sempre são 'file', nunca 'image'
+                    let fileType: 'image' | 'file' | undefined = undefined;
+                    if (hasMedia) {
+                        if (isFile) {
+                            // Para arquivos (incluindo PDFs), marca como 'file' mesmo sem fileUrl (pode usar messageId)
+                            fileType = 'file';
+                            // Garante que PDFs não tenham imageUrl
+                            if (mimeType === 'application/pdf') {
+                                imageUrl = undefined;
+                            }
+                        } else if (isImage && imageUrl) {
+                            fileType = 'image';
+                        }
+                    }
+                    
+                    // Define filename para arquivos e imagens
+                    let filenameValue: string | undefined = undefined;
+                    if (fileType === 'image') {
+                        filenameValue = msg.filename || 'Imagem';
+                    } else if (fileType === 'file') {
+                        filenameValue = msg.filename || 
+                            msg.document?.filename || 
+                            msg.media?.filename || 
+                            'Arquivo';
+                    }
+                    
                     return {
-                        id: msg.id?.id || msg.id || Date.now().toString(),
+                        id: messageIdStr || Date.now().toString(),
                         text: text,
                         senderId: msg.fromMe ? parseInt(session?.user?.id || '0') : parseInt(msg.from?.replace('@c.us', '') || '0'),
                         senderName: msg.sender?.pushname || msg.sender?.name || 'Desconhecido',
@@ -346,9 +515,11 @@ export default function ChatPage() {
                         timestamp: new Date(msg.timestamp * 1000),
                         isRead: msg.ack === 3,
                         imageUrl: imageUrl,
-                        fileUrl: hasMedia && !imageUrl ? mediaUrl : undefined,
-                        fileType: hasMedia ? (imageUrl ? 'image' : 'file') : undefined,
-                        filename: msg.filename || msg.media?.filename || (imageUrl ? 'Imagem' : undefined),
+                        fileUrl: fileUrl,
+                        fileType: fileType,
+                        filename: filenameValue,
+                        messageId: (hasMedia && (isFile || isImage)) ? messageIdStr : undefined,
+                        mimeType: (hasMedia && mimeType) ? mimeType : undefined,
                     };
                 });
                 
@@ -359,12 +530,31 @@ export default function ChatPage() {
                         const prevMessageIds = new Set(prevMessages.map(m => m.id));
                         const newMessages = formattedMessages.filter(m => !prevMessageIds.has(m.id));
                         
-                        // Se houver novas mensagens, atualiza
+                        // Se houver novas mensagens, mescla preservando fileUrl/imageUrl das mensagens antigas
                         if (newMessages.length > 0) {
+                            // Cria um mapa das mensagens antigas por ID para merge
+                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
+                            
+                            // Mescla mensagens, preservando fileUrl/imageUrl das antigas se as novas não tiverem
+                            const mergedMessages = formattedMessages.map(newMsg => {
+                                const oldMsg = prevMessagesMap.get(newMsg.id);
+                                if (oldMsg) {
+                                    // Preserva fileUrl/imageUrl/filename da mensagem antiga se a nova não tiver
+                                    return {
+                                        ...newMsg,
+                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
+                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
+                                        filename: newMsg.filename || oldMsg.filename,
+                                        fileType: newMsg.fileType || oldMsg.fileType,
+                                    };
+                                }
+                                return newMsg;
+                            });
+                            
                             // Atualiza referências
-                            lastMessageCountRef.current = formattedMessages.length;
-                            if (formattedMessages.length > 0) {
-                                lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
+                            lastMessageCountRef.current = mergedMessages.length;
+                            if (mergedMessages.length > 0) {
+                                lastMessageTimestampRef.current = mergedMessages[mergedMessages.length - 1].timestamp;
                             }
                             
                             // Se o usuário estiver no final, faz scroll automático
@@ -372,24 +562,59 @@ export default function ChatPage() {
                                 setTimeout(() => scrollToBottom(), 100);
                             }
                             
-                            return formattedMessages;
+                            return mergedMessages;
                         }
                         
-                        // Se não houver novas mensagens, mas a contagem mudou, atualiza (pode ter sido atualização de status)
+                        // Se não houver novas mensagens, mas a contagem mudou, mescla preservando fileUrl/imageUrl
                         if (formattedMessages.length !== prevMessages.length) {
-                            lastMessageCountRef.current = formattedMessages.length;
-                            return formattedMessages;
+                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
+                            const mergedMessages = formattedMessages.map(newMsg => {
+                                const oldMsg = prevMessagesMap.get(newMsg.id);
+                                if (oldMsg) {
+                                    return {
+                                        ...newMsg,
+                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
+                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
+                                        filename: newMsg.filename || oldMsg.filename,
+                                        fileType: newMsg.fileType || oldMsg.fileType,
+                                    };
+                                }
+                                return newMsg;
+                            });
+                            lastMessageCountRef.current = mergedMessages.length;
+                            return mergedMessages;
                         }
                         
-                        // Verifica se alguma mensagem foi atualizada (ex: status de leitura)
+                        // Verifica se alguma mensagem foi atualizada (ex: status de leitura, fileUrl, imageUrl)
                         const hasUpdates = formattedMessages.some((newMsg, index) => {
                             const oldMsg = prevMessages[index];
                             return !oldMsg || 
                                    oldMsg.isRead !== newMsg.isRead ||
-                                   oldMsg.text !== newMsg.text;
+                                   oldMsg.text !== newMsg.text ||
+                                   oldMsg.fileUrl !== newMsg.fileUrl ||
+                                   oldMsg.imageUrl !== newMsg.imageUrl;
                         });
                         
-                        return hasUpdates ? formattedMessages : prevMessages;
+                        // Se há atualizações, mescla preservando fileUrl/imageUrl das antigas
+                        if (hasUpdates) {
+                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
+                            const mergedMessages = formattedMessages.map(newMsg => {
+                                const oldMsg = prevMessagesMap.get(newMsg.id);
+                                if (oldMsg) {
+                                    return {
+                                        ...newMsg,
+                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
+                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
+                                        filename: newMsg.filename || oldMsg.filename,
+                                        fileType: newMsg.fileType || oldMsg.fileType,
+                                    };
+                                }
+                                return newMsg;
+                            });
+                            return mergedMessages;
+                        }
+                        
+                        return prevMessages;
                     });
                 } else {
                     // Primeira carga ou recarga manual - sempre atualiza
@@ -443,10 +668,19 @@ export default function ChatPage() {
 
             if (!res.ok) {
                 const errorData = await res.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Erro ao enviar mensagem');
+                const errorMessage = errorData.error || 'Erro ao enviar mensagem';
+                
+                // Se o erro for sobre mensagem não encontrada, não é crítico
+                // A mensagem foi enviada, apenas o ID não está disponível
+                if (errorMessage.includes('not found') || errorMessage.includes('não encontrada')) {
+                    console.log('⚠️ Mensagem enviada, mas ID não disponível:', errorMessage);
+                    // Continua o fluxo normalmente, apenas sem o messageId
+                } else {
+                    throw new Error(errorMessage);
+                }
             }
 
-            const responseData = await res.json();
+            const responseData = await res.json().catch(() => ({}));
             
             // Adiciona a mensagem localmente (otimista)
             // Usa a URL pública do Firebase se disponível na resposta, senão usa o data URL original
@@ -571,6 +805,269 @@ export default function ChatPage() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         // Atualiza a referência de que o usuário está no final
         isUserAtBottomRef.current = true;
+    };
+
+    // Função helper para obter extensão do mimetype
+    const getExtensionFromMimeType = (mimeType: string): string => {
+        const mimeMap: { [key: string]: string } = {
+            'application/pdf': 'pdf',
+            'application/vnd.android.package-archive': 'apk',
+            'application/zip': 'zip',
+            'application/x-rar-compressed': 'rar',
+            'application/x-7z-compressed': '7z',
+            'application/msword': 'doc',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+            'application/vnd.ms-excel': 'xls',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+            'application/vnd.ms-powerpoint': 'ppt',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+            'audio/mpeg': 'mp3',
+            'audio/wav': 'wav',
+            'audio/ogg': 'ogg',
+            'video/mp4': 'mp4',
+            'video/avi': 'avi',
+            'video/quicktime': 'mov',
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/gif': 'gif',
+            'image/webp': 'webp',
+        };
+        return mimeMap[mimeType] || 'bin';
+    };
+
+    // Função helper para garantir que o filename tenha extensão
+    const ensureFileExtension = (filename: string, mimeType?: string): string => {
+        // Se já tem extensão, retorna como está
+        if (filename.includes('.')) {
+            return filename;
+        }
+        
+        // Se tem mimetype, adiciona extensão baseada nele
+        if (mimeType) {
+            const ext = getExtensionFromMimeType(mimeType);
+            return `${filename}.${ext}`;
+        }
+        
+        // Fallback
+        return `${filename}.bin`;
+    };
+
+    // Função para fazer download de arquivos
+    const handleDownloadFile = async (fileUrl: string | undefined, filename: string, messageId?: string, mimeType?: string) => {
+        try {
+            // Garante que o filename tenha extensão
+            const finalFilename = ensureFileExtension(filename || 'arquivo', mimeType);
+            
+            // Se tiver fileUrl válido (data URL ou URL pública)
+            if (fileUrl) {
+                if (fileUrl.startsWith('data:')) {
+                    // Se for data URL, converte para blob e faz download
+                    const response = await fetch(fileUrl);
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = finalFilename;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    // Aguarda um pouco antes de revogar a URL (importante para alguns navegadores)
+                    setTimeout(() => {
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    }, 100);
+                    toast.success('Download iniciado!');
+                    return;
+                } else if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+                    // Se for URL pública (Firebase Storage ou outra), faz download via fetch para garantir que seja baixado
+                    try {
+                        const response = await fetch(fileUrl);
+                        if (!response.ok) {
+                            throw new Error('Erro ao baixar arquivo');
+                        }
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = finalFilename;
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                            window.URL.revokeObjectURL(url);
+                            document.body.removeChild(a);
+                        }, 100);
+                        toast.success('Download iniciado!');
+                        return;
+                    } catch (fetchError) {
+                        // Se fetch falhar, tenta download direto como fallback
+                        console.warn('Erro ao baixar via fetch, tentando download direto:', fetchError);
+                        const a = document.createElement('a');
+                        a.href = fileUrl;
+                        a.download = finalFilename;
+                        a.target = '_blank';
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                            document.body.removeChild(a);
+                        }, 100);
+                        toast.success('Download iniciado!');
+                        return;
+                    }
+                }
+            }
+
+            // Se não tiver fileUrl válido mas tiver messageId, tenta usar a API do WPPConnect
+            if (messageId) {
+                try {
+                    const res = await fetch('/api/whatsapp/download-media', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ messageId: String(messageId) }),
+                    });
+
+                    if (!res.ok) {
+                        const errorData = await res.json().catch(() => ({}));
+                        const errorMessage = errorData.error || 'Erro ao baixar arquivo';
+                        // Se a mensagem não foi encontrada (404 ou mensagem de erro específica), informa ao usuário
+                        if (res.status === 404 || 
+                            errorMessage.includes('não encontrada') || 
+                            errorMessage.includes('not found') ||
+                            errorMessage.includes('não estar mais disponível')) {
+                            throw new Error('Arquivo não encontrado. Ele pode ter sido removido ou não estar mais disponível no WhatsApp.');
+                        }
+                        // Para outros erros, mostra a mensagem de erro original
+                        throw new Error(errorMessage || 'Erro ao baixar arquivo');
+                    }
+
+                    const data = await res.json();
+                    
+                    // Se vier do banco de dados (tem fileUrl), usa API proxy para evitar CORS
+                    if (data.fromDatabase && data.fileUrl) {
+                        // Usa API proxy para fazer download (resolve problemas de CORS)
+                        try {
+                            const downloadRes = await fetch('/api/whatsapp/download-file', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ 
+                                    fileUrl: data.fileUrl,
+                                    filename: data.filename || finalFilename
+                                }),
+                            });
+
+                            if (!downloadRes.ok) {
+                                throw new Error('Erro ao baixar arquivo');
+                            }
+
+                            const blob = await downloadRes.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = ensureFileExtension(data.filename || finalFilename, data.mimeType || mimeType);
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                window.URL.revokeObjectURL(url);
+                                document.body.removeChild(a);
+                            }, 100);
+                            toast.success('Download iniciado!');
+                            return;
+                        } catch (fetchError) {
+                            throw new Error('Erro ao baixar arquivo do Firebase Storage');
+                        }
+                    }
+                    
+                    // Se não veio do banco, usa base64 (WPPConnect)
+                    // Verifica se temos base64 válido
+                    if (!data.base64) {
+                        throw new Error('Dados do arquivo não disponíveis');
+                    }
+                    
+                    // Converte base64 para blob e faz download
+                    const base64Data = data.base64;
+                    const fileMimeType = data.mimetype || mimeType || 'application/octet-stream';
+                    const byteCharacters = atob(base64Data);
+                    const byteNumbers = new Array(byteCharacters.length);
+                    for (let i = 0; i < byteCharacters.length; i++) {
+                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                    }
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const blob = new Blob([byteArray], { type: fileMimeType });
+                    
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = ensureFileExtension(finalFilename, fileMimeType);
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    // Aguarda um pouco antes de revogar a URL (importante para alguns navegadores)
+                    setTimeout(() => {
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    }, 100);
+                    toast.success('Download iniciado!');
+                    return;
+                } catch (downloadError) {
+                    // Se falhar o download via messageId, mostra erro específico
+                    console.error('Erro ao baixar via messageId:', downloadError);
+                    throw downloadError;
+                }
+            }
+
+            throw new Error('URL do arquivo não disponível');
+        } catch (error) {
+            console.error('Erro ao fazer download:', error);
+            toast.error(error instanceof Error ? error.message : 'Erro ao fazer download do arquivo');
+        }
+    };
+
+    // Função para obter ícone baseado na extensão do arquivo
+    const getFileIcon = (filename: string) => {
+        const ext = filename.split('.').pop()?.toLowerCase();
+        switch (ext) {
+            case 'pdf':
+                return '📄';
+            case 'doc':
+            case 'docx':
+                return '📝';
+            case 'xls':
+            case 'xlsx':
+                return '📊';
+            case 'ppt':
+            case 'pptx':
+                return '📽️';
+            case 'zip':
+            case 'rar':
+            case '7z':
+                return '📦';
+            case 'apk':
+                return '📱';
+            case 'mp3':
+            case 'wav':
+            case 'ogg':
+                return '🎵';
+            case 'mp4':
+            case 'avi':
+            case 'mov':
+                return '🎬';
+            default:
+                return '📎';
+        }
+    };
+
+    // Função para formatar tamanho do arquivo (se disponível)
+    const formatFileSize = (bytes?: number): string => {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
     const getSidebar = () => {
@@ -809,11 +1306,12 @@ export default function ChatPage() {
                                                     }`}
                                                 >
                                                     <div
-                                                        className={`max-w-[70%] min-w-0 rounded-2xl px-4 py-2 shadow-sm ${
+                                                        className={`${message.imageUrl ? 'max-w-[95%] w-full' : 'max-w-[70%]'} ${message.imageUrl ? '' : 'px-4 py-2'} ${message.imageUrl ? '' : 'min-w-0'} rounded-2xl shadow-sm ${
                                                             isOwnMessage
                                                                 ? 'bg-primary text-primary-foreground rounded-br-sm'
                                                                 : 'bg-card border border-border/50 text-foreground rounded-bl-sm'
                                                         }`}
+                                                        style={message.imageUrl ? { padding: '8px', minWidth: 'auto' } : undefined}
                                                     >
                                                         {!isOwnMessage && (
                                                             <p className="text-xs font-semibold mb-1 opacity-80">
@@ -821,14 +1319,38 @@ export default function ChatPage() {
                                                             </p>
                                                         )}
                                                         
-                                                        {/* Renderiza imagem se houver */}
-                                                        {message.imageUrl && (
-                                                            <div className="mb-2 rounded-lg overflow-hidden max-w-full cursor-pointer" onClick={() => setSelectedImage(message.imageUrl || null)}>
+                                                        {/* Renderiza imagem se houver (mas NÃO se for PDF ou arquivo) */}
+                                                        {message.imageUrl && message.fileType !== 'file' && (
+                                                            <div 
+                                                                className="mb-2 rounded-lg overflow-hidden cursor-pointer" 
+                                                                onClick={() => setSelectedImage(message.imageUrl || null)}
+                                                                style={{ 
+                                                                    width: '100%',
+                                                                    maxWidth: '1200px',
+                                                                    display: 'block'
+                                                                }}
+                                                            >
                                                                 <img
                                                                     src={message.imageUrl}
                                                                     alt={message.filename || 'Imagem'}
-                                                                    className="w-auto h-auto max-w-full rounded-lg hover:opacity-90 transition-opacity"
-                                                                    style={{ objectFit: 'contain' }}
+                                                                    className="rounded-lg hover:opacity-90 transition-opacity"
+                                                                    style={{ 
+                                                                        objectFit: 'contain',
+                                                                        maxHeight: '80vh',
+                                                                        width: '100%',
+                                                                        maxWidth: '1200px',
+                                                                        height: 'auto',
+                                                                        display: 'block',
+                                                                        minHeight: '100px' // Evita que a imagem comece muito grande
+                                                                    }}
+                                                                    onLoad={(e) => {
+                                                                        // Força manter o tamanho após carregar
+                                                                        const img = e.target as HTMLImageElement;
+                                                                        img.style.width = '100%';
+                                                                        img.style.maxWidth = '1200px';
+                                                                        img.style.height = 'auto';
+                                                                        img.style.minHeight = '100px';
+                                                                    }}
                                                                     onError={(e) => {
                                                                         // Se falhar ao carregar, esconde a imagem
                                                                         (e.target as HTMLImageElement).style.display = 'none';
@@ -838,17 +1360,40 @@ export default function ChatPage() {
                                                         )}
                                                         
                                                         {/* Renderiza arquivo se houver (e não for imagem) */}
-                                                        {message.fileUrl && !message.imageUrl && (
-                                                            <div className="mb-2 p-2 rounded-lg bg-background/50 border border-border/50 flex items-center gap-2">
-                                                                <Paperclip className="h-4 w-4 flex-shrink-0" />
-                                                                <a
-                                                                    href={message.fileUrl}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="text-sm hover:underline truncate"
-                                                                >
-                                                                    {message.filename || 'Arquivo'}
-                                                                </a>
+                                                        {message.fileType === 'file' && !message.imageUrl && (
+                                                            <div 
+                                                                className="mb-2 p-3 rounded-lg bg-background/60 border border-border/50 hover:bg-background/80 transition-colors cursor-pointer"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleDownloadFile(message.fileUrl, message.filename || 'arquivo', message.messageId, message.mimeType);
+                                                                }}
+                                                                title="Clique para baixar o arquivo"
+                                                            >
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className="flex-shrink-0 text-2xl">
+                                                                        {getFileIcon(message.filename || 'arquivo')}
+                                                                    </div>
+                                                                    <div className="flex-1 min-w-0">
+                                                                        <p className="text-sm font-medium text-foreground truncate">
+                                                                            {message.filename || 'Arquivo'}
+                                                                        </p>
+                                                                        <p className="text-xs text-muted-foreground">
+                                                                            Clique para baixar
+                                                                        </p>
+                                                                    </div>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleDownloadFile(message.fileUrl, message.filename || 'arquivo', message.messageId, message.mimeType);
+                                                                        }}
+                                                                        className="flex-shrink-0 hover:bg-primary/10 hover:text-primary transition-colors"
+                                                                        title="Baixar arquivo"
+                                                                    >
+                                                                        <Download className="h-4 w-4" />
+                                                                    </Button>
+                                                                </div>
                                                             </div>
                                                         )}
                                                         

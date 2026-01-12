@@ -34,6 +34,7 @@ model User {
   works      Work[]      @relation("ClientWorks")
   Invoice    Invoice[]
   portfolios Portfolio[] // Portfólio do freelancer
+  chatFiles  ChatFile[] // Arquivos do chat
 }
 
 model Agenda {
@@ -226,4 +227,21 @@ model Portfolio {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model ChatFile {
+  id        Int      @id @default(autoincrement())
+  userId    Int // Usuário que enviou/recebeu o arquivo
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chatId    String // ID da conversa (ex: 5511999999999@c.us ou 202894976503927@lid)
+  messageId String? // ID da mensagem do WhatsApp (opcional, para referência)
+  fileUrl   String   @db.Text // URL do arquivo no Firebase Storage
+  filename  String // Nome do arquivo
+  mimeType  String? // Tipo MIME do arquivo
+  fileSize  Int? // Tamanho em bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([chatId])
+  @@index([messageId])
 }
