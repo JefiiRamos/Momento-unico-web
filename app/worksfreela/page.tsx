@@ -278,12 +278,50 @@ function JobDetailsDialog({ job }: { job: Job }) {
   async function loadImages() {
     try {
       setLoading(true);
-      const res = await fetch(`/api/works/${job.id}/images`);
-      if (!res.ok) {
-        throw new Error("Resposta não OK da API");
+      
+      // Buscar imagens (WorkImage) e anexos (WorkAttachment que são imagens)
+      const [imagesRes, attachmentsRes] = await Promise.all([
+        fetch(`/api/works/${job.id}/images`),
+        fetch(`/api/works/${job.id}/attachments`)
+      ]);
+
+      const allImages: JobImage[] = [];
+
+      // Adicionar imagens (WorkImage)
+      if (imagesRes.ok) {
+        const imagesData = await imagesRes.json();
+        if (Array.isArray(imagesData)) {
+          allImages.push(...imagesData.map((img: any) => ({
+            id: img.id,
+            url: img.url,
+            filename: img.filename,
+          })));
+        }
       }
-      const data = await res.json();
-      if (Array.isArray(data)) setImages(data);
+
+      // Adicionar anexos que são imagens (WorkAttachment com mimeType de imagem)
+      if (attachmentsRes.ok) {
+        const attachmentsData = await attachmentsRes.json();
+        if (Array.isArray(attachmentsData)) {
+          const imageAttachments = attachmentsData
+            .filter((att: any) => {
+              // Verificar se é uma imagem pelo mimeType ou extensão do arquivo
+              const mimeType = att.mimeType || '';
+              const filename = att.filename || '';
+              const isImageMime = mimeType.startsWith('image/');
+              const isImageExt = /\.(jpg|jpeg|png|gif|webp|heic|heif|bmp|svg)$/i.test(filename);
+              return isImageMime || isImageExt;
+            })
+            .map((att: any) => ({
+              id: att.id,
+              url: att.url,
+              filename: att.filename,
+            }));
+          allImages.push(...imageAttachments);
+        }
+      }
+
+      setImages(allImages);
     } catch (error) {
       console.error("Erro ao carregar imagens:", error);
     } finally {

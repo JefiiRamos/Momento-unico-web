@@ -7,11 +7,15 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Briefcase, Calendar, CheckCircle, Smile, Star } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Briefcase, Calendar, CheckCircle, Smile, Star, CheckSquare, Clock } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Sidebarfreela from '../sidebarfreela/page';
+import { toast } from 'react-toastify';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 /* =========================
   TIPAGENS
@@ -25,15 +29,23 @@ type Work = {
 };
 
 type Activity = {
-    id: number;
-    icon: any;
+    id: string;
+    type: 'work_assigned' | 'work_status' | 'checklist_completed';
     text: string;
-    time: string;
+    workTitle?: string;
+    clientName?: string;
+    status?: string;
+    checklistText?: string;
+    createdAt: string;
 };
 
-type TodoItem = {
+type ChecklistItem = {
     id: number;
     text: string;
+    completed: boolean;
+    workId: number;
+    workTitle: string;
+    order: number;
 };
 
 export default function FreelancerDashboardPage() {
@@ -41,8 +53,9 @@ export default function FreelancerDashboardPage() {
     const router = useRouter();
     const [works, setWorks] = useState<Work[]>([]);
     const [activities, setActivities] = useState<Activity[]>([]);
-    const [todos, setTodos] = useState<TodoItem[]>([]); // ✅ TAREFAS
+    const [checklists, setChecklists] = useState<ChecklistItem[]>([]);
     const [loadingWorks, setLoadingWorks] = useState(true);
+    const [loadingChecklists, setLoadingChecklists] = useState(true);
 
     /* =========================
     AUTENTICAÇÃO + LOAD
@@ -63,12 +76,80 @@ export default function FreelancerDashboardPage() {
             }
         };
 
-        load();
+        const loadChecklists = async () => {
+            try {
+                const res = await fetch('/api/freela/checklists');
+                if (res.ok) {
+                    const data = await res.json();
+                    setChecklists(Array.isArray(data) ? data : []);
+                }
+            } catch (err) {
+                console.error('Erro ao carregar checklists:', err);
+            } finally {
+                setLoadingChecklists(false);
+            }
+        };
 
-        // 🔹 POR ENQUANTO SEM TAREFAS VINDAS DO BACK
-        setTodos([]); // quando quiser, você troca pela API
-        setActivities([]);
+        load();
+        loadChecklists();
+        
+        // Carregar atividades iniciais
+        loadActivities();
+        
+        // Configurar atualização automática a cada 30 segundos
+        const activitiesInterval = setInterval(() => {
+            loadActivities();
+        }, 30000); // 30 segundos
+        
+        return () => {
+            clearInterval(activitiesInterval);
+        };
     }, [status, session, router]);
+
+    const loadActivities = async () => {
+        try {
+            const res = await fetch('/api/freela/activities');
+            if (res.ok) {
+                const data = await res.json();
+                setActivities(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error('Erro ao carregar atividades:', err);
+        }
+    };
+
+    /* =========================
+    ATUALIZAR CHECKLIST
+  ========================= */
+    const handleToggleChecklist = async (checklistId: number, completed: boolean) => {
+        try {
+            const res = await fetch(`/api/freela/checklists/${checklistId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ completed: !completed }),
+            });
+
+            if (!res.ok) {
+                throw new Error('Erro ao atualizar checklist');
+            }
+
+            // Atualizar o estado local
+            setChecklists((prev) =>
+                prev.map((item) =>
+                    item.id === checklistId
+                        ? { ...item, completed: !completed }
+                        : item
+                )
+            );
+
+            if (!completed) {
+                toast.success('Checklist marcada como concluída!');
+            }
+        } catch (err) {
+            console.error('Erro ao atualizar checklist:', err);
+            toast.error('Erro ao atualizar checklist');
+        }
+    };
 
     /* =========================
     CONTADORES
@@ -201,7 +282,7 @@ export default function FreelancerDashboardPage() {
                         </CardContent>
                     </Card>
 
-                    {/* ✅ A FAZER - TAREFAS */}
+                    {/* ✅ A FAZER - CHECKLISTS */}
                     <Card>
                         <CardHeader>
                             <CardTitle>A Fazer</CardTitle>
@@ -210,7 +291,11 @@ export default function FreelancerDashboardPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {todos.length === 0 ? (
+                            {loadingChecklists ? (
+                                <div className="flex justify-center py-6">
+                                    <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                                </div>
+                            ) : checklists.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center text-center py-10">
                                     <Smile className="h-10 w-10 text-muted-foreground mb-3" />
                                     <p className="text-sm font-medium">
@@ -222,13 +307,35 @@ export default function FreelancerDashboardPage() {
                                     </p>
                                 </div>
                             ) : (
-                                todos.map((item) => (
+                                checklists.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="flex gap-3 items-center"
+                                        className="flex gap-3 items-start p-2 rounded-lg hover:bg-muted/50 transition-colors"
                                     >
-                                        <div className="h-4 w-4 rounded-sm border border-primary" />
-                                        <p className="text-sm">{item.text}</p>
+                                        <Checkbox
+                                            checked={item.completed}
+                                            onCheckedChange={() =>
+                                                handleToggleChecklist(
+                                                    item.id,
+                                                    item.completed
+                                                )
+                                            }
+                                            className="mt-0.5"
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                            <p
+                                                className={`text-sm ${
+                                                    item.completed
+                                                        ? 'line-through text-muted-foreground'
+                                                        : ''
+                                                }`}
+                                            >
+                                                {item.text}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mt-1">
+                                                Trabalho: {item.workTitle}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))
                             )}
@@ -240,6 +347,9 @@ export default function FreelancerDashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Atividade Recente</CardTitle>
+                        <CardDescription>
+                            Atualiza automaticamente a cada 30 segundos
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {activities.length === 0 ? (
@@ -253,22 +363,49 @@ export default function FreelancerDashboardPage() {
                                 </p>
                             </div>
                         ) : (
-                            activities.map((activity) => (
-                                <div
-                                    key={activity.id}
-                                    className="flex justify-between"
-                                >
-                                    <div className="flex gap-2 items-center">
-                                        <activity.icon className="h-4 w-4 text-muted-foreground" />
-                                        <p className="text-sm">
-                                            {activity.text}
-                                        </p>
+                            activities.map((activity) => {
+                                const getIcon = () => {
+                                    switch (activity.type) {
+                                        case 'work_assigned':
+                                            return <Briefcase className="h-4 w-4 text-primary" />;
+                                        case 'work_status':
+                                            return <CheckCircle className="h-4 w-4 text-green-500" />;
+                                        case 'checklist_completed':
+                                            return <CheckSquare className="h-4 w-4 text-blue-500" />;
+                                        default:
+                                            return <Clock className="h-4 w-4 text-muted-foreground" />;
+                                    }
+                                };
+
+                                const timeAgo = formatDistanceToNow(new Date(activity.createdAt), {
+                                    addSuffix: true,
+                                    locale: ptBR,
+                                });
+
+                                return (
+                                    <div
+                                        key={activity.id}
+                                        className="flex gap-3 items-start p-3 rounded-lg hover:bg-muted/50 transition-colors"
+                                    >
+                                        <div className="mt-0.5">
+                                            {getIcon()}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-foreground">
+                                                {activity.text}
+                                            </p>
+                                            {activity.workTitle && (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                    Trabalho: {activity.workTitle}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                            {timeAgo}
+                                        </span>
                                     </div>
-                                    <span className="text-xs text-muted-foreground">
-                                        {activity.time}
-                                    </span>
-                                </div>
-                            ))
+                                );
+                            })
                         )}
                     </CardContent>
                 </Card>

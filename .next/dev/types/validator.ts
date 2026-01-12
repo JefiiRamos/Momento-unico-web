@@ -443,6 +443,33 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/freela/activities/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/freela/activities">> = Specific
+  const handler = {} as typeof import("../../../app/api/freela/activities/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/freela/checklists/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/freela/checklists/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/freela/checklists/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/freela/checklists/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/freela/checklists">> = Specific
+  const handler = {} as typeof import("../../../app/api/freela/checklists/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/freelancer/stats/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/freelancer/stats">> = Specific

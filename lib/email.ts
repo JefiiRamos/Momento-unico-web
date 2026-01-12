@@ -1,4 +1,4 @@
-import { NodeMailer } from 'nodemailer';
+import nodemailer from 'nodemailer';
 // Configurar transporter do nodemailer
 const createTransporter = () => {
   // Verificar se há configuração SMTP customizada
@@ -9,7 +9,7 @@ const createTransporter = () => {
     process.env.SMTP_PASS
   ) {
     console.log('📮 Configuração SMTP encontrada');
-    return NodeMailer.createTransport({
+    return nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: process.env.SMTP_SECURE === 'true', // true para 465, false para outras portas
@@ -23,7 +23,7 @@ const createTransporter = () => {
   // Se não houver configuração SMTP, usar Gmail (requer app password)
   if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
     console.log('📮 Configuração Gmail encontrada');
-    return NodeMailer.createTransport({
+    return nodemailer.createTransport({
       service: 'gmail',
       auth: {
         user: process.env.GMAIL_USER,

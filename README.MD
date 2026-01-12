@@ -6,7 +6,7 @@ user: guilhermediniz@gmail.com
 password: admin123
 
 user:jeferson1@gmail.com  
-password: admin123
+password: Admin1234!
 }
 
 FREELANCER {
