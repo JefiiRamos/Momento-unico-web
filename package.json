@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build": "next build",
+    "build:safe": "powershell -ExecutionPolicy Bypass -File ./build-safe.ps1",
+    "build:safe:bat": "build-safe.bat",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start"

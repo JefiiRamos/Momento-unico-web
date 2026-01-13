@@ -72,9 +72,9 @@ export default function PricePage() {
                           color: "hsl(var(--primary))"
                         }
                       }}
-                      className="h-[250px]"
+                      className="h-[250px] min-w-0 min-h-[250px]"
                     >
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
                         <BarChart data={novosClientesData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                           <XAxis 
@@ -136,9 +136,9 @@ export default function PricePage() {
                           color: "hsl(var(--chart-5))"
                         }
                       }}
-                      className="h-[250px]"
+                      className="h-[250px] min-w-0 min-h-[250px]"
                     >
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
                         <BarChart data={clientesPagarData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                           <XAxis 
@@ -200,9 +200,9 @@ export default function PricePage() {
                           color: "hsl(var(--chart-4))"
                         }
                       }}
-                      className="h-[250px]"
+                      className="h-[250px] min-w-0 min-h-[250px]"
                     >
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
                         <BarChart data={faturasPagasData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                           <XAxis 
@@ -264,9 +264,9 @@ export default function PricePage() {
                           color: "hsl(var(--accent))"
                         }
                       }}
-                      className="h-[250px]"
+                      className="h-[250px] min-w-0 min-h-[250px]"
                     >
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
                         <BarChart data={emAndamentoData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                           <XAxis 

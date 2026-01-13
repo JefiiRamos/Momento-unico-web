@@ -100,9 +100,9 @@ export function AdminDashboardClient() {
                                     color: 'hsl(var(--primary))',
                                 },
                             }}
-                            className="h-[320px] w-full"
+                            className="h-[320px] w-full min-w-0 min-h-[320px]"
                         >
-                            <ResponsiveContainer width="100%" height="100%">
+                            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={320}>
                                 <BarChart 
                                     data={barData}
                                     margin={{ top: 20, right: 10, left: 0, bottom: 10 }}
@@ -189,9 +189,9 @@ export function AdminDashboardClient() {
                                     label: 'Quantidade',
                                 },
                             }}
-                            className="h-[300px]"
+                            className="h-[300px] min-w-0 min-h-[300px]"
                         >
-                            <ResponsiveContainer width="100%" height="100%">
+                            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={300}>
                                 <PieChart>
                                     <Pie
                                         data={pieData}

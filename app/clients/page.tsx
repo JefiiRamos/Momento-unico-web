@@ -809,6 +809,7 @@ export default function ClientsPage() {
                         </p>
                       </div>
                     </div>
+                    </div>
                   </div>
                 </div>
               )}

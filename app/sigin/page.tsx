@@ -26,39 +26,93 @@ export default function SignIn() {
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        
+        // Validação básica
+        if (!email.trim()) {
+            toast.error('Por favor, informe seu email');
+            return;
+        }
+        
+        if (!password.trim()) {
+            toast.error('Por favor, informe sua senha');
+            return;
+        }
+
         try {
             setIsLoading(true);
 
             const result = await signIn('credentials', {
                 redirect: false,
-                email,
+                email: email.trim(),
                 password,
             });
 
-            if (!result || result.error) {
-                toast.error('Credenciais inválidas');
+            // Tratamento de erros específicos
+            if (!result) {
+                toast.error('Erro ao processar login. Tente novamente.');
                 return;
             }
 
-            // Login ok: buscar sessão pra ver o role
-            const sessionRes = await fetch('/api/auth/session');
-            const session = await sessionRes.json();
-            const role = session?.user?.role;
+            if (result.error) {
+                // Mensagens de erro mais específicas baseadas no tipo de erro
+                switch (result.error) {
+                    case 'CredentialsSignin':
+                        toast.error('Email ou senha incorretos. Verifique suas credenciais e tente novamente.');
+                        break;
+                    case 'EmailNotVerified':
+                        toast.error('Seu email ainda não foi verificado. Verifique sua caixa de entrada.');
+                        break;
+                    case 'AccountDisabled':
+                        toast.error('Sua conta está desativada. Entre em contato com o suporte.');
+                        break;
+                    case 'TooManyRequests':
+                        toast.error('Muitas tentativas de login. Aguarde alguns minutos antes de tentar novamente.');
+                        break;
+                    default:
+                        toast.error(`Erro ao fazer login: ${result.error}. Tente novamente.`);
+                }
+                return;
+            }
 
-            toast.success('Login realizado com sucesso!');
+            // Login bem-sucedido: buscar sessão para ver o role
+            try {
+                const sessionRes = await fetch('/api/auth/session');
+                if (!sessionRes.ok) {
+                    toast.error('Login realizado, mas não foi possível carregar sua sessão. Recarregue a página.');
+                    return;
+                }
 
-            if (role === 'CLIENTE') {
-                router.push('/eventtimeline');
-            } else if (role === 'PRESTADOR') {
-                router.push('/dashboardfreela');
-            } else if (role === 'ADMIN') {
-                router.push('/dashboard');
-            } else {
-                toast.error('Tipo de usuário inválido!');
+                const session = await sessionRes.json();
+                const role = session?.user?.role;
+                const userName = session?.user?.name || 'Usuário';
+
+                toast.success(`Login realizado com sucesso! Bem-vindo, ${userName}!`);
+
+                // Redirecionamento baseado no role
+                if (role === 'CLIENTE') {
+                    router.push('/eventtimeline');
+                } else if (role === 'PRESTADOR') {
+                    router.push('/dashboardfreela');
+                } else if (role === 'ADMIN') {
+                    router.push('/dashboard');
+                } else {
+                    toast.error(`Tipo de usuário inválido (${role || 'não definido'}). Entre em contato com o suporte.`);
+                }
+            } catch (sessionError) {
+                console.error('Erro ao buscar sessão:', sessionError);
+                toast.error('Login realizado, mas ocorreu um erro ao carregar seus dados. Tente recarregar a página.');
             }
         } catch (error) {
-            console.error(error);
-            toast.error('Erro ao conectar ao servidor');
+            console.error('Erro ao fazer login:', error);
+            
+            // Mensagens de erro mais específicas
+            if (error instanceof TypeError && error.message.includes('fetch')) {
+                toast.error('Erro de conexão. Verifique sua internet e tente novamente.');
+            } else if (error instanceof Error) {
+                toast.error(`Erro ao conectar ao servidor: ${error.message}`);
+            } else {
+                toast.error('Erro inesperado ao fazer login. Tente novamente em alguns instantes.');
+            }
         } finally {
             setIsLoading(false);
         }

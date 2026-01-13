@@ -37,6 +37,9 @@ type Conversation = {
     participantName: string;
     participantRole: string;
     lastMessage?: string;
+    lastMessageType?: 'text' | 'file' | 'audio' | 'image';
+    lastMessageFilename?: string;
+    lastMessageAudioDuration?: number;
     lastMessageTime?: Date;
     unreadCount: number;
     avatar?: string;
@@ -72,6 +75,79 @@ function truncateLastMessage(message: string | undefined, maxLength: number = 60
     }
     
     return cleaned;
+}
+
+// Função helper para formatar duração de áudio
+function formatAudioDuration(seconds: number | undefined): string {
+    if (!seconds) return '(0:00)';
+    
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    
+    if (mins > 0) {
+        return `(${mins}:${secs.toString().padStart(2, '0')})`;
+    }
+    return `(0:${secs.toString().padStart(2, '0')})`;
+}
+
+// Função helper para converter timestamp para Date ou número
+function getTimestampValue(timestamp: Date | string | undefined): number {
+    if (!timestamp) return 0;
+    if (timestamp instanceof Date) return timestamp.getTime();
+    if (typeof timestamp === 'string') {
+        const date = new Date(timestamp);
+        return isNaN(date.getTime()) ? 0 : date.getTime();
+    }
+    if (typeof timestamp === 'number') return timestamp;
+    return 0;
+}
+
+// Função helper para formatar a última mensagem para exibição
+function formatLastMessagePreview(conv: Conversation): string {
+    // Se tem tipo específico, formata de acordo (prioridade: sempre mostrar tipo de mídia)
+    if (conv.lastMessageType === 'file') {
+        return `📎 ${conv.lastMessageFilename || 'Arquivo'}`;
+    }
+    
+    if (conv.lastMessageType === 'audio') {
+        return `🎤 ${formatAudioDuration(conv.lastMessageAudioDuration)}`;
+    }
+    
+    if (conv.lastMessageType === 'image') {
+        // Se tem caption, mostra junto com o ícone
+        if (conv.lastMessage && conv.lastMessage.trim() !== '') {
+            return `📷 ${truncateLastMessage(conv.lastMessage, 40)}`;
+        }
+        return '📷 Foto';
+    }
+    
+    // Para texto ou se não tiver tipo definido mas tem mensagem, usa a mensagem original
+    if (conv.lastMessage && conv.lastMessage.trim() !== '') {
+        // Verifica se é base64 (imagem ou arquivo) e não mostra o conteúdo bruto
+        if (isBase64Image(conv.lastMessage)) {
+            // Se for imagem base64 mas não foi detectada como tipo image, mostra como foto
+            return '📷 Foto';
+        }
+        // Se a mensagem for muito longa (provavelmente base64 de arquivo), mostra indicador
+        if (conv.lastMessage.length > 200 && !conv.lastMessage.includes(' ')) {
+            return '📎 Arquivo';
+        }
+        return truncateLastMessage(conv.lastMessage);
+    }
+    
+    // Se tem tipo mas não tem mensagem, mostra o tipo genérico
+    if (conv.lastMessageType === 'text') {
+        return 'Mensagem de texto';
+    }
+    
+    // Se tem timestamp mas não tem mensagem, significa que há mensagens mas não conseguimos carregar
+    // Nesse caso, mostra um indicador genérico
+    if (conv.lastMessageTime) {
+        return 'Mensagem';
+    }
+    
+    // Fallback final - só retorna "Nenhuma mensagem" se realmente não tiver nada
+    return 'Nenhuma mensagem';
 }
 
 // Função helper para detectar se uma string é uma imagem base64
@@ -267,8 +343,73 @@ export default function ChatPage() {
             const res = await fetch('/api/whatsapp/chats');
             if (res.ok) {
                 const data = await res.json();
-                // Sempre atualiza a lista, mesmo em modo silencioso
-                setConversations(data.chats || []);
+                const newChats = (data.chats || []).map((chat: Conversation) => {
+                    // Normaliza lastMessageTime para sempre ser Date ou undefined
+                    if (chat.lastMessageTime) {
+                        if (typeof chat.lastMessageTime === 'string') {
+                            chat.lastMessageTime = new Date(chat.lastMessageTime);
+                        } else if (typeof chat.lastMessageTime === 'number') {
+                            chat.lastMessageTime = new Date(chat.lastMessageTime);
+                        }
+                        // Se já for Date, mantém como está
+                    }
+                    return chat;
+                });
+                
+                // Preserva a conversa selecionada e atualiza inteligentemente
+                setConversations((prevConversations) => {
+                    // Se é a primeira carga, retorna diretamente
+                    if (prevConversations.length === 0) {
+                        return newChats;
+                    }
+                    
+                    // Cria um mapa das conversas antigas para comparação
+                    const prevMap = new Map(prevConversations.map(conv => [conv.id, conv]));
+                    
+                    // Atualiza conversas existentes e adiciona novas
+                    const updatedChats = newChats.map((newChat: Conversation) => {
+                        const prevChat = prevMap.get(newChat.id);
+                        
+                        // Se é uma conversa nova, retorna diretamente
+                        if (!prevChat) {
+                            return newChat;
+                        }
+                        
+                        // Compara última mensagem para detectar mudanças
+                        const lastMessageChanged = 
+                            prevChat.lastMessage !== newChat.lastMessage ||
+                            prevChat.lastMessageType !== newChat.lastMessageType ||
+                            getTimestampValue(prevChat.lastMessageTime) !== getTimestampValue(newChat.lastMessageTime);
+                        
+                        // Se a última mensagem mudou, atualiza completamente
+                        if (lastMessageChanged) {
+                            return newChat;
+                        }
+                        
+                        // Se não mudou, preserva a conversa anterior (evita re-render desnecessário)
+                        // Mas atualiza campos que podem ter mudado (unreadCount, etc)
+                        return {
+                            ...prevChat,
+                            unreadCount: newChat.unreadCount,
+                            archived: newChat.archived,
+                            avatar: newChat.avatar,
+                            participantName: newChat.participantName,
+                        };
+                    });
+                    
+                    // Adiciona conversas novas que não estavam na lista anterior
+                    const existingIds = new Set(newChats.map((c: Conversation) => c.id));
+                    const newConversations = prevConversations.filter(conv => !existingIds.has(conv.id));
+                    
+                    // Ordena por última mensagem (mais recente primeiro)
+                    const sorted = [...updatedChats, ...newConversations].sort((a, b) => {
+                        const timeA = getTimestampValue(a.lastMessageTime);
+                        const timeB = getTimestampValue(b.lastMessageTime);
+                        return timeB - timeA; // Descendente (mais recente primeiro)
+                    });
+                    
+                    return sorted;
+                });
                 
                 // Reset contador de erros quando sucesso
                 if (consecutiveErrorsRef.current > 0) {
@@ -720,6 +861,11 @@ export default function ChatPage() {
 
             setMessages([...messages, newMessage]);
             setMessageText('');
+
+            // Atualiza a lista de conversas para refletir a nova última mensagem
+            setTimeout(() => {
+                loadConversations(true); // Atualização silenciosa
+            }, 500);
 
             // Recarrega as mensagens para garantir sincronização (sem polling para evitar conflito)
             setTimeout(() => {
@@ -1242,19 +1388,14 @@ export default function ChatPage() {
                                                         )}
                                                     </div>
                                                     <div className="flex items-center gap-2 min-w-0">
-                                                        {conv.lastMessage && conv.lastMessage.trim() !== '' ? (
-                                                            <p className={`text-sm truncate flex-1 min-w-0 ${
-                                                                conv.unreadCount > 0 
-                                                                    ? 'text-foreground font-medium' 
-                                                                    : 'text-muted-foreground'
-                                                            }`} title={conv.lastMessage}>
-                                                                {truncateLastMessage(conv.lastMessage)}
-                                                            </p>
-                                                        ) : (
-                                                            <p className="text-sm text-muted-foreground/60 italic">
-                                                                Nenhuma mensagem
-                                                            </p>
-                                                        )}
+                                                        <p className={`text-sm truncate flex-1 min-w-0 ${
+                                                            conv.unreadCount > 0 
+                                                                ? 'text-foreground font-medium' 
+                                                                : 'text-muted-foreground'
+                                                        } ${formatLastMessagePreview(conv) === 'Nenhuma mensagem' ? 'italic text-muted-foreground/60' : ''}`} 
+                                                        title={conv.lastMessage || formatLastMessagePreview(conv)}>
+                                                            {formatLastMessagePreview(conv)}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1568,26 +1709,89 @@ export default function ChatPage() {
             {/* Modal de Imagem em Tela Cheia */}
             {selectedImage && (
                 <div 
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-sm"
+                    className="fixed inset-0 z-[9999] bg-black"
                     onClick={() => setSelectedImage(null)}
+                    style={{ 
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        width: '100vw',
+                        height: '100vh',
+                        overflow: 'hidden',
+                        zIndex: 9999,
+                        margin: 0,
+                        padding: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
                 >
-                    <div className="relative w-full h-full flex items-center justify-center p-4">
-                        {/* Botão de Fechar */}
-                        <button
-                            onClick={() => setSelectedImage(null)}
-                            className="absolute top-4 right-4 z-10 p-3 rounded-full bg-black/70 hover:bg-black/90 text-white transition-colors shadow-lg"
-                            aria-label="Fechar imagem"
-                        >
-                            <X className="h-6 w-6" />
-                        </button>
-                        
-                        {/* Imagem Ampliada */}
+                    {/* Botão de Fechar */}
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImage(null);
+                        }}
+                        className="fixed top-4 right-4 z-[10000] p-3 rounded-full bg-black/80 hover:bg-black text-white transition-colors shadow-lg"
+                        aria-label="Fechar imagem"
+                        style={{ zIndex: 10000 }}
+                    >
+                        <X className="h-6 w-6" />
+                    </button>
+                    
+                    {/* Container da imagem para manter qualidade original */}
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '100%',
+                            height: '100%',
+                            minWidth: 'fit-content',
+                            minHeight: 'fit-content'
+                        }}
+                    >
+                        {/* Imagem Ampliada em Tela Cheia - Mantém qualidade e resolução original */}
                         <img
                             src={selectedImage}
                             alt="Imagem ampliada"
-                            className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
-                            style={{ maxWidth: '98vw', maxHeight: '98vh' }}
+                            style={{ 
+                                maxWidth: 'calc(100vw - 40px)',
+                                maxHeight: 'calc(100vh - 40px)',
+                                width: 'auto',
+                                height: 'auto',
+                                objectFit: 'contain',
+                                display: 'block',
+                                imageRendering: 'auto',
+                                WebkitBackfaceVisibility: 'hidden',
+                                WebkitTransform: 'translateZ(0)',
+                                transform: 'translateZ(0)',
+                                userSelect: 'none',
+                                WebkitUserSelect: 'none',
+                                pointerEvents: 'auto'
+                            }}
                             onClick={(e) => e.stopPropagation()}
+                            loading="eager"
+                            draggable={false}
+                            onLoad={(e) => {
+                                // Garante que a imagem seja renderizada em sua resolução original
+                                const img = e.target as HTMLImageElement;
+                                // Se a imagem for menor que a tela, exibe em tamanho natural
+                                if (img.naturalWidth && img.naturalHeight && typeof window !== 'undefined') {
+                                    const maxWidth = window.innerWidth - 40;
+                                    const maxHeight = window.innerHeight - 40;
+                                    
+                                    if (img.naturalWidth <= maxWidth && img.naturalHeight <= maxHeight) {
+                                        img.style.width = `${img.naturalWidth}px`;
+                                        img.style.height = `${img.naturalHeight}px`;
+                                        img.style.maxWidth = `${img.naturalWidth}px`;
+                                        img.style.maxHeight = `${img.naturalHeight}px`;
+                                    }
+                                }
+                            }}
                         />
                     </div>
                 </div>
