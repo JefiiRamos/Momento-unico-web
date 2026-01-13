@@ -210,6 +210,184 @@ function convertBase64ToDataUrl(base64: string, mimeType: string = 'image/jpeg')
     return `data:${mimeType};base64,${cleaned}`;
 }
 
+// Componente para renderizar imagens com alta qualidade (estilo WhatsApp Web)
+const ImageMessage = ({ 
+    message, 
+    onImageClick, 
+    loadHighQualityImage,
+    highQualityImages,
+    chatId
+}: { 
+    message: Message; 
+    onImageClick: (url: string) => void;
+    loadHighQualityImage: (messageId: string, currentImageUrl: string, chatId?: string) => Promise<string | null>;
+    highQualityImages: Map<string, string>;
+    chatId?: string;
+}) => {
+    const [imageUrl, setImageUrl] = useState<string>(message.imageUrl || '');
+    const [isLoadingHQ, setIsLoadingHQ] = useState(false);
+    const [hasLoadedHQ, setHasLoadedHQ] = useState(false);
+    const imgRef = useRef<HTMLImageElement | null>(null);
+    const loadedDimensionsRef = useRef<{ width: number; height: number } | null>(null);
+
+    useEffect(() => {
+        // Inicializa com imagem do cache se disponível
+        if (message.messageId && highQualityImages.has(message.messageId)) {
+            const hqUrl = highQualityImages.get(message.messageId);
+            if (hqUrl) {
+                setImageUrl(hqUrl);
+                setHasLoadedHQ(true);
+                return;
+            }
+        }
+        
+        // Se a imagem já é uma URL do Firebase ou HTTP, não precisa carregar em alta qualidade
+        const currentUrl = message.imageUrl || '';
+        if (currentUrl.startsWith('https://storage.googleapis.com') || 
+            currentUrl.startsWith('https://') || 
+            currentUrl.startsWith('http://')) {
+            // Já está em alta qualidade, não precisa carregar
+            setImageUrl(currentUrl);
+            return;
+        }
+
+        // Define imagem inicial
+        setImageUrl(currentUrl);
+
+        // Verifica se já tem versão em alta qualidade no cache (após definir inicial)
+        if (message.messageId && highQualityImages.has(message.messageId)) {
+            const hqUrl = highQualityImages.get(message.messageId);
+            if (hqUrl && hqUrl !== currentUrl) {
+                // Usa setTimeout para garantir que a mudança seja após o render inicial
+                setTimeout(() => {
+                    setImageUrl(hqUrl);
+                    setHasLoadedHQ(true);
+                    // Reseta dimensões para permitir novo cálculo
+                    loadedDimensionsRef.current = null;
+                }, 0);
+            }
+        } else if (message.messageId && !hasLoadedHQ && !isLoadingHQ && message.messageId.trim() !== '') {
+            // Carrega versão em alta qualidade em background (apenas uma vez)
+            setIsLoadingHQ(true);
+            loadHighQualityImage(message.messageId, message.imageUrl || '', chatId)
+                .then((hqUrl) => {
+                    if (hqUrl && hqUrl !== message.imageUrl) {
+                        // Usa setTimeout para garantir que a mudança seja suave
+                        setTimeout(() => {
+                            setImageUrl(hqUrl);
+                            setHasLoadedHQ(true);
+                            // Reseta dimensões para permitir novo cálculo
+                            loadedDimensionsRef.current = null;
+                        }, 0);
+                    } else {
+                        // Se não retornou uma URL diferente, marca como tentado
+                        setHasLoadedHQ(true);
+                    }
+                })
+                .catch(() => {
+                    // Se falhar, marca como tentado para não tentar novamente
+                    setHasLoadedHQ(true);
+                })
+                .finally(() => {
+                    setIsLoadingHQ(false);
+                });
+        }
+    }, [message.messageId, message.imageUrl, highQualityImages, hasLoadedHQ, isLoadingHQ, loadHighQualityImage]);
+
+    return (
+        <div 
+            className="mb-2 rounded-lg overflow-hidden cursor-pointer group relative"
+            onClick={() => onImageClick(imageUrl)}
+            style={{ 
+                width: '100%',
+                maxWidth: '100%',
+                display: 'block',
+                borderRadius: '7.5px',
+                overflow: 'hidden',
+            }}
+        >
+            <img
+                ref={(el) => {
+                    imgRef.current = el;
+                }}
+                src={imageUrl}
+                alt={message.filename || 'Imagem'}
+                className="transition-opacity duration-200 group-hover:opacity-95"
+                style={{ 
+                    objectFit: 'contain',
+                    width: '100%',
+                    height: 'auto',
+                    display: 'block',
+                    maxWidth: '500px',
+                    maxHeight: '500px',
+                    borderRadius: '7.5px',
+                    // Propriedades para melhor qualidade de renderização
+                    WebkitBackfaceVisibility: 'hidden',
+                    WebkitTransform: 'translateZ(0)',
+                    transform: 'translateZ(0)',
+                    backfaceVisibility: 'hidden',
+                    // Força renderização em alta qualidade - evita compressão
+                    WebkitFontSmoothing: 'antialiased',
+                    MozOsxFontSmoothing: 'grayscale',
+                    imageRendering: 'auto',
+                }}
+                onLoad={(e) => {
+                    const img = e.target as HTMLImageElement;
+                    
+                    // Evita re-aplicar estilos se já foi aplicado (previne blur)
+                    if (loadedDimensionsRef.current) {
+                        const { width, height } = loadedDimensionsRef.current;
+                        if (img.style.width === `${width}px` && img.style.height === `${height}px`) {
+                            return;
+                        }
+                    }
+                    
+                    // Tamanho fixo máximo para todas as imagens (como WhatsApp Web)
+                    const MAX_WIDTH = 500;
+                    const MAX_HEIGHT = 500;
+                    
+                    if (img.naturalWidth && img.naturalHeight) {
+                        const aspectRatio = img.naturalWidth / img.naturalHeight;
+                        
+                        // Calcula dimensões mantendo proporção, mas limitando ao máximo
+                        let finalWidth = MAX_WIDTH;
+                        let finalHeight = MAX_WIDTH / aspectRatio;
+                        
+                        // Se a altura exceder o máximo, ajusta pela altura
+                        if (finalHeight > MAX_HEIGHT) {
+                            finalHeight = MAX_HEIGHT;
+                            finalWidth = MAX_HEIGHT * aspectRatio;
+                        }
+                        
+                        // Aplica dimensões fixas mantendo qualidade e proporção
+                        img.style.width = `${finalWidth}px`;
+                        img.style.height = `${finalHeight}px`;
+                        img.style.maxWidth = `${finalWidth}px`;
+                        img.style.maxHeight = `${finalHeight}px`;
+                        img.style.objectFit = 'contain';
+                        
+                        // Força renderização em alta qualidade
+                        img.style.imageRendering = 'auto';
+                        
+                        // Salva dimensões para evitar re-aplicação
+                        loadedDimensionsRef.current = { width: finalWidth, height: finalHeight };
+                    }
+                }}
+                onError={(e) => {
+                    // Se falhar ao carregar, tenta usar a imagem original
+                    if (imageUrl !== message.imageUrl) {
+                        setImageUrl(message.imageUrl || '');
+                    } else {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                    }
+                }}
+                loading="lazy"
+                decoding="async"
+            />
+        </div>
+    );
+};
+
 export default function ChatPage() {
     const { data: session, status } = useSession();
     const router = useRouter();
@@ -221,6 +399,33 @@ export default function ChatPage() {
     const [showArchived, setShowArchived] = useState(false); // Controla exibição de arquivados
     const [uploadingFile, setUploadingFile] = useState(false); // Controla upload de arquivo
     const [selectedImage, setSelectedImage] = useState<string | null>(null); // Imagem selecionada para visualização em tela cheia
+    // Função para carregar cache do localStorage
+    const loadImageCacheFromStorage = (): Map<string, string> => {
+        if (typeof window === 'undefined') return new Map();
+        try {
+            const cached = localStorage.getItem('whatsapp_hq_images');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                return new Map(Object.entries(parsed));
+            }
+        } catch (error) {
+            console.error('Erro ao carregar cache de imagens:', error);
+        }
+        return new Map();
+    };
+
+    // Função para salvar cache no localStorage
+    const saveImageCacheToStorage = (cache: Map<string, string>) => {
+        if (typeof window === 'undefined') return;
+        try {
+            const obj = Object.fromEntries(cache);
+            localStorage.setItem('whatsapp_hq_images', JSON.stringify(obj));
+        } catch (error) {
+            console.error('Erro ao salvar cache de imagens:', error);
+        }
+    };
+
+    const [highQualityImages, setHighQualityImages] = useState<Map<string, string>>(() => loadImageCacheFromStorage()); // Cache de imagens em alta qualidade
     const fileInputRef = useRef<HTMLInputElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -491,6 +696,37 @@ export default function ChatPage() {
         return matchesSearch && matchesArchiveFilter;
     });
 
+    // Função para buscar imagens do banco de dados
+    const fetchImagesFromDatabase = async (messageIds: string[]): Promise<Map<string, string>> => {
+        if (messageIds.length === 0) return new Map();
+        
+        try {
+            const res = await fetch('/api/whatsapp/images-from-db', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ messageIds }),
+            });
+            
+            if (res.ok) {
+                const data = await res.json();
+                const imageMap = new Map<string, string>();
+                if (data.images) {
+                    data.images.forEach((item: { messageId: string; fileUrl: string }) => {
+                        if (item.messageId && item.fileUrl) {
+                            imageMap.set(item.messageId, item.fileUrl);
+                        }
+                    });
+                }
+                return imageMap;
+            }
+        } catch (error) {
+            console.error('Erro ao buscar imagens do banco:', error);
+        }
+        return new Map();
+    };
+
     const loadMessages = async (conversationId: string, isPolling: boolean = false) => {
         // Evita múltiplas requisições simultâneas
         if (isLoadingMessagesRef.current) return;
@@ -508,6 +744,42 @@ export default function ChatPage() {
             const res = await fetch(`/api/whatsapp/messages?chatId=${encodeURIComponent(chatId)}&amount=50`);
             if (res.ok) {
                 const data = await res.json();
+                
+                // Primeiro, coleta todos os messageIds de imagens
+                const imageMessageIds: string[] = [];
+                (data.messages || []).forEach((msg: any) => {
+                    const msgType = msg.type || '';
+                    const mimeType = msg.mimetype || msg.document?.mimetype || msg.video?.mimetype || msg.audio?.mimetype || msg.image?.mimetype || '';
+                    const hasMedia = msgType !== 'chat' && msgType !== 'text' && (
+                        msg.hasMedia || 
+                        msgType === 'image' || 
+                        mimeType.startsWith('image/')
+                    );
+                    const isFile = msgType === 'document' || 
+                        msgType === 'video' || 
+                        msgType === 'audio' || 
+                        msgType === 'ptt' ||
+                        mimeType === 'application/pdf' ||
+                        (mimeType.startsWith('application/') && msgType !== 'chat' && msgType !== 'text') ||
+                        (mimeType.startsWith('video/') && msgType !== 'chat' && msgType !== 'text') ||
+                        (mimeType.startsWith('audio/') && msgType !== 'chat' && msgType !== 'text');
+                    const isImage = !isFile && (
+                        msgType === 'image' || 
+                        msgType === 'sticker' || 
+                        mimeType.startsWith('image/') ||
+                        isBase64Image(msg.body || '')
+                    );
+                    
+                    if (hasMedia && isImage) {
+                        const messageIdStr = typeof msg.id === 'string' ? msg.id : (msg.id?.id || msg.id?._serialized || String(msg.id));
+                        if (messageIdStr) {
+                            imageMessageIds.push(messageIdStr);
+                        }
+                    }
+                });
+                
+                // Busca imagens do banco de dados
+                const dbImages = await fetchImagesFromDatabase(imageMessageIds);
                 
                 // Transforma as mensagens do formato wppconnect para o formato esperado
                 const formattedMessages: Message[] = (data.messages || []).map((msg: any) => {
@@ -563,13 +835,20 @@ export default function ChatPage() {
                     let text: string = '';
                     
                     if (hasMedia && isImage) {
-                        // Para imagens: apenas usa mediaUrl ou body (base64)
-                        // deprecatedMms3Url/directPath NÃO funcionam para exibir imagens diretamente
-                        if (mediaUrl && mediaUrl !== body) {
-                            imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, mimeType || 'image/jpeg');
-                        } else if (isBase64Image(body)) {
-                            // Se não tem mediaUrl mas o body é imagem, usa o body
-                            imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
+                        // O WPPConnect retorna msg.id como string (já serializado)
+                        const messageIdStr = typeof msg.id === 'string' ? msg.id : (msg.id?.id || msg.id?._serialized || String(msg.id));
+                        
+                        // PRIMEIRO: Verifica se tem a imagem em alta qualidade no banco
+                        if (messageIdStr && dbImages.has(messageIdStr)) {
+                            imageUrl = dbImages.get(messageIdStr);
+                        } else {
+                            // Se não tem no banco, usa a versão do WPPConnect
+                            if (mediaUrl && mediaUrl !== body) {
+                                imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, mimeType || 'image/jpeg');
+                            } else if (isBase64Image(body)) {
+                                // Se não tem mediaUrl mas o body é imagem, usa o body
+                                imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
+                            }
                         }
                         // Texto é apenas a caption se houver
                         text = caption || '';
@@ -1255,6 +1534,120 @@ export default function ChatPage() {
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
+    // Função para carregar imagem em alta qualidade usando messageId
+    const loadHighQualityImage = async (messageId: string, currentImageUrl: string, chatId?: string): Promise<string | null> => {
+        // Validação: se não tem messageId válido, retorna null
+        if (!messageId || messageId.trim() === '') {
+            return null;
+        }
+
+        // Se já está no cache, retorna
+        if (highQualityImages.has(messageId)) {
+            return highQualityImages.get(messageId) || null;
+        }
+
+        // Se a imagem atual já é uma URL do Firebase ou parece ser de alta qualidade, não precisa carregar
+        if (currentImageUrl.startsWith('https://storage.googleapis.com') || 
+            currentImageUrl.startsWith('https://') || 
+            currentImageUrl.startsWith('http://')) {
+            // Adiciona ao cache para evitar tentativas futuras
+            const newCache = new Map(highQualityImages).set(messageId, currentImageUrl);
+            setHighQualityImages(newCache);
+            saveImageCacheToStorage(newCache);
+            return currentImageUrl;
+        }
+
+        try {
+            const res = await fetch('/api/whatsapp/download-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ messageId: String(messageId) }),
+            });
+
+            if (!res.ok) {
+                // Se for erro 404 (mensagem não encontrada), não tenta mais para este messageId
+                if (res.status === 404) {
+                    // Marca como tentado para não tentar novamente
+                    setHighQualityImages(prev => new Map(prev).set(messageId, currentImageUrl));
+                    return null;
+                }
+                return null;
+            }
+
+            const data = await res.json();
+            
+            // Verifica se há erro na resposta (mesmo com status 200)
+            if (data.error || data.status === false) {
+                // Se a mensagem não foi encontrada, marca como tentado
+                if (data.error?.includes('not found') || 
+                    data.error?.includes('não encontrada') ||
+                    data.reason === 'message_not_found') {
+                    setHighQualityImages(prev => new Map(prev).set(messageId, currentImageUrl));
+                    return null;
+                }
+                return null;
+            }
+            
+            // Se veio do banco de dados com fileUrl, usa ele
+            if (data.fromDatabase && data.fileUrl) {
+                const newCache = new Map(highQualityImages).set(messageId, data.fileUrl);
+                setHighQualityImages(newCache);
+                saveImageCacheToStorage(newCache);
+                return data.fileUrl;
+            }
+            
+            // Se tem base64, salva no banco e retorna a URL do Firebase
+            if (data.base64) {
+                const mimeType = data.mimetype || 'image/jpeg';
+                
+                    // Salva a imagem no banco de dados
+                    try {
+                        const saveRes = await fetch('/api/whatsapp/save-image', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                messageId: messageId,
+                                base64: data.base64,
+                                mimeType: mimeType,
+                                filename: 'imagem.jpg',
+                                chatId: chatId,
+                            }),
+                        });
+                    
+                    if (saveRes.ok) {
+                        const saveData = await saveRes.json();
+                        if (saveData.fileUrl) {
+                            // Usa a URL do Firebase salva no banco
+                            const newCache = new Map(highQualityImages).set(messageId, saveData.fileUrl);
+                            setHighQualityImages(newCache);
+                            saveImageCacheToStorage(newCache);
+                            return saveData.fileUrl;
+                        }
+                    }
+                } catch (saveError) {
+                    console.error('Erro ao salvar imagem no banco:', saveError);
+                }
+                
+                // Se falhar ao salvar no banco, usa data URL como fallback
+                const dataUrl = `data:${mimeType};base64,${data.base64}`;
+                const newCache = new Map(highQualityImages).set(messageId, dataUrl);
+                setHighQualityImages(newCache);
+                saveImageCacheToStorage(newCache);
+                return dataUrl;
+            }
+
+            return null;
+        } catch (error) {
+            // Erro silencioso - não loga para evitar spam no console
+            // Apenas retorna null para usar a imagem original
+            return null;
+        }
+    };
+
     const getSidebar = () => {
         if (!session?.user?.role) return null;
         
@@ -1407,13 +1800,13 @@ export default function ChatPage() {
                     </div>
 
                     {/* Área de Chat */}
-                    <div className="flex-1 flex flex-col bg-gradient-to-br from-background via-background to-muted/20">
+                    <div className="flex-1 flex flex-col bg-[#efeae2]">
                         {selectedConversation ? (
                             <>
                                 {/* Cabeçalho do Chat */}
-                                <div className="p-4 border-b border-border/50 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 flex items-center justify-between shadow-sm">
+                                <div className="px-4 py-3 border-b border-[#e4e6eb] bg-white flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+                                        <Avatar className="h-10 w-10">
                                             {conversations.find((c) => c.id === selectedConversation)?.avatar ? (
                                                 <AvatarImage 
                                                     src={conversations.find((c) => c.id === selectedConversation)!.avatar!}
@@ -1421,7 +1814,7 @@ export default function ChatPage() {
                                                     className="object-cover"
                                                 />
                                             ) : null}
-                                            <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/40 text-primary font-semibold">
+                                            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
                                                 {conversations
                                                     .find((c) => c.id === selectedConversation)
                                                     ?.participantName.split(' ')
@@ -1432,42 +1825,31 @@ export default function ChatPage() {
                                             </AvatarFallback>
                                         </Avatar>
                                         <div>
-                                            <p className="font-semibold text-foreground">
+                                            <p className="font-medium text-[#111b21] text-[16px]">
                                                 {conversations.find(
                                                     (c) => c.id === selectedConversation
                                                 )?.participantName || 'Usuário'}
                                             </p>
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="text-xs text-[#667781]">
                                                 {conversations.find(
                                                     (c) => c.id === selectedConversation
                                                 )?.participantRole || ''}
                                             </p>
                                         </div>
                                     </div>
-                                    {/* <div className="flex items-center gap-1">
-                                        <Button variant="ghost" size="icon" className="hover:bg-accent/80">
-                                            <Phone className="h-5 w-5" />
-                                        </Button>
-                                        <Button variant="ghost" size="icon" className="hover:bg-accent/80">
-                                            <Video className="h-5 w-5" />
-                                        </Button>
-                                        <Button variant="ghost" size="icon" className="hover:bg-accent/80">
-                                            <MoreVertical className="h-5 w-5" />
-                                        </Button>
-                                    </div> */}
                                 </div>
 
                                 {/* Mensagens */}
-                                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-background via-background/95 to-muted/10">
+                                <div className="flex-1 overflow-y-auto px-4 py-2 bg-[#efeae2]">
                                     {messages.length === 0 ? (
-                                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                                        <div className="flex flex-col items-center justify-center h-full text-center text-[#667781]">
                                             <div className="mb-4 w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
                                                 <Phone className="h-8 w-8 text-primary/60" />
                                             </div>
-                                            <p className="text-lg font-medium mb-2">
+                                            <p className="text-lg font-medium mb-2 text-[#111b21]">
                                                 Nenhuma mensagem ainda
                                             </p>
-                                            <p className="text-sm text-muted-foreground/70">
+                                            <p className="text-sm text-[#667781]">
                                                 Envie uma mensagem para iniciar a conversa
                                             </p>
                                         </div>
@@ -1479,64 +1861,35 @@ export default function ChatPage() {
                                             return (
                                                 <div
                                                     key={message.id}
-                                                    className={`flex ${
+                                                    className={`flex mb-1 ${
                                                         isOwnMessage
                                                             ? 'justify-end'
                                                             : 'justify-start'
                                                     }`}
                                                 >
                                                     <div
-                                                        className={`${message.imageUrl ? 'max-w-[95%] w-full' : 'max-w-[70%]'} ${message.imageUrl ? '' : 'px-4 py-2'} ${message.imageUrl ? '' : 'min-w-0'} rounded-2xl shadow-sm ${
+                                                        className={`${message.imageUrl ? 'max-w-[65%]' : 'max-w-[65%]'} ${message.imageUrl ? '' : 'px-2 py-1.5'} ${message.imageUrl ? '' : 'min-w-0'} ${
                                                             isOwnMessage
-                                                                ? 'bg-primary text-primary-foreground rounded-br-sm'
-                                                                : 'bg-card border border-border/50 text-foreground rounded-bl-sm'
+                                                                ? 'bg-primary text-primary-foreground rounded-lg rounded-br-md'
+                                                                : 'bg-white text-[#111b21] rounded-lg rounded-bl-md shadow-sm'
                                                         }`}
-                                                        style={message.imageUrl ? { padding: '8px', minWidth: 'auto' } : undefined}
+                                                        style={message.imageUrl ? { padding: '4px', minWidth: 'auto' } : undefined}
                                                     >
                                                         {!isOwnMessage && (
-                                                            <p className="text-xs font-semibold mb-1 opacity-80">
+                                                            <p className="text-xs font-semibold mb-0.5 text-primary">
                                                                 {message.senderName}
                                                             </p>
                                                         )}
                                                         
                                                         {/* Renderiza imagem se houver (mas NÃO se for PDF ou arquivo) */}
                                                         {message.imageUrl && message.fileType !== 'file' && (
-                                                            <div 
-                                                                className="mb-2 rounded-lg overflow-hidden cursor-pointer" 
-                                                                onClick={() => setSelectedImage(message.imageUrl || null)}
-                                                                style={{ 
-                                                                    width: '100%',
-                                                                    maxWidth: '1200px',
-                                                                    display: 'block'
-                                                                }}
-                                                            >
-                                                                <img
-                                                                    src={message.imageUrl}
-                                                                    alt={message.filename || 'Imagem'}
-                                                                    className="rounded-lg hover:opacity-90 transition-opacity"
-                                                                    style={{ 
-                                                                        objectFit: 'contain',
-                                                                        maxHeight: '80vh',
-                                                                        width: '100%',
-                                                                        maxWidth: '1200px',
-                                                                        height: 'auto',
-                                                                        display: 'block',
-                                                                        minHeight: '100px' // Evita que a imagem comece muito grande
-                                                                    }}
-                                                                    onLoad={(e) => {
-                                                                        // Força manter o tamanho após carregar
-                                                                        const img = e.target as HTMLImageElement;
-                                                                        img.style.width = '100%';
-                                                                        img.style.maxWidth = '1200px';
-                                                                        img.style.height = 'auto';
-                                                                        img.style.minHeight = '100px';
-                                                                    }}
-                                                                    onError={(e) => {
-                                                                        // Se falhar ao carregar, esconde a imagem
-                                                                        (e.target as HTMLImageElement).style.display = 'none';
-                                                                    }}
-                                                                />
-                                                            </div>
+                                                            <ImageMessage 
+                                                                message={message}
+                                                                onImageClick={(url) => setSelectedImage(url)}
+                                                                loadHighQualityImage={loadHighQualityImage}
+                                                                highQualityImages={highQualityImages}
+                                                                chatId={conversations.find((c) => c.id === selectedConversation)?.participantId}
+                                                            />
                                                         )}
                                                         
                                                         {/* Renderiza arquivo se houver (e não for imagem) */}
@@ -1579,16 +1932,16 @@ export default function ChatPage() {
                                                         
                                                         {/* Renderiza texto da mensagem se houver (caption da imagem ou texto normal) */}
                                                         {message.text && message.text.trim() && (
-                                                            <p className="text-sm whitespace-pre-wrap" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                                                            <p className="text-sm whitespace-pre-wrap leading-relaxed" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                                                                 {message.text}
                                                             </p>
                                                         )}
-                                                        <div className="flex items-center justify-end gap-1 mt-1">
+                                                        <div className="flex items-center justify-end gap-1 mt-0.5">
                                                             <p
-                                                                className={`text-[11px] ${
+                                                                className={`text-[11px] leading-none ${
                                                                     isOwnMessage
                                                                         ? 'text-primary-foreground/70'
-                                                                        : 'text-muted-foreground'
+                                                                        : 'text-[#667781]'
                                                                 }`}
                                                             >
                                                                 {format(
@@ -1598,7 +1951,7 @@ export default function ChatPage() {
                                                                 )}
                                                             </p>
                                                             {isOwnMessage && (
-                                                                <span className={`text-[11px] ${
+                                                                <span className={`text-[11px] leading-none ${
                                                                     message.isRead 
                                                                         ? 'text-primary-foreground/70' 
                                                                         : 'text-primary-foreground/50'
@@ -1616,15 +1969,15 @@ export default function ChatPage() {
                                 </div>
 
                                 {/* Input de Mensagem */}
-                                <div className="p-4 border-t border-border/50 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+                                <div className="px-4 py-2 border-t border-[#e4e6eb] bg-white">
                                     <div className="flex items-center gap-2">
                                         <Button 
                                             variant="ghost" 
                                             size="icon" 
                                             onClick={handleFileClick}
-                                            className="hover:bg-accent/80"
+                                            className="hover:bg-[#f0f2f5] text-[#54656f]"
                                         >
-                                            <Paperclip className="h-5 w-5" />
+                                            <Paperclip className="h-6 w-6" />
                                         </Button>
                                         <input
                                             ref={fileInputRef}
@@ -1637,9 +1990,9 @@ export default function ChatPage() {
                                             variant="ghost" 
                                             size="icon"
                                             onClick={handleImageClick}
-                                            className="hover:bg-accent/80"
+                                            className="hover:bg-[#f0f2f5] text-[#54656f]"
                                         >
-                                            <Camera className="h-5 w-5" />
+                                            <Camera className="h-6 w-6" />
                                         </Button>
                                         <input
                                             ref={imageInputRef}
@@ -1664,21 +2017,21 @@ export default function ChatPage() {
                                                         handleSendMessage();
                                                     }
                                                 }}
-                                                className="pr-10 bg-background/50 border-border/50 focus:border-primary/50 rounded-full"
+                                                className="pr-10 bg-white border-[#e4e6eb] text-[#111b21] placeholder:text-[#667781] focus:border-[#e4e6eb] rounded-lg h-11"
                                             />
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
-                                                className="absolute right-1 top-1/2 transform -translate-y-1/2 hover:bg-accent/80"
+                                                className="absolute right-1 top-1/2 transform -translate-y-1/2 hover:bg-[#f0f2f5] text-[#54656f]"
                                             >
-                                                <Smile className="h-5 w-5" />
+                                                <Smile className="h-6 w-6" />
                                             </Button>
                                         </div>
                                         <Button
                                             onClick={() => handleSendMessage()}
                                             disabled={(!messageText.trim() && !uploadingFile) || uploadingFile}
                                             size="icon"
-                                            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full h-11 w-11 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             <Send className="h-5 w-5" />
                                         </Button>
@@ -1686,17 +2039,17 @@ export default function ChatPage() {
                                 </div>
                             </>
                         ) : (
-                            <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-background via-background/95 to-muted/20">
-                                <div className="text-center text-muted-foreground px-8">
+                            <div className="flex-1 flex items-center justify-center bg-[#efeae2]">
+                                <div className="text-center text-[#667781] px-8">
                                     <div className="mb-6 flex justify-center">
                                         <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center shadow-lg">
                                             <Phone className="h-12 w-12 text-primary/60" />
                                         </div>
                                     </div>
-                                    <h3 className="text-2xl font-bold text-foreground mb-3">
+                                    <h3 className="text-2xl font-bold text-[#111b21] mb-3">
                                         Selecione uma conversa
                                     </h3>
-                                    <p className="text-muted-foreground/80 max-w-md">
+                                    <p className="text-[#667781] max-w-md">
                                         Escolha uma conversa da lista para começar a conversar
                                     </p>
                                 </div>
@@ -1709,7 +2062,7 @@ export default function ChatPage() {
             {/* Modal de Imagem em Tela Cheia */}
             {selectedImage && (
                 <div 
-                    className="fixed inset-0 z-[9999] bg-black"
+                    className="fixed inset-0 z-[9999] bg-black/95"
                     onClick={() => setSelectedImage(null)}
                     style={{ 
                         position: 'fixed',
@@ -1765,13 +2118,15 @@ export default function ChatPage() {
                                 height: 'auto',
                                 objectFit: 'contain',
                                 display: 'block',
-                                imageRendering: 'auto',
                                 WebkitBackfaceVisibility: 'hidden',
                                 WebkitTransform: 'translateZ(0)',
                                 transform: 'translateZ(0)',
+                                backfaceVisibility: 'hidden',
                                 userSelect: 'none',
                                 WebkitUserSelect: 'none',
-                                pointerEvents: 'auto'
+                                pointerEvents: 'auto',
+                                // Força renderização em alta qualidade
+                                imageRendering: 'auto',
                             }}
                             onClick={(e) => e.stopPropagation()}
                             loading="eager"
@@ -1779,6 +2134,7 @@ export default function ChatPage() {
                             onLoad={(e) => {
                                 // Garante que a imagem seja renderizada em sua resolução original
                                 const img = e.target as HTMLImageElement;
+                                img.style.imageRendering = 'auto';
                                 // Se a imagem for menor que a tela, exibe em tamanho natural
                                 if (img.naturalWidth && img.naturalHeight && typeof window !== 'undefined') {
                                     const maxWidth = window.innerWidth - 40;
