@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 import { prisma } from '@/lib/prisma';
 
-const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3001';
+const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
 
 export async function POST(req: Request) {
     try {

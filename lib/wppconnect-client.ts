@@ -4,7 +4,7 @@
  * Este arquivo centraliza todas as chamadas para o servidor wppconnect-momento-unico
  */
 
-const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3001';
+const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
 const DEFAULT_SESSION = process.env.WPPCONNECT_SESSION || 'default';
 
 interface WppConnectResponse<T = any> {
@@ -109,7 +109,7 @@ class WppConnectClient {
                 return {
                     status: false,
                     connectionState: 'DISCONNECTED',
-                    message: 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3001.',
+                    message: 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3007.',
                 };
             }
             
@@ -180,7 +180,7 @@ class WppConnectClient {
         } catch (error: any) {
             console.error('Erro ao criar sessão:', error);
             if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
-                throw new Error('Servidor WPPConnect não está disponível. Inicie o servidor na porta 3001 antes de conectar.');
+                throw new Error('Servidor WPPConnect não está disponível. Inicie o servidor na porta 3007 antes de conectar.');
             }
             throw error;
         }
