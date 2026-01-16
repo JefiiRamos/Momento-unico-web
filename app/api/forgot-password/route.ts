@@ -71,22 +71,73 @@ export async function POST(req: Request) {
         try {
             await sendPasswordResetEmail(user.email, resetUrl, user.name);
             console.log('✅ Função de envio de email executada com sucesso');
-        } catch (emailError) {
+            
+            console.log('🔴 ========== FIM: Recuperação de Senha ==========\n');
+            return NextResponse.json(
+                { 
+                    success: true,
+                    userFound: true,
+                    message: 'Email de recuperação enviado! Verifique sua caixa de entrada.' 
+                },
+                { status: 200 }
+            );
+        } catch (emailError: any) {
             console.error('❌ ERRO na função de envio de email:', emailError);
-            // Em caso de erro no envio de email, ainda retornamos sucesso
-            // para não expor informações sobre o usuário
-            // Mas logamos o erro para debug
+            
+            // Trata erros específicos de envio de email
+            const errorMessage = emailError?.message || String(emailError);
+            
+            if (errorMessage === 'EMAIL_NOT_EXISTS') {
+                // Email não existe - mas não expomos isso por segurança
+                // Retornamos mensagem genérica
+                console.log('⚠️ Email não existe, mas retornando mensagem genérica por segurança');
+                return NextResponse.json(
+                    { 
+                        success: true,
+                        userFound: true,
+                        message: 'Email de recuperação enviado! Verifique sua caixa de entrada.' 
+                    },
+                    { status: 200 }
+                );
+            }
+            
+            if (errorMessage === 'EMAIL_AUTH_ERROR') {
+                console.error('❌ Erro de autenticação do email remetente');
+                return NextResponse.json(
+                    { 
+                        success: false,
+                        userFound: true,
+                        error: 'EMAIL_CONFIG_ERROR',
+                        message: 'Erro na configuração do servidor de email. Entre em contato com o suporte.' 
+                    },
+                    { status: 500 }
+                );
+            }
+            
+            if (errorMessage === 'EMAIL_CONNECTION_ERROR') {
+                console.error('❌ Erro de conexão com servidor de email');
+                return NextResponse.json(
+                    { 
+                        success: false,
+                        userFound: true,
+                        error: 'EMAIL_CONNECTION_ERROR',
+                        message: 'Erro ao conectar com servidor de email. Tente novamente em alguns instantes.' 
+                    },
+                    { status: 500 }
+                );
+            }
+            
+            // Para outros erros, retorna mensagem genérica por segurança
+            console.error('❌ Erro desconhecido ao enviar email');
+            return NextResponse.json(
+                { 
+                    success: true,
+                    userFound: true,
+                    message: 'Email de recuperação enviado! Verifique sua caixa de entrada.' 
+                },
+                { status: 200 }
+            );
         }
-
-        console.log('🔴 ========== FIM: Recuperação de Senha ==========\n');
-        return NextResponse.json(
-            { 
-                success: true,
-                userFound: true,
-                message: 'Email de recuperação enviado! Verifique sua caixa de entrada.' 
-            },
-            { status: 200 }
-        );
     } catch (error) {
         console.error('Erro ao processar recuperação de senha:', error);
         return NextResponse.json(

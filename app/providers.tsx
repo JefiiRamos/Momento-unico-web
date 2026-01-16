@@ -5,6 +5,10 @@ import { NotificationProvider } from '@/components/notification-provider';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
+// Variável global para armazenar o fetch original (fora do componente)
+// Isso garante que sempre temos acesso ao fetch nativo do navegador
+let nativeFetch: typeof fetch | null = null;
+
 export default function Providers({ children }: { children: React.ReactNode }) {
     const [mounted, setMounted] = useState(false);
     const pathname = usePathname();
@@ -16,16 +20,33 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         return publicPages.includes(pathname || '');
     }, [pathname]);
 
-    // Intercepta fetch ANTES de montar o componente para evitar requisições iniciais
+    // Intercepta fetch APENAS em páginas públicas para evitar loops
     useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        // Salva o fetch original apenas uma vez
-        if (!originalFetchRef.current) {
-            originalFetchRef.current = window.fetch;
+        if (typeof window === 'undefined') {
+            setMounted(true);
+            return;
         }
 
-        const originalFetch = originalFetchRef.current;
+        // Salva o fetch nativo do navegador apenas uma vez (na primeira execução)
+        // Usa variável global para garantir que sempre temos o fetch original
+        if (!nativeFetch) {
+            // Salva o fetch nativo antes de qualquer interceptação
+            nativeFetch = window.fetch.bind(window);
+        }
+
+        // Usa a referência global para garantir que sempre temos o fetch original
+        const originalFetch = nativeFetch;
+
+        // Só intercepta em páginas públicas para evitar loops
+        if (!isPublicPage) {
+            // Em páginas autenticadas, não intercepta - deixa o NextAuth gerenciar normalmente
+            // Restaura o fetch original se estava interceptado
+            if (window.fetch !== originalFetch) {
+                window.fetch = originalFetch;
+            }
+            setMounted(true);
+            return;
+        }
 
         // Intercepta requisições fetch para /api/auth/session APENAS em páginas públicas
         const interceptedFetch = async (...args: Parameters<typeof fetch>) => {
@@ -37,8 +58,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             
             // Se for uma requisição para /api/auth/session em página pública,
             // retorna uma resposta vazia válida sem fazer a requisição
-            if (isPublicPage && url.includes('/api/auth/session')) {
-                // Retorna um objeto vazio em vez de null para evitar erros de conversão
+            // Isso evita loops de redirecionamento
+            if (url.includes('/api/auth/session')) {
                 return Promise.resolve(
                     new Response(JSON.stringify({}), {
                         status: 200,
@@ -50,30 +71,19 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                 );
             }
             
-            // Para outras requisições, usa o fetch original
-            try {
-                return await originalFetch(...args);
-            } catch (error) {
-                // Se houver erro, retorna uma resposta de erro válida
-                console.warn('Erro no fetch interceptado:', error);
-                return Promise.resolve(
-                    new Response(JSON.stringify({ error: 'Network error' }), {
-                        status: 500,
-                        headers: { 'Content-Type': 'application/json' },
-                    })
-                );
-            }
+            // Para outras requisições em páginas públicas, usa o fetch original
+            return originalFetch(...args);
         };
         
-        // Aplica a interceptação
+        // Aplica a interceptação apenas em páginas públicas
         window.fetch = interceptedFetch as typeof fetch;
 
         setMounted(true);
 
         return () => {
             // Restaura o fetch original quando sair da página pública ou desmontar
-            if (originalFetchRef.current) {
-                window.fetch = originalFetchRef.current;
+            if (nativeFetch) {
+                window.fetch = nativeFetch;
             }
         };
     }, [isPublicPage]);

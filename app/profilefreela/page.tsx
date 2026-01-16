@@ -4,8 +4,6 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, useRef } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -52,8 +50,6 @@ interface PortfolioItem {
 }
 
 function ProfileFreelaContent() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -103,16 +99,9 @@ function ProfileFreelaContent() {
 
   // Carregar dados do perfil do banco
   useEffect(() => {
-    if (status === 'loading') return;
-
-    if (status === 'unauthenticated' || !session) {
-      router.push('/sigin');
-      return;
-    }
-
     loadProfile();
     loadPortfolio();
-  }, [status, session, router]);
+  }, []);
 
   const loadProfile = async () => {
     try {
@@ -120,10 +109,6 @@ function ProfileFreelaContent() {
       const res = await fetch('/api/profile/freelancer');
       
       if (!res.ok) {
-        if (res.status === 401) {
-          router.push('/sigin');
-          return;
-        }
         throw new Error('Erro ao carregar perfil');
       }
 
@@ -521,7 +506,7 @@ function ProfileFreelaContent() {
     }
   };
 
-  if (status === 'loading' || loading) {
+  if (loading) {
     return (
       <div className="flex min-h-screen bg-background">
         <Sidebarfreela />

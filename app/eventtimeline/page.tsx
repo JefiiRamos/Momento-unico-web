@@ -5,8 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Sidebarclient from '../sidebarclient/page';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Calendar, Clock, MapPin, User, Camera, PlusCircle, CheckCircle2, Edit, AlertCircle, Info } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
@@ -30,62 +28,45 @@ type TimelineEvent = {
 };
 
 function EventTimelineContent() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
     const [events, setEvents] = useState<TimelineEvent[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // Carrega eventos ao montar o componente
     useEffect(() => {
-        if (status === 'loading') return;
-
-        if (status === 'unauthenticated' || !session) {
-            // Aguarda um pouco antes de redirecionar para dar tempo da sessão ser criada após login
-            const timeoutId = setTimeout(async () => {
-                // Tenta buscar a sessão diretamente antes de redirecionar
-                try {
-                    const sessionRes = await fetch('/api/auth/session', {
-                        credentials: 'include',
-                        cache: 'no-store',
-                    });
-                    
-                    if (sessionRes.ok) {
-                        const sessionData = await sessionRes.json();
-                        // Se encontrou sessão, não redireciona
-                        if (sessionData?.user) {
-                            return;
-                        }
-                    }
-                } catch (error) {
-                    console.warn('Erro ao verificar sessão:', error);
-                }
-                
-                // Só redireciona se realmente não houver sessão após todas as tentativas
-                router.push('/sigin');
-            }, 3000);
-            
-            return () => clearTimeout(timeoutId);
-        }
-
         loadEvents();
-    }, [status, session, router]);
+    }, []);
 
     const loadEvents = async () => {
         try {
             setLoading(true);
+            console.log('Carregando eventos para o cliente...');
             
             // Usar a API específica para clientes buscar seus trabalhos
-            const response = await fetch('/api/works/client');
+            const response = await fetch('/api/works/client', {
+                credentials: 'include',
+                cache: 'no-store',
+            });
             
             if (!response.ok) {
-                console.error('Erro ao buscar eventos:', response.statusText);
+                console.error('Erro ao buscar eventos:', response.status, response.statusText);
                 setLoading(false);
                 return;
             }
             
             const worksData = await response.json();
-            processWorksData(worksData);
+            console.log('✅ Eventos recebidos:', Array.isArray(worksData) ? worksData.length : 0);
+            
+            // Processa os dados recebidos
+            if (Array.isArray(worksData)) {
+                processWorksData(worksData);
+            } else {
+                console.warn('⚠️ Dados recebidos não são um array:', worksData);
+                setEvents([]);
+            }
         } catch (error) {
-            console.error('Erro ao carregar eventos:', error);
+            console.error('❌ Erro ao carregar eventos:', error);
+            // Em caso de erro, define eventos vazios para não ficar em loading infinito
+            setEvents([]);
         } finally {
             setLoading(false);
         }

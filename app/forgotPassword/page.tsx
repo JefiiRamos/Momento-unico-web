@@ -17,8 +17,16 @@ export default function ForgotPassword() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     
+    // Validação básica
     if (!email.trim()) {
       toast.error('Por favor, informe seu email')
+      return
+    }
+
+    // Validação de formato de email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(email.trim())) {
+      toast.error('Por favor, informe um email válido')
       return
     }
 
@@ -35,12 +43,27 @@ export default function ForgotPassword() {
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data.error || 'Erro ao enviar email de recuperação')
+        // Trata erros específicos de configuração de email
+        if (data.error === 'EMAIL_CONFIG_ERROR') {
+          toast.error('Erro na configuração do servidor de email. Entre em contato com o suporte.')
+          return
+        }
+        if (data.error === 'EMAIL_CONNECTION_ERROR') {
+          toast.error('Erro ao conectar com servidor de email. Tente novamente em alguns instantes.')
+          return
+        }
+        throw new Error(data.error || data.message || 'Erro ao enviar email de recuperação')
       }
 
       // Verificar se o usuário foi encontrado
       if (data.userFound === false) {
         toast.error(data.message || 'Este email não está cadastrado em nosso sistema.')
+        return
+      }
+
+      // Verificar se houve erro no envio mas ainda retornou sucesso (por segurança)
+      if (data.success === false && data.message) {
+        toast.error(data.message)
         return
       }
 

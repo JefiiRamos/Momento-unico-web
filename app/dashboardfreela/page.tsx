@@ -67,9 +67,7 @@ function DashboardContent() {
         // Se não houver sessão após o carregamento, aguarda um pouco mais
         // para dar tempo do cookie ser propagado após o login
         if (!session) {
-            // Aguarda 3 segundos antes de redirecionar para dar tempo da sessão ser criada
-            // Isso é necessário porque após o login, o cookie pode levar um tempo para ser propagado
-            // e o useSession pode precisar de múltiplas tentativas para encontrar a sessão
+            // Aguarda 2 segundos antes de redirecionar para dar tempo da sessão ser criada
             const timeoutId = setTimeout(async () => {
                 // Tenta buscar a sessão diretamente antes de redirecionar
                 try {
@@ -80,8 +78,22 @@ function DashboardContent() {
                     
                     if (sessionRes.ok) {
                         const sessionData = await sessionRes.json();
-                        // Se encontrou sessão, não redireciona
+                        // Se encontrou sessão, verifica o role
                         if (sessionData?.user) {
+                            const role = sessionData.user.role;
+                            const normalizedRole = typeof role === 'string' ? role.trim().toUpperCase() : String(role).trim().toUpperCase();
+                            
+                            // Se não for PRESTADOR, redireciona para a página correta
+                            if (normalizedRole === 'CLIENTE') {
+                                console.log('⚠️ Usuário é CLIENTE, redirecionando para /eventtimeline');
+                                window.location.replace('/eventtimeline');
+                                return;
+                            } else if (normalizedRole === 'ADMIN') {
+                                console.log('⚠️ Usuário é ADMIN, redirecionando para /dashboard');
+                                window.location.replace('/dashboard');
+                                return;
+                            }
+                            // Se for PRESTADOR, pode continuar
                             return;
                         }
                     }
@@ -91,9 +103,39 @@ function DashboardContent() {
                 
                 // Só redireciona se realmente não houver sessão após todas as tentativas
                 router.push('/sigin');
-            }, 3000);
+            }, 2000);
             
             return () => clearTimeout(timeoutId);
+        }
+        
+        // Verifica o role e redireciona IMEDIATAMENTE se não for PRESTADOR
+        if (session?.user?.role) {
+            const role = session.user.role;
+            const normalizedRole = typeof role === 'string' ? role.trim().toUpperCase() : String(role).trim().toUpperCase();
+            
+            // Se não for PRESTADOR, redireciona IMEDIATAMENTE para a página correta
+            if (normalizedRole === 'CLIENTE') {
+                console.log('⚠️ Usuário é CLIENTE, redirecionando IMEDIATAMENTE para /eventtimeline');
+                if (typeof window !== 'undefined') {
+                    window.location.replace('/eventtimeline');
+                }
+                return;
+            } else if (normalizedRole === 'ADMIN') {
+                console.log('⚠️ Usuário é ADMIN, redirecionando IMEDIATAMENTE para /dashboard');
+                if (typeof window !== 'undefined') {
+                    window.location.replace('/dashboard');
+                }
+                return;
+            } else if (normalizedRole !== 'PRESTADOR') {
+                console.warn('⚠️ Role não reconhecido:', role, 'Redirecionando para /eventtimeline');
+                if (typeof window !== 'undefined') {
+                    window.location.replace('/eventtimeline');
+                }
+                return;
+            }
+            
+            // Se chegou aqui, é PRESTADOR - pode continuar
+            console.log('✅ Usuário é PRESTADOR, permitindo acesso ao dashboard');
         }
 
         const load = async () => {
@@ -226,9 +268,22 @@ function DashboardContent() {
         );
     }
 
-    // Se não tiver sessão, não renderiza (o useEffect já redireciona)
+    // Se não tiver sessão, mostra loading enquanto aguarda verificação ou redirecionamento
     if (!session) {
-        return null;
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    // Garante que session e session.user existam antes de renderizar
+    if (!session || !session.user) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
     }
 
     return (
@@ -237,7 +292,7 @@ function DashboardContent() {
             <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
                 <div>
                     <h1 className="text-3xl font-bold">
-                        Seja bem-vindo {session?.user?.name} 👋
+                        Seja bem-vindo {session.user.name || 'Usuário'} 👋
                     </h1>
                     <p className="text-muted-foreground">
                         Aqui está o resumo da sua atividade na plataforma.

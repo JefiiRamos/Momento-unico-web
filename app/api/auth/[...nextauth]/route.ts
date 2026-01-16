@@ -16,9 +16,6 @@ export const authOptions: NextAuthOptions = {
         updateAge: 24 * 60 * 60, // Atualiza a sessão a cada 24 horas
     },
     useSecureCookies: process.env.NODE_ENV === 'production',
-    // Configuração para evitar loops de redirecionamento
-    trustHost: true,
-    // Configuração de cookies para garantir que sejam enviados corretamente
     cookies: {
         sessionToken: {
             name: `${process.env.NODE_ENV === 'production' ? '__Secure-' : ''}next-auth.session-token`,
@@ -31,16 +28,47 @@ export const authOptions: NextAuthOptions = {
             },
         },
     },
-    // Configuração adicional para evitar loops
+    // Configuração adicional para evitar loops e silenciar erros esperados
     logger: {
         error(code, metadata) {
-            if (code === 'CLIENT_FETCH_ERROR' && metadata?.url?.includes('/api/auth/session')) {
-                // Silencia erros de loop de redirecionamento para evitar spam no console
-                return;
+          if (code === 'CLIENT_FETCH_ERROR') {
+            let url = '';
+      
+            if (
+              metadata &&
+              typeof metadata === 'object' &&
+              'url' in metadata &&
+              typeof (metadata as any).url === 'string'
+            ) {
+              url = (metadata as any).url;
+            } else if (
+              metadata &&
+              typeof metadata === 'object' &&
+              'originalError' in metadata &&
+              (metadata as any).originalError instanceof Error
+            ) {
+              url = (metadata as any).originalError.message;
             }
-            console.error('[next-auth][error]', code, metadata);
+      
+            if (
+              url.includes('/api/auth/session') ||
+              url.includes('session') ||
+              !url
+            ) {
+              return; // silencia
+            }
+          }
+      
+          console.error('[next-auth][error]', code, metadata);
         },
-    },
+      
+        warn(code) {
+            console.warn('[next-auth][warn]', code);
+          }
+          
+          
+      },
+      
     providers: [
         CredentialsProvider({
             name: 'Credentials',
@@ -53,31 +81,45 @@ export const authOptions: NextAuthOptions = {
                     return null;
                 }
 
-                const user = await prisma.user.findUnique({
-                    where: { email: credentials.email },
-                });
+                try {
+                    const user = await prisma.user.findUnique({
+                        where: { email: credentials.email },
+                    });
 
-                if (!user || !user.password) {
+                    if (!user || !user.password) {
+                        return null;
+                    }
+
+                    const isValid = await bcrypt.compare(
+                        credentials.password,
+                        user.password
+                    );
+
+                    if (!isValid) {
+                        return null;
+                    }
+
+                    // Retorna o usuário conforme o schema do Prisma
+                    // O role é do tipo UserRole (CLIENTE, PRESTADOR, ADMIN)
+                    // Normaliza o role para garantir consistência (converte para maiúsculas)
+                    const userRole = user.role;
+                    const normalizedUserRole = typeof userRole === 'string' 
+                        ? userRole.trim().toUpperCase() 
+                        : String(userRole).trim().toUpperCase();
+                    
+                    console.log('[NextAuth Authorize] Role do banco:', userRole, 'Normalizado:', normalizedUserRole);
+                    
+                    return {
+                        id: user.id.toString(),
+                        name: user.name,
+                        email: user.email,
+                        role: normalizedUserRole as 'CLIENTE' | 'PRESTADOR' | 'ADMIN',
+                    };
+                } catch (error) {
+                    console.error('Erro ao autenticar usuário:', error);
+                    // Em caso de erro de conexão, retorna null para evitar vazamento de informações
                     return null;
                 }
-
-                const isValid = await bcrypt.compare(
-                    credentials.password,
-                    user.password
-                );
-
-                if (!isValid) {
-                    return null;
-                }
-
-                // Retorna o usuário conforme o schema do Prisma
-                // O role é do tipo UserRole (CLIENTE, PRESTADOR, ADMIN)
-                return {
-                    id: user.id.toString(),
-                    name: user.name,
-                    email: user.email,
-                    role: user.role as 'CLIENTE' | 'PRESTADOR' | 'ADMIN',
-                };
             },
         }),
     ],
@@ -85,8 +127,17 @@ export const authOptions: NextAuthOptions = {
         async jwt({ token, user }) {
             // Na primeira vez que loga, "user" vem preenchido
             if (user) {
-                token.role = (user as any).role;
+                // Normaliza o role para garantir consistência (converte para maiúsculas)
+                const role = (user as any).role;
+                const normalizedRole = typeof role === 'string' 
+                    ? role.trim().toUpperCase() 
+                    : String(role).trim().toUpperCase();
+                
+                token.role = normalizedRole;
                 token.id = user.id;
+                
+                // Log para debug
+                console.log('[NextAuth JWT] Role recebido:', role, 'Normalizado:', normalizedRole);
             }
             return token;
         },
@@ -94,40 +145,47 @@ export const authOptions: NextAuthOptions = {
             // Garante que session e session.user existam antes de acessar propriedades
             if (session && session.user) {
                 (session.user as any).id = token.id || token.sub;
-                (session.user as any).role = (token as any).role;
+                
+                // Normaliza o role novamente para garantir consistência
+                const role = (token as any).role;
+                const normalizedRole = typeof role === 'string' 
+                    ? role.trim().toUpperCase() 
+                    : String(role).trim().toUpperCase();
+                
+                (session.user as any).role = normalizedRole;
+                
+                // Log para debug em desenvolvimento
+                if (process.env.NODE_ENV === 'development') {
+                    console.log('[NextAuth Session] Role no token:', role);
+                    console.log('[NextAuth Session] Role normalizado na session:', normalizedRole);
+                }
             }
             // Retorna session mesmo se estiver vazio para evitar erros de conversão
             return session || {};
         },
         async redirect({ url, baseUrl }) {
-            // Evita loops de redirecionamento
-            // Se a URL é relativa, retorna com baseUrl
+            // Sempre que o NextAuth tentar redirecionar para a home,
+            // nós mandamos para /redirect, que decide por role no SERVER
+            if (url === baseUrl || url === `${baseUrl}/`) {
+              return `${baseUrl}/redirect`;
+            }
+          
+            // URLs relativas normais
             if (url.startsWith('/')) {
-                // Evita redirecionar para /api/auth/session ou outras rotas de API
-                if (url.startsWith('/api/')) {
-                    return baseUrl;
-                }
-                // Evita redirecionar para a mesma página (causa loops)
-                if (url === '/sigin' || url === '/register') {
-                    return `${baseUrl}${url}`;
-                }
-                return `${baseUrl}${url}`;
+              return `${baseUrl}${url}`;
             }
-            // Se a URL é absoluta e do mesmo domínio, retorna ela
+          
+            // URLs absolutas do mesmo domínio
             try {
-                const urlObj = new URL(url);
-                if (urlObj.origin === baseUrl) {
-                    // Evita redirecionar para rotas de API
-                    if (urlObj.pathname.startsWith('/api/')) {
-                        return baseUrl;
-                    }
-                    return url;
-                }
-            } catch {
-                // Se não conseguir parsear, retorna baseUrl
-            }
+              const parsed = new URL(url);
+              if (parsed.origin === baseUrl) {
+                return url;
+              }
+            } catch {}
+          
             return baseUrl;
-        },
+          }
+          
     },
     pages: {
         signIn: '/sigin',

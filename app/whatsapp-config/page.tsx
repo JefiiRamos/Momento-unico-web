@@ -4,8 +4,6 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,9 +18,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Loader2, Smartphone, CheckCircle2, XCircle, QrCode, RefreshCw, AlertCircle } from 'lucide-react';
-import Sidebar from '../sidebar/page';
-import Sidebarclient from '../sidebarclient/page';
-import Sidebarfreela from '../sidebarfreela/page';
 import { toast } from 'react-toastify';
 
 type WhatsAppStatus = {
@@ -35,8 +30,6 @@ type WhatsAppStatus = {
 };
 
 export default function WhatsAppConfigPage() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
     const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatus>({
         connected: false,
         status: 'disconnected',
@@ -47,13 +40,6 @@ export default function WhatsAppConfigPage() {
     const [showQRModal, setShowQRModal] = useState(false);
 
     useEffect(() => {
-        if (status === 'loading') return;
-
-        if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
-            return;
-        }
-
         checkConnection();
         
         // Polling para verificar status da conexão
@@ -64,7 +50,7 @@ export default function WhatsAppConfigPage() {
         }, 3000);
 
         return () => clearInterval(interval);
-    }, [status, session, router, whatsappStatus.status, showQRModal]);
+    }, [whatsappStatus.status, showQRModal]);
 
     const checkConnection = async () => {
         try {
@@ -171,21 +157,6 @@ export default function WhatsAppConfigPage() {
         }
     };
 
-    const getSidebar = () => {
-        if (!session?.user?.role) return null;
-        
-        switch (session.user.role) {
-            case 'ADMIN':
-                return <Sidebar />;
-            case 'CLIENTE':
-                return <Sidebarclient />;
-            case 'PRESTADOR':
-                return <Sidebarfreela />;
-            default:
-                return null;
-        }
-    };
-
     const getStatusBadge = () => {
         switch (whatsappStatus.status) {
             case 'connected':
@@ -218,14 +189,6 @@ export default function WhatsAppConfigPage() {
                 );
         }
     };
-
-    if (status === 'loading') {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-            </div>
-        );
-    }
 
     return (
         <>
@@ -280,7 +243,6 @@ export default function WhatsAppConfigPage() {
             </Dialog>
 
             <div className="flex min-h-screen bg-background">
-                {getSidebar()}
                 <div className="flex-1 flex flex-col">
                 <main className="flex-1 container mx-auto px-4 py-8 space-y-8">
                     <div>

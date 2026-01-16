@@ -41,7 +41,7 @@ interface Work {
     } | null;
 }
 
-export default function ScheduledServicesPage() {
+function ScheduledServicesContent() {
     const { data: session } = useSession();
     const [works, setWorks] = useState<Work[]>([]);
     const [loading, setLoading] = useState(true);
@@ -309,4 +309,23 @@ export default function ScheduledServicesPage() {
             </main>
         </div>
     );
+}
+
+export default function ScheduledServicesPage() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Não renderiza até estar montado no cliente
+    if (!mounted) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    return <ScheduledServicesContent />;
 }

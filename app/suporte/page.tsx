@@ -1,9 +1,9 @@
 'use client';
-
-// Força renderização dinâmica para evitar erros durante o build
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+// Força renderização dinâmica para evitar erros durante o build
+
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,29 +11,16 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Sidebarclient from '../sidebarclient/page';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Send, MessageSquare, HelpCircle, Mail, Phone } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function SuportePage() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
     const [formData, setFormData] = useState({
         subject: '',
         category: '',
         message: '',
     });
     const [sending, setSending] = useState(false);
-
-    useEffect(() => {
-        if (status === 'loading') return;
-
-        if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
-            return;
-        }
-    }, [status, session, router]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

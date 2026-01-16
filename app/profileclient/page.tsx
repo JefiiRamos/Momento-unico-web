@@ -4,8 +4,6 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, useRef } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -42,8 +40,6 @@ interface ProfileData {
 }
 
 function ProfileClientContent() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -81,15 +77,8 @@ function ProfileClientContent() {
 
   // Carregar dados do perfil do banco
   useEffect(() => {
-    if (status === 'loading') return;
-
-    if (status === 'unauthenticated' || !session) {
-      router.push('/sigin');
-      return;
-    }
-
     loadProfile();
-  }, [status, session, router]);
+  }, []);
 
   const loadProfile = async () => {
     try {
@@ -97,10 +86,6 @@ function ProfileClientContent() {
       const res = await fetch('/api/profile/client');
       
       if (!res.ok) {
-        if (res.status === 401) {
-          router.push('/sigin');
-          return;
-        }
         throw new Error('Erro ao carregar perfil');
       }
 
@@ -374,7 +359,7 @@ function ProfileClientContent() {
     }
   };
 
-  if (status === 'loading' || loading) {
+  if (loading) {
     return (
       <div className="flex min-h-screen bg-background">
         <Sidebarclient />

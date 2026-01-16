@@ -11,15 +11,11 @@ import Sidebarfreela from '../sidebarfreela/page';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Filter, X } from 'lucide-react';
 import { format, getYear, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 
 // Força renderização dinâmica para evitar erros durante o build
 export const dynamic = 'force-dynamic'
 
 function AgendasFreelaContent() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
     const [agendas, setAgendas] = useState<any[]>([]);
@@ -47,37 +43,8 @@ function AgendasFreelaContent() {
     };
 
     useEffect(() => {
-        if (status === 'loading') return;
-        if (status === 'unauthenticated' || !session) {
-            // Aguarda um pouco antes de redirecionar para dar tempo da sessão ser criada após login
-            const timeoutId = setTimeout(async () => {
-                // Tenta buscar a sessão diretamente antes de redirecionar
-                try {
-                    const sessionRes = await fetch('/api/auth/session', {
-                        credentials: 'include',
-                        cache: 'no-store',
-                    });
-                    
-                    if (sessionRes.ok) {
-                        const sessionData = await sessionRes.json();
-                        // Se encontrou sessão, não redireciona
-                        if (sessionData?.user) {
-                            return;
-                        }
-                    }
-                } catch (error) {
-                    console.warn('Erro ao verificar sessão:', error);
-                }
-                
-                // Só redireciona se realmente não houver sessão após todas as tentativas
-                router.push('/sigin');
-            }, 3000);
-            
-            return () => clearTimeout(timeoutId);
-        }
-
         loadAgendas();
-    }, [status, session, router, currentDate, filterStatus, filterTitle]);
+    }, [currentDate, filterStatus, filterTitle]);
 
     const goToPreviousMonth = () => {
         setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));

@@ -9,8 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import Sidebarclient from '../sidebarclient/page';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Download, Image as ImageIcon, Search, FileText, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
@@ -26,27 +24,18 @@ type WorkFile = {
 };
 
 function ArquivosFinaisContent() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
     const [files, setFiles] = useState<WorkFile[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
-        if (status === 'loading') return;
-
-        if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
-            return;
-        }
-
         loadFiles();
-    }, [status, session, router]);
+    }, []);
 
     const loadFiles = async () => {
         try {
             setLoading(true);
-            const response = await fetch('/api/works?userId=' + session?.user?.id);
+            const response = await fetch('/api/works/client');
             
             if (response.ok) {
                 const works = await response.json();

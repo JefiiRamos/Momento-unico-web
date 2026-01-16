@@ -191,6 +191,13 @@ export async function sendPasswordResetEmail(
     console.log('📤 Email de origem:', fromEmail);
     console.log('📧 Assunto: Recuperação de Senha - Momento Único');
 
+    // Validação básica do formato do email antes de enviar
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(to)) {
+      console.error('❌ Formato de email inválido:', to);
+      throw new Error('Formato de email inválido');
+    }
+
     const info = await transporter.sendMail({
       from: fromEmail,
       to, // Email do usuário (o que foi digitado no input)
@@ -204,8 +211,49 @@ export async function sendPasswordResetEmail(
     console.log('   Para:', to);
     console.log('   Resposta do servidor:', info.response || 'N/A');
     return { success: true, messageId: info.messageId };
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Erro ao enviar email:', error);
-    throw error;
+    
+    // Tratamento específico de erros do Gmail/SMTP
+    const errorMessage = error?.message || String(error);
+    const errorCode = error?.code || '';
+    const errorResponse = error?.response || '';
+    
+    // Verifica se é erro de email inexistente (Gmail retorna 550-5.1.1)
+    if (
+      errorMessage.includes('550') ||
+      errorMessage.includes('5.1.1') ||
+      errorMessage.includes('does not exist') ||
+      errorMessage.includes('não existe') ||
+      errorResponse.includes('550') ||
+      errorResponse.includes('5.1.1')
+    ) {
+      console.error('⚠️ Email não existe ou endereço inválido:', to);
+      throw new Error('EMAIL_NOT_EXISTS');
+    }
+    
+    // Verifica se é erro de autenticação
+    if (
+      errorMessage.includes('Invalid login') ||
+      errorMessage.includes('authentication failed') ||
+      errorCode === 'EAUTH'
+    ) {
+      console.error('⚠️ Erro de autenticação do email remetente');
+      throw new Error('EMAIL_AUTH_ERROR');
+    }
+    
+    // Verifica se é erro de configuração
+    if (
+      errorMessage.includes('ECONNECTION') ||
+      errorMessage.includes('ETIMEDOUT') ||
+      errorCode === 'ECONNECTION' ||
+      errorCode === 'ETIMEDOUT'
+    ) {
+      console.error('⚠️ Erro de conexão com servidor de email');
+      throw new Error('EMAIL_CONNECTION_ERROR');
+    }
+    
+    // Outros erros
+    throw new Error('EMAIL_SEND_ERROR');
   }
 }
