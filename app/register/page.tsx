@@ -14,7 +14,6 @@ import { maskCNPJ, maskCPF } from '@/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
 import { registerUser } from './actions';
 
 export default function Register() {
@@ -214,30 +213,14 @@ export default function Register() {
         e.preventDefault();
         setIsLoading(true);
 
-        // Valida nome
-        if (!name.trim()) {
-            toast.error('Por favor, informe seu nome completo');
-            setIsLoading(false);
-            return;
-        }
-
         // Valida email antes de continuar
         if (!validateEmail(email)) {
-            toast.error('Por favor, corrija o email antes de continuar');
-            setIsLoading(false);
-            return;
-        }
-
-        // Valida CPF para prestador
-        if (userType === 'prestador' && !cpf.trim()) {
-            toast.error('CPF é obrigatório para prestadores');
             setIsLoading(false);
             return;
         }
 
         // Valida senha forte
         if (!validatePassword(password)) {
-            toast.error('Por favor, crie uma senha forte antes de continuar');
             setIsLoading(false);
             return;
         }
@@ -245,7 +228,6 @@ export default function Register() {
         // Valida confirmação de senha
         if (password !== confirmPassword) {
             setConfirmPasswordError('As senhas não coincidem');
-            toast.error('As senhas não coincidem');
             setIsLoading(false);
             return;
         }
@@ -263,27 +245,19 @@ export default function Register() {
         try {
             const result = await registerUser(registrationData);
 
-            if (result?.error) {
-                toast.error(result.error);
-            } else if (result?.success) {
-                toast.success('Conta criada com sucesso!🚀');
-
+            if (result?.success) {
                 setTimeout(() => {
                     router.push('/sigin');
                 }, 800);
-            } else {
-                toast.error('Ocorreu um erro inesperado ao criar a conta.');
             }
         } catch (err) {
             console.error(err);
-            toast.error('Erro de comunicação com o servidor. Tente novamente.');
         }
         setIsLoading(false);
     };
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
-            <ToastContainer position="top-right" autoClose={3000} />
             <div className="w-full max-w-md">
                 <Card className="shadow-lg">
                     <CardHeader className="space-y-1 text-center">

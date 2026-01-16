@@ -19,7 +19,6 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Smartphone, CheckCircle2, XCircle, QrCode, RefreshCw, AlertCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useSession } from 'next-auth/react';
 import Sidebar from '@/app/sidebar/page';
 import Sidebarclient from '@/app/sidebarclient/page';
 import Sidebarfreela from '@/app/sidebarfreela/page';
@@ -34,7 +33,6 @@ type WhatsAppStatus = {
 };
 
 export default function WhatsAppConfigPage() {
-    const { data: session, status } = useSession();
     const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatus>({
         connected: false,
         status: 'disconnected',
@@ -43,8 +41,28 @@ export default function WhatsAppConfigPage() {
     const [connecting, setConnecting] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
     const [showQRModal, setShowQRModal] = useState(false);
+    const [userRole, setUserRole] = useState<string | null>(null);
+    const [loadingRole, setLoadingRole] = useState(true);
 
     useEffect(() => {
+        // Busca o role do usuário através da API de sessão
+        const fetchUserRole = async () => {
+            try {
+                const res = await fetch('/api/auth/session');
+                if (res.ok) {
+                    const session = await res.json();
+                    if (session?.user?.role) {
+                        setUserRole(session.user.role);
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar role do usuário:', error);
+            } finally {
+                setLoadingRole(false);
+            }
+        };
+
+        fetchUserRole();
         checkConnection();
         
         // Polling para verificar status da conexão
@@ -196,9 +214,11 @@ export default function WhatsAppConfigPage() {
     };
 
     const getSidebar = () => {
-        if (!session?.user?.role) return null;
+        if (loadingRole || !userRole) return null;
         
-        switch (session.user.role) {
+        const normalizedRole = userRole.trim().toUpperCase();
+        
+        switch (normalizedRole) {
             case 'ADMIN':
                 return <Sidebar />;
             case 'CLIENTE':
@@ -209,14 +229,6 @@ export default function WhatsAppConfigPage() {
                 return null;
         }
     };
-
-    if (status === 'loading') {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-            </div>
-        );
-    }
 
     return (
         <>
