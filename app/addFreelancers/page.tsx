@@ -9,6 +9,9 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-reac
 import { format, getYear } from 'date-fns'
 import { ptBR } from 'date-fns/locale/pt-BR'
 
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
 const months = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"

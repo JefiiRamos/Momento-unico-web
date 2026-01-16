@@ -1,5 +1,8 @@
 'use client';
 
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
 import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 

@@ -1,5 +1,8 @@
 'use client';
 
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Bell, Calendar, Users, Briefcase, CheckCircle2, Clock, MapPin, Camera } from 'lucide-react';

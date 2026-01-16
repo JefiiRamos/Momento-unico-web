@@ -1,5 +1,8 @@
 "use client";
 
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -38,7 +41,7 @@ interface ProfileData {
   };
 }
 
-export default function ProfileClientPage() {
+function ProfileClientContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
@@ -687,4 +690,23 @@ export default function ProfileClientPage() {
       </main>
     </div>
   );
+}
+
+export default function ProfileClientPage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Não renderiza até estar montado no cliente
+  if (!mounted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  return <ProfileClientContent />;
 }

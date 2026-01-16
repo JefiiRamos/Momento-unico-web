@@ -14,7 +14,10 @@ import { ptBR } from 'date-fns/locale/pt-BR';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
-export default function AgendasFreelaPage() {
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
+function AgendasFreelaContent() {
     const { data: session, status } = useSession();
     const router = useRouter();
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -46,8 +49,31 @@ export default function AgendasFreelaPage() {
     useEffect(() => {
         if (status === 'loading') return;
         if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
-            return;
+            // Aguarda um pouco antes de redirecionar para dar tempo da sessão ser criada após login
+            const timeoutId = setTimeout(async () => {
+                // Tenta buscar a sessão diretamente antes de redirecionar
+                try {
+                    const sessionRes = await fetch('/api/auth/session', {
+                        credentials: 'include',
+                        cache: 'no-store',
+                    });
+                    
+                    if (sessionRes.ok) {
+                        const sessionData = await sessionRes.json();
+                        // Se encontrou sessão, não redireciona
+                        if (sessionData?.user) {
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Erro ao verificar sessão:', error);
+                }
+                
+                // Só redireciona se realmente não houver sessão após todas as tentativas
+                router.push('/sigin');
+            }, 3000);
+            
+            return () => clearTimeout(timeoutId);
         }
 
         loadAgendas();
@@ -224,4 +250,23 @@ export default function AgendasFreelaPage() {
             </main>
         </div>
     );
+}
+
+export default function AgendasFreelaPage() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Não renderiza até estar montado no cliente
+    if (!mounted) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    return <AgendasFreelaContent />;
 }

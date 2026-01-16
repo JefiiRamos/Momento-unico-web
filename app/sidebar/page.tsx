@@ -4,14 +4,14 @@ import { Home, DollarSign, Users, ClipboardList, Calendar, Camera, Bell, User, L
 import Link from "next/link";
 import { signOut } from 'next-auth/react';
 import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-export default function Sidebar() {
+function SidebarContent() {
   const { data: session } = useSession();
   const [usersOpen, setUsersOpen] = useState(false);
 
@@ -99,4 +99,31 @@ export default function Sidebar() {
       </div>
     </aside>
   );
+}
+
+export default function Sidebar() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Não renderiza até estar montado no cliente
+  if (!mounted) {
+    return (
+      <aside className="w-64 h-screen bg-card border-r border-border p-6 flex flex-col gap-6 shadow-lg sticky top-0 rounded-r-xl">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
+            <Camera className="h-6 w-6 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold text-foreground">Momento Único</h1>
+            <p className="text-xs text-muted-foreground">Carregando...</p>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  return <SidebarContent />;
 }

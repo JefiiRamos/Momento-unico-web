@@ -1,5 +1,8 @@
 'use client';
 
+// Força renderização dinâmica para evitar erros durante o build
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,7 +25,7 @@ type WorkFile = {
     workStatus: string;
 };
 
-export default function ArquivosFinaisPage() {
+function ArquivosFinaisContent() {
     const { data: session, status } = useSession();
     const router = useRouter();
     const [files, setFiles] = useState<WorkFile[]>([]);
@@ -224,4 +227,23 @@ export default function ArquivosFinaisPage() {
             </main>
         </div>
     );
+}
+
+export default function ArquivosFinaisPage() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Não renderiza até estar montado no cliente
+    if (!mounted) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    return <ArquivosFinaisContent />;
 }
