@@ -12,15 +12,24 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { toast } from 'react-toastify';
+import { useSearchParams } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 export default function SignIn() {
-
+    const searchParams = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        const error = searchParams.get('error');
+        if (error === 'CredentialsSignin') {
+            toast.error('Email ou senha incorretos');
+        }
+    }, [searchParams]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -55,6 +64,7 @@ export default function SignIn() {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
+            <ToastContainer position="top-right" autoClose={3000} />
             <div className="w-full max-w-md">
                 <Card className="shadow-lg">
                     <CardHeader className="space-y-1 text-center">

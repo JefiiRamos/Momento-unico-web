@@ -39,9 +39,9 @@ function SidebarfreelaContent() {
           <Calendar size={18} /> Agenda
         </Link>
 
-        <Link href="/notificationsfreela" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+        {/* <Link href="/notificationsfreela" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <Bell size={18} /> Notificações
-        </Link>
+        </Link> */}
 
         <Link href="/notafiscalfreela" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <FileText size={18} /> Nota Fiscal

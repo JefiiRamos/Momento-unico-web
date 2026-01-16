@@ -214,9 +214,23 @@ export default function Register() {
         e.preventDefault();
         setIsLoading(true);
 
+        // Valida nome
+        if (!name.trim()) {
+            toast.error('Por favor, informe seu nome completo');
+            setIsLoading(false);
+            return;
+        }
+
         // Valida email antes de continuar
         if (!validateEmail(email)) {
             toast.error('Por favor, corrija o email antes de continuar');
+            setIsLoading(false);
+            return;
+        }
+
+        // Valida CPF para prestador
+        if (userType === 'prestador' && !cpf.trim()) {
+            toast.error('CPF é obrigatório para prestadores');
             setIsLoading(false);
             return;
         }
