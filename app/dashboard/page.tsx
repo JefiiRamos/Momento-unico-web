@@ -12,11 +12,20 @@ export default async function DashboardPage() {
 
     if (!session) {
         redirect('/sigin');
+        return null;
     }
 
-    // Verificar se é admin
-    if (session.user?.role !== 'ADMIN') {
+    // Redireciona baseado no role
+    const role = (session.user as any)?.role;
+    if (role === 'CLIENTE') {
+        redirect('/eventtimeline');
+        return null;
+    } else if (role === 'PRESTADOR') {
+        redirect('/dashboardfreela');
+        return null;
+    } else if (role !== 'ADMIN') {
         redirect('/sigin');
+        return null;
     }
 
     return (

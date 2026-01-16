@@ -39,12 +39,20 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
       })
       
       if (!response.ok) {
-        // Se for 401, apenas logar e retornar (usuário não autenticado)
-        if (response.status === 401) {
-          console.log('Usuário não autenticado, pulando busca de notificações')
+        // Se for 401 ou 403, apenas retorna silenciosamente (usuário não autenticado ou sem permissão)
+        if (response.status === 401 || response.status === 403) {
+          // Limpa as notificações e define loading como false
+          setNotifications([])
+          setUnreadCount(0)
+          setIsLoading(false)
           return
         }
-        throw new Error('Falha ao buscar notificações')
+        
+        // Para outros erros, apenas loga e retorna sem lançar exceção
+        // Isso evita quebrar a aplicação quando há problemas temporários de rede
+        console.warn('Erro ao buscar notificações:', response.status, response.statusText)
+        setIsLoading(false)
+        return
       }
       
       const data: Notification[] = await response.json()
@@ -88,15 +96,34 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
 
       setNotifications(sorted)
       setUnreadCount(sorted.filter(n => !n.read).length)
-    } catch (error) {
-      console.error('Erro ao buscar notificações:', error)
-    } finally {
       setIsLoading(false)
+    } catch (error) {
+      // Trata erros de rede ou parsing de forma silenciosa
+      // Não lança exceções para evitar quebrar a aplicação
+      console.warn('Erro ao buscar notificações:', error)
+      
+      // Em caso de erro, mantém o estado anterior mas marca como não carregando
+      setIsLoading(false)
+      
+      // Se for um erro de rede, não atualiza as notificações
+      // Se for um erro de parsing, limpa as notificações
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        // Erro de rede - mantém estado anterior
+        return
+      }
+      
+      // Outros erros - limpa notificações
+      setNotifications([])
+      setUnreadCount(0)
     }
   }
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      // Se desabilitado, limpa estados mas não busca notificações
+      setIsLoading(false)
+      return
+    }
 
     // Buscar notificações imediatamente
     fetchNotifications()
@@ -107,7 +134,8 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     }, pollingInterval)
 
     return () => clearInterval(interval)
-  }, [pollingInterval, enabled, showToasts])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pollingInterval, enabled])
 
   const markAsRead = async (notificationId: number) => {
     try {

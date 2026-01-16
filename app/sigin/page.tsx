@@ -74,33 +74,63 @@ export default function SignIn() {
                 return;
             }
 
-            // Login bem-sucedido: buscar sessão para ver o role
-            try {
-                const sessionRes = await fetch('/api/auth/session');
-                if (!sessionRes.ok) {
-                    toast.error('Login realizado, mas não foi possível carregar sua sessão. Recarregue a página.');
-                    return;
+            // Login bem-sucedido: aguarda a sessão ser criada antes de redirecionar
+            toast.success('Login realizado com sucesso!');
+            
+            // Aguarda um pouco para garantir que o cookie de sessão seja definido
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Tenta verificar a sessão algumas vezes antes de redirecionar
+            let sessionConfirmed = false;
+            let redirectUrl = '/dashboard';
+            
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const sessionCheck = await fetch('/api/auth/session', {
+                        method: 'GET',
+                        credentials: 'include',
+                        cache: 'no-store',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    
+                    if (sessionCheck.ok) {
+                        const sessionData = await sessionCheck.json();
+                        if (sessionData?.user) {
+                            // Sessão confirmada, redireciona baseado no role
+                            const role = sessionData.user.role;
+                            
+                            if (role === 'CLIENTE') {
+                                redirectUrl = '/eventtimeline';
+                            } else if (role === 'PRESTADOR') {
+                                redirectUrl = '/dashboardfreela';
+                            } else if (role === 'ADMIN') {
+                                redirectUrl = '/dashboard';
+                            }
+                            
+                            sessionConfirmed = true;
+                            break;
+                        }
+                    }
+                } catch (error) {
+                    console.warn(`Tentativa ${attempt + 1} de verificar sessão falhou:`, error);
                 }
-
-                const session = await sessionRes.json();
-                const role = session?.user?.role;
-                const userName = session?.user?.name || 'Usuário';
-
-                toast.success(`Login realizado com sucesso! Bem-vindo, ${userName}!`);
-
-                // Redirecionamento baseado no role
-                if (role === 'CLIENTE') {
-                    router.push('/eventtimeline');
-                } else if (role === 'PRESTADOR') {
-                    router.push('/dashboardfreela');
-                } else if (role === 'ADMIN') {
-                    router.push('/dashboard');
-                } else {
-                    toast.error(`Tipo de usuário inválido (${role || 'não definido'}). Entre em contato com o suporte.`);
+                
+                // Aguarda antes da próxima tentativa
+                if (attempt < 2) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
                 }
-            } catch (sessionError) {
-                console.error('Erro ao buscar sessão:', sessionError);
-                toast.error('Login realizado, mas ocorreu um erro ao carregar seus dados. Tente recarregar a página.');
+            }
+            
+            // Aguarda mais um pouco para garantir que o cookie seja totalmente propagado
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // Redireciona usando window.location.replace para forçar reload completo
+            // Isso garante que a sessão seja lida corretamente do servidor
+            // Usa replace para evitar que o usuário possa voltar para a página de login
+            if (typeof window !== 'undefined') {
+                window.location.replace(redirectUrl);
             }
         } catch (error) {
             console.error('Erro ao fazer login:', error);

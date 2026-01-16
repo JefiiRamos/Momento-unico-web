@@ -443,7 +443,10 @@ export default function ChatPage() {
         if (status === 'loading') return;
 
         if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
+            // Evita redirecionamento se já estiver na página de login
+            if (typeof window !== 'undefined' && !window.location.pathname.includes('/sigin')) {
+                router.push('/sigin');
+            }
             return;
         }
 
@@ -843,11 +846,11 @@ export default function ChatPage() {
                             imageUrl = dbImages.get(messageIdStr);
                         } else {
                             // Se não tem no banco, usa a versão do WPPConnect
-                            if (mediaUrl && mediaUrl !== body) {
-                                imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, mimeType || 'image/jpeg');
-                            } else if (isBase64Image(body)) {
-                                // Se não tem mediaUrl mas o body é imagem, usa o body
-                                imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
+                        if (mediaUrl && mediaUrl !== body) {
+                            imageUrl = mediaUrl.startsWith('data:') ? mediaUrl : convertBase64ToDataUrl(mediaUrl, mimeType || 'image/jpeg');
+                        } else if (isBase64Image(body)) {
+                            // Se não tem mediaUrl mas o body é imagem, usa o body
+                            imageUrl = convertBase64ToDataUrl(body, mimeType || 'image/jpeg');
                             }
                         }
                         // Texto é apenas a caption se houver
@@ -1889,7 +1892,7 @@ export default function ChatPage() {
                                                                 loadHighQualityImage={loadHighQualityImage}
                                                                 highQualityImages={highQualityImages}
                                                                 chatId={conversations.find((c) => c.id === selectedConversation)?.participantId}
-                                                            />
+                                                                />
                                                         )}
                                                         
                                                         {/* Renderiza arquivo se houver (e não for imagem) */}

@@ -48,9 +48,9 @@ type ChecklistItem = {
     order: number;
 };
 
-export default function FreelancerDashboardPage() {
-    const { data: session, status } = useSession();
+function DashboardContent() {
     const router = useRouter();
+    const { data: session, status } = useSession();
     const [works, setWorks] = useState<Work[]>([]);
     const [activities, setActivities] = useState<Activity[]>([]);
     const [checklists, setChecklists] = useState<ChecklistItem[]>([]);
@@ -61,8 +61,40 @@ export default function FreelancerDashboardPage() {
     AUTENTICAÇÃO + LOAD
   ========================= */
     useEffect(() => {
+        // Aguarda o status de carregamento terminar
         if (status === 'loading') return;
-        if (!session) return router.push('/sigin');
+        
+        // Se não houver sessão após o carregamento, aguarda um pouco mais
+        // para dar tempo do cookie ser propagado após o login
+        if (!session) {
+            // Aguarda 3 segundos antes de redirecionar para dar tempo da sessão ser criada
+            // Isso é necessário porque após o login, o cookie pode levar um tempo para ser propagado
+            // e o useSession pode precisar de múltiplas tentativas para encontrar a sessão
+            const timeoutId = setTimeout(async () => {
+                // Tenta buscar a sessão diretamente antes de redirecionar
+                try {
+                    const sessionRes = await fetch('/api/auth/session', {
+                        credentials: 'include',
+                        cache: 'no-store',
+                    });
+                    
+                    if (sessionRes.ok) {
+                        const sessionData = await sessionRes.json();
+                        // Se encontrou sessão, não redireciona
+                        if (sessionData?.user) {
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Erro ao verificar sessão:', error);
+                }
+                
+                // Só redireciona se realmente não houver sessão após todas as tentativas
+                router.push('/sigin');
+            }, 3000);
+            
+            return () => clearTimeout(timeoutId);
+        }
 
         const load = async () => {
             try {
@@ -184,6 +216,20 @@ export default function FreelancerDashboardPage() {
             urgent: true,
         }));
     }, [works]);
+
+    // Não renderiza até a sessão estar carregada
+    if (status === 'loading') {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    // Se não tiver sessão, não renderiza (o useEffect já redireciona)
+    if (!session) {
+        return null;
+    }
 
     return (
         <div className="flex min-h-screen bg-background">
@@ -412,4 +458,23 @@ export default function FreelancerDashboardPage() {
             </main>
         </div>
     );
+}
+
+export default function FreelancerDashboardPage() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Não renderiza até estar montado no cliente
+    if (!mounted) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    return <DashboardContent />;
 }

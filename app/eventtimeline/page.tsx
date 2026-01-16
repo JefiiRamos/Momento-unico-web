@@ -29,7 +29,7 @@ type TimelineEvent = {
     technicalDescription?: string;
 };
 
-export default function EventTimelinePage() {
+function EventTimelineContent() {
     const { data: session, status } = useSession();
     const router = useRouter();
     const [events, setEvents] = useState<TimelineEvent[]>([]);
@@ -39,8 +39,31 @@ export default function EventTimelinePage() {
         if (status === 'loading') return;
 
         if (status === 'unauthenticated' || !session) {
-            router.push('/sigin');
-            return;
+            // Aguarda um pouco antes de redirecionar para dar tempo da sessão ser criada após login
+            const timeoutId = setTimeout(async () => {
+                // Tenta buscar a sessão diretamente antes de redirecionar
+                try {
+                    const sessionRes = await fetch('/api/auth/session', {
+                        credentials: 'include',
+                        cache: 'no-store',
+                    });
+                    
+                    if (sessionRes.ok) {
+                        const sessionData = await sessionRes.json();
+                        // Se encontrou sessão, não redireciona
+                        if (sessionData?.user) {
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Erro ao verificar sessão:', error);
+                }
+                
+                // Só redireciona se realmente não houver sessão após todas as tentativas
+                router.push('/sigin');
+            }, 3000);
+            
+            return () => clearTimeout(timeoutId);
         }
 
         loadEvents();
@@ -371,4 +394,23 @@ export default function EventTimelinePage() {
             </main>
         </div>
     );
+}
+
+export default function EventTimelinePage() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Não renderiza até estar montado no cliente
+    if (!mounted) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+            </div>
+        );
+    }
+
+    return <EventTimelineContent />;
 }
