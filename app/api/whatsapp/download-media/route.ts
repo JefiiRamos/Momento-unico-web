@@ -3,30 +3,8 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { getServerSession } from 'next-auth';
 import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 import { prisma } from '@/lib/prisma';
-import { customFetch } from '@/lib/wppconnect-client';
 
-/**
- * Obtém a URL base do WPPConnect baseado no ambiente
- * - Se WPPCONNECT_BASE_URL estiver definida, usa ela
- * - Se estiver em produção (Vercel), usa a URL de produção
- * - Caso contrário, usa localhost para desenvolvimento
- */
-function getWppConnectBaseUrl(): string {
-  // Prioridade 1: Variável de ambiente explícita
-  if (process.env.WPPCONNECT_BASE_URL) {
-    return process.env.WPPCONNECT_BASE_URL;
-  }
-  
-  // Prioridade 2: Produção (Vercel)
-  if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
-    return 'https://wpcmomentounico.solidtech.digital';
-  }
-  
-  // Prioridade 3: Desenvolvimento local
-  return 'http://localhost:3007';
-}
-
-const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
+const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
 
 export async function POST(req: Request) {
     try {
@@ -86,7 +64,7 @@ export async function POST(req: Request) {
         }
 
         // Tenta primeiro o endpoint POST (mais novo)
-        let response = await customFetch(`${WPPCONNECT_BASE_URL}/${sessionName}/download-media`, {
+        let response = await fetch(`${WPPCONNECT_BASE_URL}/${sessionName}/download-media`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -110,7 +88,7 @@ export async function POST(req: Request) {
             console.log(`⚠️ POST falhou para ${messageId}, tentando GET...`);
             
             // Tenta o endpoint GET que é mais robusto
-            response = await customFetch(`${WPPCONNECT_BASE_URL}/${sessionName}/downloadmedia/${encodeURIComponent(messageId)}`, {
+            response = await fetch(`${WPPCONNECT_BASE_URL}/${sessionName}/downloadmedia/${encodeURIComponent(messageId)}`, {
                 method: 'GET',
             });
 

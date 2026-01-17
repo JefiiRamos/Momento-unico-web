@@ -3,33 +3,12 @@ import bcrypt from 'bcryptjs';
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
-// Função para obter a URL base corretamente
-function getBaseUrl(): string {
-    // Prioridade 1: Variável de ambiente explícita
-    if (process.env.NEXTAUTH_URL) {
-        return process.env.NEXTAUTH_URL;
-    }
-    
-    // Prioridade 2: NEXT_PUBLIC_APP_URL
-    if (process.env.NEXT_PUBLIC_APP_URL) {
-        return process.env.NEXT_PUBLIC_APP_URL;
-    }
-    
-    // Prioridade 3: Vercel URL (produção)
-    if (process.env.VERCEL_URL) {
-        return `https://${process.env.VERCEL_URL}`;
-    }
-    
-    // Prioridade 4: Desenvolvimento local
-    return 'http://localhost:3000';
-}
-
 export const authOptions: NextAuthOptions = {
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
-    // Define NEXTAUTH_URL automaticamente
-    ...(process.env.NEXTAUTH_URL ? {} : {
+    // Define NEXTAUTH_URL se não estiver definido
+    ...(process.env.NEXTAUTH_URL ? {} : { 
         // Em desenvolvimento, usa localhost
-        // Em produção, usa a URL do Vercel ou NEXT_PUBLIC_APP_URL
+        // Em produção, deve ser definido no .env
     }),
     session: {
         strategy: 'jwt',
@@ -52,8 +31,6 @@ export const authOptions: NextAuthOptions = {
     // Configuração adicional para evitar loops e silenciar erros esperados
     logger: {
         error(code, metadata) {
-          // Silencia apenas erros de CLIENT_FETCH_ERROR relacionados a session em desenvolvimento
-          // Isso evita spam no console quando o usuário não está autenticado
           if (code === 'CLIENT_FETCH_ERROR') {
             let url = '';
       
@@ -70,33 +47,26 @@ export const authOptions: NextAuthOptions = {
               'originalError' in metadata &&
               (metadata as any).originalError instanceof Error
             ) {
-              const errorMessage = (metadata as any).originalError.message || '';
-              // Verifica se é erro de redirect loop
-              if (errorMessage.includes('ERR_TOO_MANY_REDIRECTS') || 
-                  errorMessage.includes('redirect')) {
-                console.error('[next-auth][error] REDIRECT LOOP DETECTED:', code, metadata);
-                return; // Não silencia erros de redirect - eles são importantes
-              }
-              url = errorMessage;
+              url = (metadata as any).originalError.message;
             }
       
-            // Silencia apenas erros de session em páginas públicas (comportamento esperado)
             if (
-              (url.includes('/api/auth/session') || url.includes('session')) &&
-              process.env.NODE_ENV === 'development'
+              url.includes('/api/auth/session') ||
+              url.includes('session') ||
+              !url
             ) {
-              // Em desenvolvimento, silencia apenas se não for erro crítico
-              return;
+              return; // silencia
             }
           }
       
-          // Loga todos os outros erros
           console.error('[next-auth][error]', code, metadata);
         },
       
         warn(code) {
             console.warn('[next-auth][warn]', code);
-        }
+          }
+          
+          
       },
       
     providers: [
@@ -185,37 +155,35 @@ export const authOptions: NextAuthOptions = {
                 (session.user as any).role = normalizedRole;
                 
                 // Log para debug em desenvolvimento
-                
+                if (process.env.NODE_ENV === 'development') {
+                    console.log('[NextAuth Session] Role no token:', role);
+                    console.log('[NextAuth Session] Role normalizado na session:', normalizedRole);
+                }
             }
             // Retorna session mesmo se estiver vazio para evitar erros de conversão
             return session || {};
         },
         async redirect({ url, baseUrl }) {
-            // Evita loops de redirecionamento
-            const currentBaseUrl = baseUrl || getBaseUrl();
-            
-            // Se a URL for a mesma do baseUrl, redireciona para /redirect
-            if (url === currentBaseUrl || url === `${currentBaseUrl}/`) {
-              return `${currentBaseUrl}/redirect`;
+            // Sempre que o NextAuth tentar redirecionar para a home,
+            // nós mandamos para /redirect, que decide por role no SERVER
+            if (url === baseUrl || url === `${baseUrl}/`) {
+              return `${baseUrl}/redirect`;
             }
           
-            // URLs relativas normais (exceto /api/auth que pode causar loops)
-            if (url.startsWith('/') && !url.startsWith('/api/auth')) {
-              return `${currentBaseUrl}${url}`;
+            // URLs relativas normais
+            if (url.startsWith('/')) {
+              return `${baseUrl}${url}`;
             }
           
             // URLs absolutas do mesmo domínio
             try {
               const parsed = new URL(url);
-              if (parsed.origin === currentBaseUrl && !parsed.pathname.startsWith('/api/auth')) {
+              if (parsed.origin === baseUrl) {
                 return url;
               }
-            } catch {
-              // Se não conseguir fazer parse, retorna baseUrl
-            }
+            } catch {}
           
-            // Fallback seguro: retorna /redirect em vez de baseUrl para evitar loops
-            return `${currentBaseUrl}/redirect`;
+            return baseUrl;
           }
           
     },

@@ -60,19 +60,18 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             // retorna uma resposta vazia válida sem fazer a requisição
             // Isso evita loops de redirecionamento
             if (url.includes('/api/auth/session')) {
-                // Retorna uma sessão vazia válida para páginas públicas
                 return Promise.resolve(
                     new Response(JSON.stringify({}), {
                         status: 200,
                         headers: { 
                             'Content-Type': 'application/json',
-                            'Cache-Control': 'no-store, no-cache, must-revalidate',
+                            'Cache-Control': 'no-store',
                         },
                     })
                 );
             }
             
-            // Para outras requisições, usa o fetch original
+            // Para outras requisições em páginas públicas, usa o fetch original
             return originalFetch(...args);
         };
         
@@ -89,12 +88,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         };
     }, [isPublicPage]);
 
-    // Sempre renderiza o SessionProvider, mesmo durante a renderização inicial
-    // Isso garante que useSession() funcione corretamente em todos os componentes
+    // Evita problemas de hidratação e loops de redirecionamento
+    if (!mounted) {
+        return <>{children}</>;
+    }
+
     return (
         <SessionProvider
             refetchInterval={0}
             refetchOnWindowFocus={false}
+            basePath="/api/auth"
         >
             {children}
             {/* Sempre renderiza NotificationProvider para manter ordem dos hooks consistente */}

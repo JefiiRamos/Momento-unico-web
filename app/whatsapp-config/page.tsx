@@ -4,7 +4,6 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,8 +33,6 @@ type WhatsAppStatus = {
 };
 
 export default function WhatsAppConfigPage() {
-    const [mounted, setMounted] = useState(false);
-    const { data: session, status: sessionStatus } = useSession();
     const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatus>({
         connected: false,
         status: 'disconnected',
@@ -44,15 +41,28 @@ export default function WhatsAppConfigPage() {
     const [connecting, setConnecting] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
     const [showQRModal, setShowQRModal] = useState(false);
-
-    // Garante que o componente só renderiza no cliente
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    const [userRole, setUserRole] = useState<string | null>(null);
+    const [loadingRole, setLoadingRole] = useState(true);
 
     useEffect(() => {
-        if (!mounted) return;
-        
+        // Busca o role do usuário através da API de sessão
+        const fetchUserRole = async () => {
+            try {
+                const res = await fetch('/api/auth/session');
+                if (res.ok) {
+                    const session = await res.json();
+                    if (session?.user?.role) {
+                        setUserRole(session.user.role);
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar role do usuário:', error);
+            } finally {
+                setLoadingRole(false);
+            }
+        };
+
+        fetchUserRole();
         checkConnection();
         
         // Polling para verificar status da conexão
@@ -63,7 +73,7 @@ export default function WhatsAppConfigPage() {
         }, 3000);
 
         return () => clearInterval(interval);
-    }, [mounted, whatsappStatus.status, showQRModal]);
+    }, [whatsappStatus.status, showQRModal]);
 
     const checkConnection = async () => {
         try {
@@ -204,12 +214,9 @@ export default function WhatsAppConfigPage() {
     };
 
     const getSidebar = () => {
-        if (sessionStatus === 'loading' || !session?.user?.role) return null;
+        if (loadingRole || !userRole) return null;
         
-        const role = session.user.role;
-        const normalizedRole = typeof role === 'string' 
-            ? role.trim().toUpperCase() 
-            : String(role).trim().toUpperCase();
+        const normalizedRole = userRole.trim().toUpperCase();
         
         switch (normalizedRole) {
             case 'ADMIN':
@@ -222,24 +229,6 @@ export default function WhatsAppConfigPage() {
                 return null;
         }
     };
-
-    // Aguarda montagem no cliente antes de renderizar
-    if (!mounted) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background">
-                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-            </div>
-        );
-    }
-
-    // Mostra loading enquanto carrega a sessão
-    if (sessionStatus === 'loading') {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background">
-                <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-            </div>
-        );
-    }
 
     return (
         <>

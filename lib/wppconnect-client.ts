@@ -4,120 +4,7 @@
  * Este arquivo centraliza todas as chamadas para o servidor wppconnect-momento-unico
  */
 
-import https from 'https';
-import http from 'http';
-
-/**
- * Obtém a URL base do WPPConnect baseado no ambiente
- * - Se WPPCONNECT_BASE_URL estiver definida, usa ela
- * - Se estiver em produção (Vercel), usa a URL de produção
- * - Caso contrário, usa localhost para desenvolvimento
- */
-function getWppConnectBaseUrl(): string {
-  // Prioridade 1: Variável de ambiente explícita
-  if (process.env.WPPCONNECT_BASE_URL) {
-    return process.env.WPPCONNECT_BASE_URL;
-  }
-  
-  // Prioridade 2: Produção (Vercel)
-  if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
-    return 'https://wpcmomentounico.solidtech.digital';
-  }
-  
-  // Prioridade 3: Desenvolvimento local
-  return 'http://localhost:3007';
-}
-
-/**
- * Função helper para fazer fetch ignorando erros de certificado SSL quando necessário
- * Isso é necessário quando o certificado SSL não corresponde ao hostname
- */
-export async function customFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  try {
-    // Tenta fazer fetch normal primeiro
-    return await fetch(url, options);
-  } catch (error: any) {
-    // Se for erro de certificado SSL, tenta com validação desabilitada
-    const isSSLError = 
-      error.code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
-      error.code === 'ERR_TLS_CERT_INVALID' ||
-      error.message?.includes('certificate') ||
-      error.cause?.code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
-      error.cause?.code === 'ERR_TLS_CERT_INVALID';
-
-    if (isSSLError && url.startsWith('https://')) {
-      // Usa o módulo https do Node.js com rejectUnauthorized: false
-      return new Promise((resolve, reject) => {
-        const urlObj = new URL(url);
-        
-        // Prepara headers
-        const headers: Record<string, string> = {};
-        if (options.headers) {
-          if (options.headers instanceof Headers) {
-            options.headers.forEach((value, key) => {
-              headers[key] = value;
-            });
-          } else if (Array.isArray(options.headers)) {
-            options.headers.forEach(([key, value]) => {
-              headers[key] = value;
-            });
-          } else {
-            Object.assign(headers, options.headers);
-          }
-        }
-
-        const requestOptions: https.RequestOptions = {
-          hostname: urlObj.hostname,
-          port: urlObj.port || 443,
-          path: urlObj.pathname + urlObj.search,
-          method: options.method || 'GET',
-          headers: headers,
-          rejectUnauthorized: false, // Ignora erros de certificado SSL
-        };
-
-        const req = https.request(requestOptions, (res) => {
-          const chunks: Buffer[] = [];
-          res.on('data', (chunk) => {
-            chunks.push(chunk);
-          });
-          res.on('end', () => {
-            const data = Buffer.concat(chunks);
-            const response = new Response(data, {
-              status: res.statusCode || 200,
-              statusText: res.statusMessage || 'OK',
-              headers: res.headers as HeadersInit,
-            });
-            resolve(response);
-          });
-        });
-
-        req.on('error', (err) => {
-          reject(err);
-        });
-
-        // Envia body se existir
-        if (options.body) {
-          if (typeof options.body === 'string') {
-            req.write(options.body);
-          } else if (options.body instanceof Buffer) {
-            req.write(options.body);
-          } else if (options.body instanceof ArrayBuffer) {
-            req.write(Buffer.from(options.body));
-          } else {
-            req.write(JSON.stringify(options.body));
-          }
-        }
-
-        req.end();
-      });
-    }
-    
-    // Se não for erro SSL, propaga o erro original
-    throw error;
-  }
-}
-
-const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
+const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
 const DEFAULT_SESSION = process.env.WPPCONNECT_SESSION || 'default';
 
 interface WppConnectResponse<T = any> {
@@ -185,7 +72,7 @@ class WppConnectClient {
     async getConnectionStatus(sessionName?: string): Promise<ConnectionStatus> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/status`, {
+            const response = await fetch(`${this.baseUrl}/${session}/status`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -238,7 +125,7 @@ class WppConnectClient {
     async getQRCode(sessionName?: string): Promise<ConnectionStatus> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/getqrcode`, {
+            const response = await fetch(`${this.baseUrl}/${session}/getqrcode`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -277,7 +164,7 @@ class WppConnectClient {
     async createSession(sessionName?: string): Promise<WppConnectResponse> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/createsession`, {
+            const response = await fetch(`${this.baseUrl}/${session}/createsession`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -305,7 +192,7 @@ class WppConnectClient {
     async disconnectSession(sessionName?: string): Promise<WppConnectResponse> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/cleansession`, {
+            const response = await fetch(`${this.baseUrl}/${session}/cleansession`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
@@ -337,7 +224,7 @@ class WppConnectClient {
     ): Promise<WppConnectResponse> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/sendmessage`, {
+            const response = await fetch(`${this.baseUrl}/${session}/sendmessage`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -370,7 +257,7 @@ class WppConnectClient {
     ): Promise<WppConnectResponse<Message[]>> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(
+            const response = await fetch(
                 `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}`,
                 {
                     method: 'GET',
@@ -404,7 +291,7 @@ class WppConnectClient {
     ): Promise<WppConnectResponse<string>> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/sendimage`, {
+            const response = await fetch(`${this.baseUrl}/${session}/sendimage`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -441,7 +328,7 @@ class WppConnectClient {
     ): Promise<WppConnectResponse<string>> {
         const session = sessionName || this.session;
         try {
-            const response = await customFetch(`${this.baseUrl}/${session}/senddocument`, {
+            const response = await fetch(`${this.baseUrl}/${session}/senddocument`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -471,15 +358,8 @@ class WppConnectClient {
      */
     async getAllChats(sessionName?: string): Promise<WppConnectResponse<Chat[]>> {
         const session = sessionName || this.session;
-        const url = `${this.baseUrl}/${session}/getallchats`;
-        
-        // Log para debug - mostra a URL completa que está sendo chamada
-        if (process.env.NODE_ENV === 'development') {
-            console.log('[WPPConnect Client] Buscando chats na URL:', url);
-        }
-        
         try {
-            const response = await customFetch(url, {
+            const response = await fetch(`${this.baseUrl}/${session}/getallchats`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -488,77 +368,20 @@ class WppConnectClient {
 
             // Para erros HTTP (500, 503, etc), retorna objeto com status false em vez de lançar erro
             if (!response.ok) {
-                const errorText = await response.text().catch(() => '');
-                let errorData: any = {};
-                try {
-                    errorData = JSON.parse(errorText);
-                } catch {
-                    errorData = { message: errorText || `Erro do servidor WPPConnect (status ${response.status})` };
-                }
-                
-                // Detecta se é erro 404 (endpoint não existe)
-                if (response.status === 404) {
-                    const isHtmlError = errorText.includes('<!DOCTYPE html>') || errorText.includes('<html>');
-                    const errorMessage = isHtmlError 
-                        ? `Endpoint não encontrado no servidor WPPConnect. O servidor precisa usar o arquivo completo 'examples/rest/index.js' ao invés de 'src/server.ts'. Verifique o arquivo SERVIDOR-PRODUCAO.md para instruções.`
-                        : (errorData.message || 'Endpoint não encontrado no servidor WPPConnect');
-                    
-                    // Log para debug
-                    console.error('[WPPConnect Client] Erro 404 - Endpoint não encontrado:', {
-                        url: url,
-                        status: response.status,
-                        error: errorMessage,
-                    });
-                    
-                    return {
-                        status: false,
-                        chats: [],
-                        message: errorMessage,
-                    };
-                }
-                
-                // Log para debug
-                if (process.env.NODE_ENV === 'development') {
-                    console.error('[WPPConnect Client] Erro ao buscar chats:', {
-                        status: response.status,
-                        url: url,
-                        error: errorData,
-                    });
-                }
-                
                 return {
                     status: false,
                     chats: [],
-                    message: errorData.message || `Erro do servidor WPPConnect (status ${response.status})`,
+                    message: `Erro do servidor WPPConnect (status ${response.status})`,
                 };
             }
 
             const data = await response.json();
-            
-            // Log para debug
-            if (process.env.NODE_ENV === 'development') {
-                console.log('[WPPConnect Client] Resposta getAllChats:', {
-                    status: data.status,
-                    chatsCount: data.chats?.length || 0,
-                    total: data.total,
-                    message: data.message,
-                });
-            }
-            
-            // Garante que sempre retorna um array, mesmo se data.chats for undefined ou null
-            const chats = Array.isArray(data.chats) ? data.chats : [];
-            
             return {
-                status: data.status !== false, // Se status não for explicitamente false, considera true
-                chats: chats,
+                status: data.status || false,
+                chats: data.chats || [],
                 message: data.message,
             };
         } catch (error: any) {
-            // Log para debug
-            if (process.env.NODE_ENV === 'development') {
-                console.error('[WPPConnect Client] Erro ao obter chats:', error);
-            }
-            
             // Só loga erros que não são de conexão (para evitar spam)
             if (!(error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed'))) {
                 console.error('Erro ao obter chats:', error);
