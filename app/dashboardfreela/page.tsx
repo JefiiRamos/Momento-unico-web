@@ -139,20 +139,47 @@ function DashboardContent() {
         }
 
         const load = async () => {
+            // Só carrega dados se houver sessão e o usuário for PRESTADOR
+            if (!session || !session.user) {
+                setLoadingWorks(false);
+                return;
+            }
+            
             try {
                 const res = await fetch('/api/works/freela');
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        // Se não autenticado, aguarda e tenta novamente ou redireciona
+                        console.warn('Não autenticado ao buscar trabalhos. Aguardando sessão...');
+                        return;
+                    }
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
                 const data = await res.json();
                 setWorks(Array.isArray(data) ? data : []);
             } catch (err) {
-                console.error(err);
+                console.error('Erro ao carregar trabalhos:', err);
             } finally {
                 setLoadingWorks(false);
             }
         };
 
         const loadChecklists = async () => {
+            // Só carrega dados se houver sessão e o usuário for PRESTADOR
+            if (!session || !session.user) {
+                setLoadingChecklists(false);
+                return;
+            }
+            
             try {
                 const res = await fetch('/api/freela/checklists');
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        // Se não autenticado, aguarda e tenta novamente ou redireciona
+                        console.warn('Não autenticado ao buscar checklists. Aguardando sessão...');
+                        return;
+                    }
+                }
                 if (res.ok) {
                     const data = await res.json();
                     setChecklists(Array.isArray(data) ? data : []);
@@ -164,33 +191,53 @@ function DashboardContent() {
             }
         };
 
-        load();
-        loadChecklists();
-        
-        // Carregar atividades iniciais
-        loadActivities();
-        
-        // Configurar atualização automática a cada 30 segundos
-        const activitiesInterval = setInterval(() => {
-            loadActivities();
-        }, 30000); // 30 segundos
-        
-        return () => {
-            clearInterval(activitiesInterval);
-        };
-    }, [status, session, router]);
-
-    const loadActivities = async () => {
-        try {
-            const res = await fetch('/api/freela/activities');
-            if (res.ok) {
-                const data = await res.json();
-                setActivities(Array.isArray(data) ? data : []);
+        // Função para carregar atividades (definida dentro do useEffect para ter acesso ao session atual)
+        const loadActivities = async () => {
+            // Só carrega se houver sessão
+            if (!session || !session.user) {
+                return;
             }
-        } catch (err) {
-            console.error('Erro ao carregar atividades:', err);
+            
+            try {
+                const res = await fetch('/api/freela/activities');
+                if (res.ok) {
+                    const data = await res.json();
+                    setActivities(Array.isArray(data) ? data : []);
+                } else if (res.status === 401) {
+                    // Se não autenticado, apenas loga em desenvolvimento
+                    if (process.env.NODE_ENV === 'development') {
+                        console.warn('Não autenticado ao buscar atividades. Aguardando sessão...');
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar atividades:', err);
+            }
+        };
+
+        // Só carrega dados se houver sessão válida e o usuário for PRESTADOR
+        if (session && session.user && session.user.role) {
+            const role = session.user.role;
+            const normalizedRole = typeof role === 'string' ? role.trim().toUpperCase() : String(role).trim().toUpperCase();
+            
+            // Só carrega dados se for PRESTADOR
+            if (normalizedRole === 'PRESTADOR') {
+                load();
+                loadChecklists();
+                
+                // Carregar atividades iniciais
+                loadActivities();
+                
+                // Configurar atualização automática a cada 30 segundos
+                const activitiesInterval = setInterval(() => {
+                    loadActivities();
+                }, 30000); // 30 segundos
+                
+                return () => {
+                    clearInterval(activitiesInterval);
+                };
+            }
         }
-    };
+    }, [status, session, router]);
 
     /* =========================
     ATUALIZAR CHECKLIST
@@ -268,8 +315,11 @@ function DashboardContent() {
         );
     }
 
-    // Se não tiver sessão, mostra loading enquanto aguarda verificação ou redirecionamento
-    if (!session) {
+    // Se não tiver sessão E já não estiver mais em loading, aguarda um pouco antes de redirecionar
+    // Isso evita redirecionar prematuramente quando a sessão está sendo criada
+    if (!session && status !== 'loading') {
+        // Mostra loading enquanto aguarda a verificação no useEffect ou redirecionamento
+        // O useEffect vai lidar com o redirecionamento após verificar a sessão
         return (
             <div className="min-h-screen flex items-center justify-center bg-background">
                 <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
@@ -279,6 +329,8 @@ function DashboardContent() {
 
     // Garante que session e session.user existam antes de renderizar
     if (!session || !session.user) {
+        // Se não houver sessão após todas as verificações, mostra loading
+        // O useEffect vai redirecionar para /sigin se necessário
         return (
             <div className="min-h-screen flex items-center justify-center bg-background">
                 <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
