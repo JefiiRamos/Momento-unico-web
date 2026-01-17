@@ -7,18 +7,17 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 function getBaseUrl(): string {
     // Prioridade 1: Variável de ambiente explícita
     if (process.env.NEXTAUTH_URL) {
-        // Remove barra final se existir
-        return process.env.NEXTAUTH_URL.replace(/\/$/, '');
+        return process.env.NEXTAUTH_URL;
     }
     
     // Prioridade 2: NEXT_PUBLIC_APP_URL
     if (process.env.NEXT_PUBLIC_APP_URL) {
-        return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
+        return process.env.NEXT_PUBLIC_APP_URL;
     }
     
     // Prioridade 3: Vercel URL (produção)
     if (process.env.VERCEL_URL) {
-        return `https://${process.env.VERCEL_URL.replace(/\/$/, '')}`;
+        return `https://${process.env.VERCEL_URL}`;
     }
     
     // Prioridade 4: Desenvolvimento local
@@ -27,6 +26,11 @@ function getBaseUrl(): string {
 
 export const authOptions: NextAuthOptions = {
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
+    // Define NEXTAUTH_URL automaticamente
+    ...(process.env.NEXTAUTH_URL ? {} : {
+        // Em desenvolvimento, usa localhost
+        // Em produção, usa a URL do Vercel ou NEXT_PUBLIC_APP_URL
+    }),
     session: {
         strategy: 'jwt',
         maxAge: 30 * 24 * 60 * 60, // 30 dias
@@ -217,7 +221,6 @@ export const authOptions: NextAuthOptions = {
     },
     pages: {
         signIn: '/sigin',
-        error: '/sigin', // Redireciona erros para a página de login
     },
     // Desabilita debug em produção para evitar avisos
     debug: false,
@@ -233,10 +236,4 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-// Garante que todos os métodos HTTP sejam tratados
 export { handler as GET, handler as POST };
-
-// Trata métodos adicionais que podem ser necessários (OPTIONS para CORS)
-export async function OPTIONS() {
-    return new Response(null, { status: 200 });
-}

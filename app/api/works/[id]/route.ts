@@ -64,12 +64,7 @@ export async function GET(
         const { id } = await params;
         const workId = Number(id);
 
-        if (isNaN(workId)) {
-            return NextResponse.json(
-                { error: 'ID inválido.' },
-                { status: 400 }
-            );
-        }
+        console.log('entrei aqui 2');
 
         const work = await prisma.work.findUnique({
             where: { id: workId },
@@ -153,16 +148,9 @@ export async function PUT(request: NextRequest, { params }: Params) {
         const dataToUpdate: any = {};
         
         if (body.status !== undefined) {
-            // Log apenas em desenvolvimento
-            if (process.env.NODE_ENV === 'development') {
-                console.log('Status recebido:', body.status);
-            }
-            
+            console.log('Status recebido:', body.status);
             const normalized = normalizeStatus(body.status);
-            
-            if (process.env.NODE_ENV === 'development') {
-                console.log('Status normalizado:', normalized);
-            }
+            console.log('Status normalizado:', normalized);
             
             if (normalized) {
                 dataToUpdate.status = normalized;
