@@ -5,10 +5,12 @@ import { HowItWorksSection } from "@/components/landing/how-it-works-section"
 import { TestimonialsSection } from "@/components/landing/testimonials-section"
 import { CTASection } from "@/components/landing/cta-section"
 import { Footer } from "@/components/landing/footer"
+import { WppStatusDebug } from "@/components/debug/wpp-status"
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
+      <WppStatusDebug />
       <LandingNav />
       <section id="hero">
         <HeroSection />

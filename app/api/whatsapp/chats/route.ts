@@ -25,10 +25,41 @@ export async function GET() {
             );
         }
 
+        // Verifica o status da conexão antes de buscar chats
+        const connectionStatus = await wppConnectClient.getConnectionStatus(sessionName);
+        
+        // Log para debug
+        if (process.env.NODE_ENV === 'development') {
+            console.log('[API Chats] Status da conexão:', {
+                connectionState: connectionStatus.connectionState,
+                status: connectionStatus.status,
+                message: connectionStatus.message,
+            });
+        }
+        
+        // Se não estiver conectado, retorna erro informativo
+        if (connectionStatus.connectionState !== 'CONNECTED') {
+            return NextResponse.json({
+                chats: [],
+                message: connectionStatus.message || 'WhatsApp não está conectado. Conecte primeiro na página de configuração.',
+                error: 'NOT_CONNECTED',
+            });
+        }
+
         // Busca chats do wppconnect usando a sessão do usuário
         const chatsResponse = await wppConnectClient.getAllChats(sessionName);
 
-        if (chatsResponse.status && chatsResponse.chats) {
+        // Log para debug (apenas em desenvolvimento)
+        if (process.env.NODE_ENV === 'development') {
+            console.log('[API Chats] Resposta do WPPConnect:', {
+                status: chatsResponse.status,
+                chatsCount: chatsResponse.chats?.length || 0,
+                message: chatsResponse.message,
+            });
+        }
+
+        // Verifica se a resposta tem chats (mesmo que status seja false, pode ter chats)
+        if (chatsResponse.chats && Array.isArray(chatsResponse.chats) && chatsResponse.chats.length > 0) {
             // Mapeia os chats do formato wppconnect para o formato esperado pelo frontend
             // Busca a última mensagem para chats que não têm lastMessage disponível
             const formattedChatsPromises = chatsResponse.chats.map(async (chat: any, index: number) => {
@@ -246,9 +277,28 @@ export async function GET() {
                 chats: formattedChats,
             });
         } else {
+            // Log para debug quando não há chats
+            if (process.env.NODE_ENV === 'development') {
+                console.log('[API Chats] Nenhum chat encontrado:', {
+                    status: chatsResponse.status,
+                    message: chatsResponse.message,
+                    chatsResponse: chatsResponse,
+                });
+            }
+            
+            // Detecta se é erro de endpoint não encontrado (404)
+            const isEndpointError = chatsResponse.message?.includes('Cannot GET') || 
+                                   chatsResponse.message?.includes('Endpoint não encontrado') ||
+                                   chatsResponse.message?.includes('<!DOCTYPE html>');
+            
+            const errorMessage = isEndpointError
+                ? 'O servidor WPPConnect não possui os endpoints necessários. Verifique se está usando o arquivo completo examples/rest/index.js. Consulte SERVIDOR-PRODUCAO.md para instruções.'
+                : (chatsResponse.message || 'Nenhuma conversa encontrada');
+            
             return NextResponse.json({
                 chats: [],
-                message: chatsResponse.message || 'Nenhuma conversa encontrada',
+                message: errorMessage,
+                error: isEndpointError ? 'ENDPOINT_NOT_FOUND' : undefined,
             });
         }
     } catch (error) {
