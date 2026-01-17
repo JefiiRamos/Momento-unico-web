@@ -4,7 +4,28 @@ import { getServerSession } from 'next-auth';
 import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
 import { prisma } from '@/lib/prisma';
 
-const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
+/**
+ * Obtém a URL base do WPPConnect baseado no ambiente
+ * - Prioridade 1: WPPCONNECT_BASE_URL (variável de ambiente explícita)
+ * - Prioridade 2: Produção (Vercel) - usa URL de produção
+ * - Prioridade 3: Desenvolvimento local
+ */
+function getWppConnectBaseUrl(): string {
+    // Prioridade 1: Variável de ambiente explícita
+    if (process.env.WPPCONNECT_BASE_URL) {
+        return process.env.WPPCONNECT_BASE_URL.replace(/\/$/, ''); // Remove barra final se existir
+    }
+    
+    // Prioridade 2: Produção (Vercel)
+    if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+        return 'https://wpcmomentounico.solidtech.digital';
+    }
+    
+    // Prioridade 3: Desenvolvimento local
+    return 'http://localhost:3007';
+}
+
+const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
 
 export async function POST(req: Request) {
     try {

@@ -4,7 +4,42 @@
 
 Para que a integração com WhatsApp funcione, você precisa ter o servidor WPPConnect rodando.
 
-## Como iniciar o servidor WPPConnect
+## URLs de Produção
+
+- **Frontend**: https://momento-unico-web.vercel.app/
+- **WPPConnect Backend**: https://wpcmomentounico.solidtech.digital
+
+## Configuração Automática
+
+O sistema detecta automaticamente o ambiente e usa a URL correta:
+
+- **Produção (Vercel)**: Usa automaticamente `https://wpcmomentounico.solidtech.digital`
+- **Desenvolvimento Local**: Usa `http://localhost:3007`
+- **Variável de Ambiente**: Se `WPPCONNECT_BASE_URL` estiver definida, ela tem prioridade
+
+## Configuração no Next.js
+
+### Desenvolvimento Local
+
+No arquivo `.env.local` do projeto `momento-unico-web`:
+
+```env
+WPPCONNECT_BASE_URL=http://localhost:3007
+WPPCONNECT_SESSION=default
+```
+
+### Produção (Vercel)
+
+Configure a variável de ambiente no painel do Vercel:
+
+```env
+WPPCONNECT_BASE_URL=https://wpcmomentounico.solidtech.digital
+WPPCONNECT_SESSION=default
+```
+
+**Nota**: Se não definir `WPPCONNECT_BASE_URL`, o sistema detecta automaticamente que está em produção e usa `https://wpcmomentounico.solidtech.digital`.
+
+## Como iniciar o servidor WPPConnect (Desenvolvimento)
 
 1. Navegue até a pasta do servidor:
 ```bash
@@ -21,31 +56,31 @@ npm install
 node index.js
 ```
 
-O servidor iniciará na porta **3001** por padrão. Você verá uma mensagem:
-```
-Servidor iniciado na porta 3001
-```
-
-## Configuração no Next.js
-
-No arquivo `.env.local` do projeto `momento-unico-web`, certifique-se de ter:
-
-```env
-WPPCONNECT_BASE_URL=http://localhost:3001
-WPPCONNECT_SESSION=default
-```
+O servidor iniciará na porta **3007** por padrão.
 
 ## Solução de Problemas
 
 ### Erro: "ECONNREFUSED" ou "Servidor WPPConnect não está disponível"
 
-Isso significa que o servidor WPPConnect não está rodando. Siga os passos acima para iniciar o servidor.
+**Em Desenvolvimento:**
+- Verifique se o servidor WPPConnect está rodando na porta 3007
+- Acesse `http://localhost:3007/default/status` para verificar
+
+**Em Produção:**
+- Verifique se o servidor está rodando em `https://wpcmomentounico.solidtech.digital`
+- Verifique se o CORS está configurado corretamente no backend
+- Verifique se a variável `WPPCONNECT_BASE_URL` está configurada no Vercel
 
 ### Verificar se o servidor está rodando
 
-Você pode verificar se o servidor está respondendo acessando:
+**Desenvolvimento:**
 ```
-http://localhost:3001/default/status
+http://localhost:3007/default/status
+```
+
+**Produção:**
+```
+https://wpcmomentounico.solidtech.digital/default/status
 ```
 
 Se retornar uma resposta JSON, o servidor está funcionando corretamente.
@@ -55,3 +90,4 @@ Se retornar uma resposta JSON, o servidor está funcionando corretamente.
 - O servidor WPPConnect deve estar rodando **antes** de tentar conectar o WhatsApp
 - Mantenha o servidor rodando enquanto estiver usando a funcionalidade de WhatsApp
 - Cada sessão precisa ser configurada separadamente (uma por vez)
+- Em produção, o sistema detecta automaticamente o ambiente e usa a URL correta

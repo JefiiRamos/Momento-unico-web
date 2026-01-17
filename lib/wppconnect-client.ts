@@ -4,7 +4,36 @@
  * Este arquivo centraliza todas as chamadas para o servidor wppconnect-momento-unico
  */
 
-const WPPCONNECT_BASE_URL = process.env.WPPCONNECT_BASE_URL || 'http://localhost:3007';
+/**
+ * Obtém a URL base do WPPConnect baseado no ambiente
+ * - Prioridade 1: WPPCONNECT_BASE_URL (variável de ambiente explícita)
+ * - Prioridade 2: Produção (Vercel) - usa URL de produção
+ * - Prioridade 3: Desenvolvimento local
+ */
+function getWppConnectBaseUrl(): string {
+    // Prioridade 1: Variável de ambiente explícita
+    if (process.env.WPPCONNECT_BASE_URL) {
+        const url = process.env.WPPCONNECT_BASE_URL.replace(/\/$/, ''); // Remove barra final se existir
+        console.log('[WPPConnect] Usando WPPCONNECT_BASE_URL:', url);
+        return url;
+    }
+    
+    // Prioridade 2: Produção (Vercel ou produção detectada)
+    // VERCEL é definido automaticamente pelo Vercel
+    // VERCEL_URL contém o domínio do deployment
+    if (process.env.VERCEL || process.env.VERCEL_URL || (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_APP_URL?.includes('localhost'))) {
+        const url = 'https://wpcmomentounico.solidtech.digital';
+        console.log('[WPPConnect] Ambiente de produção detectado, usando:', url);
+        return url;
+    }
+    
+    // Prioridade 3: Desenvolvimento local
+    const url = 'http://localhost:3007';
+    console.log('[WPPConnect] Ambiente de desenvolvimento, usando:', url);
+    return url;
+}
+
+const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
 const DEFAULT_SESSION = process.env.WPPCONNECT_SESSION || 'default';
 
 interface WppConnectResponse<T = any> {
@@ -106,10 +135,16 @@ class WppConnectClient {
             
             if (isConnectionError) {
                 // Não loga erros de conexão conhecidos (servidor não disponível)
+                const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
+                const isProduction = baseUrl.includes('https://') && !baseUrl.includes('localhost');
+                const errorMessage = isProduction 
+                    ? `Servidor WPPConnect não está disponível em ${baseUrl}. Verifique se o servidor está rodando.`
+                    : 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3007.';
+                
                 return {
                     status: false,
                     connectionState: 'DISCONNECTED',
-                    message: 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3007.',
+                    message: errorMessage,
                 };
             }
             
@@ -179,8 +214,17 @@ class WppConnectClient {
             return data;
         } catch (error: any) {
             console.error('Erro ao criar sessão:', error);
-            if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
-                throw new Error('Servidor WPPConnect não está disponível. Inicie o servidor na porta 3007 antes de conectar.');
+            const isConnectionError = error.code === 'ECONNREFUSED' || 
+                                      error.message?.includes('fetch failed') ||
+                                      error.cause?.code === 'ECONNREFUSED';
+            
+            if (isConnectionError) {
+                const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
+                const isProduction = baseUrl.includes('https://') && !baseUrl.includes('localhost');
+                const errorMessage = isProduction 
+                    ? `Servidor WPPConnect não está disponível em ${baseUrl}. Verifique se o servidor está rodando.`
+                    : 'Servidor WPPConnect não está disponível. Inicie o servidor na porta 3007 antes de conectar.';
+                throw new Error(errorMessage);
             }
             throw error;
         }
