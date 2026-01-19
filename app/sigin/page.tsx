@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { toast } from 'react-toastify';
 
 export default function SignIn() {
     const [email, setEmail] = useState('');
@@ -23,25 +24,47 @@ export default function SignIn() {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
       
+        // Validação de campos vazios
         if (!email.trim()) {
+          toast.error('Por favor, informe seu email');
           return;
         }
       
         if (!password.trim()) {
+          toast.error('Por favor, informe sua senha');
+          return;
+        }
+
+        // Validação de formato de email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email.trim())) {
+          toast.error('Por favor, informe um email válido');
           return;
         }
       
         try {
           setIsLoading(true);
       
-          await signIn('credentials', {
+          const result = await signIn('credentials', {
             email: email.trim(),
             password,
             callbackUrl: '/redirect',
+            redirect: false,
           });
+
+          if (result?.error) {
+            toast.error('Email ou senha incorretos. Verifique suas credenciais.');
+          } else if (result?.ok) {
+            toast.success('Login realizado com sucesso! Redirecionando...');
+            // Redireciona manualmente após o toast
+            setTimeout(() => {
+              window.location.href = '/redirect';
+            }, 500);
+          }
       
         } catch (error) {
           console.error('Erro ao fazer login:', error);
+          toast.error('Erro ao fazer login. Tente novamente.');
         } finally {
           setIsLoading(false);
         }
