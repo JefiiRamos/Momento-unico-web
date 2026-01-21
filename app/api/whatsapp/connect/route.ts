@@ -1,69 +1,140 @@
-import { NextResponse } from 'next/server';
-import { wppConnectClient } from '@/lib/wppconnect-client';
-import { getCurrentUserSessionName } from '@/lib/whatsapp-session-helper';
+import { NextResponse } from "next/server";
+import { wppConnectClient } from "@/lib/wppconnect-client";
+import { getCurrentUserSessionName } from "@/lib/whatsapp-session-helper";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type ApiConnectResponse =
+  | { ok: true; qrCode?: string; message: string; creating?: boolean }
+  | { ok: false; message: string };
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function normalizeState(raw?: string) {
+  return (raw || "").toUpperCase();
+}
 
 export async function POST() {
-    try {
-        // Obtém o nome da sessão do usuário logado
-        const sessionName = await getCurrentUserSessionName();
-        
-        if (!sessionName) {
-            return NextResponse.json(
-                { error: 'Usuário não autenticado' },
-                { status: 401 }
-            );
-        }
+  try {
+    const sessionNameRaw = await getCurrentUserSessionName();
 
-        // Cria a sessão no wppconnect (inicia o processo de conexão) usando a sessão do usuário
-        await wppConnectClient.createSession(sessionName);
-
-        // Aguarda um pouco para a sessão iniciar
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-
-        // Tenta obter o QR Code várias vezes (pode demorar um pouco para ser gerado)
-        let qrResponse = null;
-        for (let i = 0; i < 8; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            try {
-                // Tenta obter do endpoint getqrcode
-                qrResponse = await wppConnectClient.getQRCode(sessionName);
-                if (qrResponse.qrcode?.base64Image) {
-                    break;
-                }
-                
-                // Se não tiver QR Code ainda, tenta obter do status
-                const statusResponse = await wppConnectClient.getConnectionStatus(sessionName);
-                if (statusResponse.qrcode?.base64Image) {
-                    qrResponse = statusResponse;
-                    break;
-                }
-            } catch (error) {
-                console.log(`Tentativa ${i + 1} de obter QR Code falhou, tentando novamente...`);
-            }
-        }
-
-        if (qrResponse?.qrcode?.base64Image) {
-            // O base64Image já vem como base64 puro, então montamos o data URL
-            const qrCodeDataUrl = qrResponse.qrcode.base64Image.startsWith('data:')
-                ? qrResponse.qrcode.base64Image
-                : `data:image/png;base64,${qrResponse.qrcode.base64Image}`;
-            
-            return NextResponse.json({
-                qrCode: qrCodeDataUrl,
-                message: 'Escaneie o QR Code com seu WhatsApp',
-            });
-        } else {
-            // Se não tiver QR Code ainda, retorna que está criando mas indica que o modal deve ficar aberto
-            return NextResponse.json({
-                message: 'Sessão sendo criada, o QR Code aparecerá em breve no modal',
-                creating: true,
-            });
-        }
-    } catch (error) {
-        console.error('Erro ao conectar:', error);
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : 'Erro ao iniciar conexão com WhatsApp' },
-            { status: 500 }
-        );
+    if (!sessionNameRaw) {
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: false, message: "Usuário não autenticado" },
+        { status: 401 }
+      );
     }
+
+    const sessionName = sessionNameRaw.trim();
+
+    // 1) Antes de criar sessão, checa estado atual para NÃO disparar createSession repetidas vezes
+    //    (isso evita “Initializing browser...” em loop e erros como detached frame)
+    let currentStatus: any = null;
+    try {
+      currentStatus = await wppConnectClient.getConnectionStatus(sessionName);
+    } catch {
+      // se falhar a checagem, seguimos para tentar criar sessão
+    }
+
+    const state = normalizeState(currentStatus?.connectionState);
+    const alreadyHasQr = !!currentStatus?.qrcode?.base64Image;
+
+    if (state === "CONNECTED") {
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: true, message: "WhatsApp já está conectado." },
+        { status: 200 }
+      );
+    }
+
+    // Se já está criando ou já tem QR, não chama createSession de novo.
+    if (state === "CREATING" || state === "QRCODE" || alreadyHasQr) {
+      const qr = currentStatus?.qrcode?.base64Image;
+      if (qr) {
+        const qrCodeDataUrl = qr.startsWith("data:")
+          ? qr
+          : `data:image/png;base64,${qr}`;
+        return NextResponse.json<ApiConnectResponse>(
+          { ok: true, qrCode: qrCodeDataUrl, message: "Escaneie o QR Code com seu WhatsApp" },
+          { status: 200 }
+        );
+      }
+
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: true, creating: true, message: "Sessão já está sendo criada. Aguarde o QR Code..." },
+        { status: 200 }
+      );
+    }
+
+    // 2) Só cria sessão se realmente não estiver em creating/qrcode/connected
+    await wppConnectClient.createSession(sessionName);
+
+    // Aguarda um pouco para a sessão iniciar
+    await sleep(1500);
+
+    // 3) Tenta obter QR Code algumas vezes
+    let qrResponse: any = null;
+
+    for (let i = 0; i < 10; i++) {
+      await sleep(1500);
+
+      try {
+        // Tenta obter do endpoint getqrcode
+        const qr = await wppConnectClient.getQRCode(sessionName);
+        if (qr?.qrcode?.base64Image) {
+          qrResponse = qr;
+          break;
+        }
+      } catch {
+        // ignora e tenta status
+      }
+
+      try {
+        const st = await wppConnectClient.getConnectionStatus(sessionName);
+
+        const stState = normalizeState(st?.connectionState);
+        if (stState === "CONNECTED") {
+          return NextResponse.json<ApiConnectResponse>(
+            { ok: true, message: "WhatsApp conectado com sucesso." },
+            { status: 200 }
+          );
+        }
+
+        if (st?.qrcode?.base64Image) {
+          qrResponse = st;
+          break;
+        }
+      } catch {
+        // ignora e tenta novamente
+      }
+    }
+
+    if (qrResponse?.qrcode?.base64Image) {
+      const base64 = qrResponse.qrcode.base64Image;
+      const qrCodeDataUrl = base64.startsWith("data:")
+        ? base64
+        : `data:image/png;base64,${base64}`;
+
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: true, qrCode: qrCodeDataUrl, message: "Escaneie o QR Code com seu WhatsApp" },
+        { status: 200 }
+      );
+    }
+
+    // Se não veio QR ainda, mantém criando (sem 500)
+    return NextResponse.json<ApiConnectResponse>(
+      { ok: true, creating: true, message: "Sessão sendo criada; o QR Code aparecerá em breve." },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Erro ao conectar:", error);
+
+    // Não retornar 500 para estados transitórios do WPPConnect; mas aqui é erro “real”
+    return NextResponse.json<ApiConnectResponse>(
+      { ok: false, message: error instanceof Error ? error.message : "Erro ao iniciar conexão com WhatsApp" },
+      { status: 500 }
+    );
+  }
 }

@@ -45,116 +45,122 @@ export default function WhatsAppConfigPage() {
     const [loadingRole, setLoadingRole] = useState(true);
 
     useEffect(() => {
-        // Busca o role do usuário através da API de sessão
         const fetchUserRole = async () => {
-            try {
-                const res = await fetch('/api/auth/session');
-                if (res.ok) {
-                    const session = await res.json();
-                    if (session?.user?.role) {
-                        setUserRole(session.user.role);
-                    }
-                }
-            } catch (error) {
-                console.error('Erro ao buscar role do usuário:', error);
-            } finally {
-                setLoadingRole(false);
+          try {
+            const res = await fetch('/api/auth/session');
+            if (res.ok) {
+              const session = await res.json();
+              if (session?.user?.role) setUserRole(session.user.role);
             }
+          } catch (error) {
+            console.error('Erro ao buscar role do usuário:', error);
+          } finally {
+            setLoadingRole(false);
+          }
         };
-
+      
         fetchUserRole();
         checkConnection();
-        
-        // Polling para verificar status da conexão
+      
         const interval = setInterval(() => {
-            if (whatsappStatus.status === 'connecting' || showQRModal) {
-                checkConnection();
-            }
+          // Só faz polling quando o modal estiver aberto (ou seja, durante conexão)
+          if (showQRModal) {
+            checkConnection();
+          }
         }, 3000);
-
+      
         return () => clearInterval(interval);
-    }, [whatsappStatus.status, showQRModal]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [showQRModal]);
+      
 
     const checkConnection = async () => {
         try {
-            setLoading(true);
-            const res = await fetch('/api/whatsapp/status');
-            if (res.ok) {
-                const data = await res.json();
-                setWhatsappStatus(data);
-                if (data.qrCode) {
-                    setQrCodeUrl(data.qrCode);
-                    // Mantém o modal aberto se ainda estiver conectando
-                    if (data.status === 'connecting' && !showQRModal) {
-                        setShowQRModal(true);
-                    }
-                } else {
-                    // Fecha o modal se conectar com sucesso
-                    if (data.connected) {
-                        setShowQRModal(false);
-                    }
-                }
+          setLoading(true);
+      
+          const res = await fetch("/api/whatsapp/status", { cache: "no-store" });
+          const data = await res.json().catch(() => ({}));
+      
+          if (!res.ok) {
+            // Ex: 401, 500, etc.
+            setWhatsappStatus({
+              connected: false,
+              status: "error",
+              message: data?.message || data?.error || `Erro ao verificar status (${res.status})`,
+            });
+            return;
+          }
+      
+          setWhatsappStatus(data);
+      
+          if (data.qrCode) {
+            setQrCodeUrl(data.qrCode);
+            if (data.status === "connecting" && !showQRModal) {
+              setShowQRModal(true);
             }
+          } else {
+            if (data.connected) {
+              setShowQRModal(false);
+              setQrCodeUrl(null);
+            }
+          }
         } catch (error) {
-            console.error('Erro ao verificar conexão:', error);
+          console.error("Erro ao verificar conexão:", error);
+          setWhatsappStatus({
+            connected: false,
+            status: "error",
+            message: "Falha de rede ao verificar status",
+          });
         } finally {
-            setLoading(false);
+          setLoading(false);
         }
-    };
+      };
+      
 
-    const handleConnect = async () => {
+      const handleConnect = async () => {
         try {
-            setConnecting(true);
-            setShowQRModal(true); // Abre o modal imediatamente
-            setWhatsappStatus({
-                connected: false,
-                status: 'connecting',
-            });
-
-            const res = await fetch('/api/whatsapp/connect', {
-                method: 'POST',
-            });
-
-            if (!res.ok) {
-                const errorData = await res.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Erro ao iniciar conexão');
-            }
-
-            const data = await res.json();
-            
-            if (data.qrCode) {
-                setQrCodeUrl(data.qrCode);
-                setWhatsappStatus({
-                    connected: false,
-                    status: 'connecting',
-                    qrCode: data.qrCode,
-                });
-                toast.info('Escaneie o QR Code com seu WhatsApp');
-            } else if (data.creating) {
-                // Se está criando, mantém o modal aberto e aguarda
-                toast.info('Aguardando QR Code...');
-                setWhatsappStatus({
-                    connected: false,
-                    status: 'connecting',
-                });
-            } else {
-                // Se não recebeu QR Code, tenta obter do status
-                toast.info('Aguardando QR Code...');
-                // O QR Code será obtido pelo polling que já está configurado
-            }
+          setConnecting(true);
+          setShowQRModal(true);
+          setWhatsappStatus({ connected: false, status: "connecting" });
+      
+          const res = await fetch("/api/whatsapp/connect", { method: "POST" });
+          const data = await res.json().catch(() => ({}));
+      
+          // 1) erro HTTP
+          if (!res.ok) {
+            throw new Error(data?.error || data?.message || "Erro ao iniciar conexão");
+          }
+      
+          // 2) backend respondeu 200 mas com ok:false
+          if (data?.ok === false) {
+            throw new Error(data?.message || "Não foi possível iniciar conexão agora");
+          }
+      
+          if (data.qrCode) {
+            setQrCodeUrl(data.qrCode);
+            setWhatsappStatus({ connected: false, status: "connecting", qrCode: data.qrCode });
+            toast.info("Escaneie o QR Code com seu WhatsApp");
+            return;
+          }
+      
+          if (data.creating) {
+            toast.info("Aguardando QR Code...");
+            return;
+          }
+      
+          toast.info("Aguardando QR Code...");
         } catch (error) {
-            console.error('Erro ao conectar:', error);
-            setWhatsappStatus({
-                connected: false,
-                status: 'error',
-                message: error instanceof Error ? error.message : 'Erro ao iniciar conexão',
-            });
-            toast.error(error instanceof Error ? error.message : 'Erro ao conectar WhatsApp');
-            setShowQRModal(false); // Fecha o modal se houver erro
+          console.error("Erro ao conectar:", error);
+          const message = error instanceof Error ? error.message : "Erro ao conectar WhatsApp";
+      
+          setWhatsappStatus({ connected: false, status: "error", message });
+          toast.error(message);
+          setShowQRModal(false);
         } finally {
-            setConnecting(false);
+          setConnecting(false);
         }
-    };
+      };
+      
 
     const handleDisconnect = async () => {
         try {

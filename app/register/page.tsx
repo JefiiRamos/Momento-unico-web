@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { registerUser } from './actions';
+import { toast } from 'react-toastify';
 
 export default function Register() {
     const router = useRouter();
@@ -212,26 +213,29 @@ export default function Register() {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setIsLoading(true);
-
-        // Valida email antes de continuar
+    
+        // Valida email
         if (!validateEmail(email)) {
+            toast.error('Email inválido');
             setIsLoading(false);
             return;
         }
-
-        // Valida senha forte
+    
+        // Valida senha
         if (!validatePassword(password)) {
+            toast.error('Senha não atende aos requisitos');
             setIsLoading(false);
             return;
         }
-
-        // Valida confirmação de senha
+    
+        // Confirmação de senha
         if (password !== confirmPassword) {
             setConfirmPasswordError('As senhas não coincidem');
+            toast.error('As senhas não coincidem');
             setIsLoading(false);
             return;
         }
-
+    
         const registrationData = {
             name,
             email,
@@ -241,20 +245,29 @@ export default function Register() {
             cnpj,
             equipamento,
         };
-
+    
         try {
             const result = await registerUser(registrationData);
-
+    
             if (result?.success) {
+                toast.success('Conta criada com sucesso!');
+    
                 setTimeout(() => {
                     router.push('/sigin');
                 }, 800);
+            } else if (result?.error) {
+                toast.error(result.error);
+            } else {
+                toast.error('Erro inesperado ao criar a conta');
             }
         } catch (err) {
             console.error(err);
+            toast.error('Erro ao comunicar com o servidor');
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
+    
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">

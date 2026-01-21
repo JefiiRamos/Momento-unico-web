@@ -1,66 +1,71 @@
 /**
  * Cliente para comunicação com o servidor WPPConnect
- * 
+ *
  * Este arquivo centraliza todas as chamadas para o servidor wppconnect-momento-unico
  */
 
-/**
- * Obtém a URL base do WPPConnect baseado no ambiente
- * - Prioridade 1: WPPCONNECT_BASE_URL (variável de ambiente explícita)
- * - Prioridade 2: Produção (Vercel) - usa URL de produção
- * - Prioridade 3: Desenvolvimento local
- */
-function getWppConnectBaseUrl(): string {
-    // Prioridade 1: Variável de ambiente explícita
+function sanitizeSessionName(session: string) {
+    // mantém somente letras/números/_/-
+    return (session || "default").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  }
+  
+  /**
+   * Obtém a URL base do WPPConnect baseado no ambiente
+   * - Prioridade 1: WPPCONNECT_BASE_URL (variável de ambiente explícita)
+   * - Prioridade 2: Produção (Vercel) - usa URL de produção
+   * - Prioridade 3: Desenvolvimento local
+   */
+  function getWppConnectBaseUrl(): string {
     if (process.env.WPPCONNECT_BASE_URL) {
-        const url = process.env.WPPCONNECT_BASE_URL.replace(/\/$/, ''); // Remove barra final se existir
-        console.log('[WPPConnect] Usando WPPCONNECT_BASE_URL:', url);
-        return url;
+      const url = process.env.WPPCONNECT_BASE_URL.replace(/\/$/, "");
+      console.log("[WPPConnect] Usando WPPCONNECT_BASE_URL:", url);
+      return url;
     }
-    
-    // Prioridade 2: Produção (Vercel ou produção detectada)
-    // VERCEL é definido automaticamente pelo Vercel
-    // VERCEL_URL contém o domínio do deployment
-    if (process.env.VERCEL || process.env.VERCEL_URL || (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_APP_URL?.includes('localhost'))) {
-        const url = 'https://wpcmomentounico.solidtech.digital';
-        console.log('[WPPConnect] Ambiente de produção detectado, usando:', url);
-        return url;
+  
+    if (
+      process.env.VERCEL ||
+      process.env.VERCEL_URL ||
+      (process.env.NODE_ENV === "production" &&
+        !process.env.NEXT_PUBLIC_APP_URL?.includes("localhost"))
+    ) {
+      const url = "https://wpcmomentounico.solidtech.digital";
+      console.log("[WPPConnect] Ambiente de produção detectado, usando:", url);
+      return url;
     }
-    
-    // Prioridade 3: Desenvolvimento local
-    const url = 'http://localhost:3007';
-    console.log('[WPPConnect] Ambiente de desenvolvimento, usando:', url);
+  
+    const url = "http://localhost:3007";
+    console.log("[WPPConnect] Ambiente de desenvolvimento, usando:", url);
     return url;
-}
-
-const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
-const DEFAULT_SESSION = process.env.WPPCONNECT_SESSION || 'default';
-
-interface WppConnectResponse<T = any> {
+  }
+  
+  const WPPCONNECT_BASE_URL = getWppConnectBaseUrl();
+  const DEFAULT_SESSION = process.env.WPPCONNECT_SESSION || "default";
+  
+  interface WppConnectResponse<T = any> {
     status: boolean;
     message?: string;
     data?: T;
     [key: string]: any;
-}
-
-interface ConnectionStatus {
+  }
+  
+  interface ConnectionStatus {
     status: boolean;
     message?: string;
-    connectionState?: 'CONNECTED' | 'QRCODE' | 'DISCONNECTED' | 'CREATING' | 'UNKNOWN';
+    connectionState?: "CONNECTED" | "QRCODE" | "DISCONNECTED" | "CREATING" | "UNKNOWN";
     qrcode?: {
-        base64Image: string;
-        urlCode?: string;
-        asciiQR?: string;
-        attempts?: number;
+      base64Image: string;
+      urlCode?: string;
+      asciiQR?: string;
+      attempts?: number;
     };
     numberInfo?: {
-        wid: string;
-        id: string;
+      wid: string;
+      id: string;
     };
     session?: string;
-}
-
-interface Chat {
+  }
+  
+  interface Chat {
     id: string;
     name: string;
     unreadCount: number;
@@ -68,9 +73,9 @@ interface Chat {
     isGroup: boolean;
     profilePicUrl?: string;
     lastMessage?: string;
-}
-
-interface Message {
+  }
+  
+  interface Message {
     id: string;
     body?: string;
     type: string;
@@ -79,218 +84,261 @@ interface Message {
     timestamp: number;
     isFromMe: boolean;
     sender?: {
-        id: string;
-        name: string;
-        pushname?: string;
-        profilePicUrl?: string;
+      id: string;
+      name: string;
+      pushname?: string;
+      profilePicUrl?: string;
     };
-}
-
-class WppConnectClient {
+  }
+  
+  class WppConnectClient {
     private baseUrl: string;
     private session: string;
-
+  
     constructor(baseUrl?: string, session?: string) {
-        this.baseUrl = baseUrl || WPPCONNECT_BASE_URL;
-        this.session = session || DEFAULT_SESSION;
+      this.baseUrl = (baseUrl || WPPCONNECT_BASE_URL).replace(/\/$/, "");
+      this.session = sanitizeSessionName(session || DEFAULT_SESSION);
     }
-
+  
+    private isConnectionError(error: any) {
+      return (
+        error?.code === "ECONNREFUSED" ||
+        error?.message?.includes("fetch failed") ||
+        error?.cause?.code === "ECONNREFUSED" ||
+        (error?.name === "AggregateError" && error?.errors?.some((e: any) => e.code === "ECONNREFUSED"))
+      );
+    }
+  
+    private connectionErrorMessage() {
+      const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
+      const isProduction = baseUrl.startsWith("https://") && !baseUrl.includes("localhost");
+  
+      return isProduction
+        ? `Servidor WPPConnect não está disponível em ${baseUrl}. Verifique se o servidor está rodando.`
+        : "Servidor WPPConnect não está disponível. Verifique se o servidor está rodando localmente.";
+    }
+  
     /**
      * Verifica o status da conexão WhatsApp
+     *
+     * IMPORTANTE:
+     * No seu WPPConnect (examples/rest/index.js) a rota que você confirmou funcionando é:
+     * GET /:session/getconnectionstatus
      */
     async getConnectionStatus(sessionName?: string): Promise<ConnectionStatus> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/status`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            // 404 significa que a sessão não existe (comportamento esperado)
-            if (response.status === 404) {
-                return {
-                    status: false,
-                    connectionState: 'DISCONNECTED',
-                    message: 'Sessão não encontrada',
-                    session: session,
-                };
-            }
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error: any) {
-            // Verifica se é erro de conexão antes de logar
-            const isConnectionError = 
-                error.code === 'ECONNREFUSED' || 
-                error.message?.includes('fetch failed') ||
-                error.cause?.code === 'ECONNREFUSED' ||
-                (error.cause && typeof error.cause === 'object' && 'code' in error.cause && error.cause.code === 'ECONNREFUSED') ||
-                (error.name === 'AggregateError' && error.errors?.some((e: any) => e.code === 'ECONNREFUSED'));
-            
-            if (isConnectionError) {
-                // Não loga erros de conexão conhecidos (servidor não disponível)
-                const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
-                const isProduction = baseUrl.includes('https://') && !baseUrl.includes('localhost');
-                const errorMessage = isProduction 
-                    ? `Servidor WPPConnect não está disponível em ${baseUrl}. Verifique se o servidor está rodando.`
-                    : 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando na porta 3007.';
-                
-                return {
-                    status: false,
-                    connectionState: 'DISCONNECTED',
-                    message: errorMessage,
-                };
-            }
-            
-            // Só loga erros desconhecidos
-            console.error('Erro ao verificar status:', error);
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+  
+      const url = `${this.baseUrl}/${session}/getconnectionstatus`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+  
+        if (response.status === 404) {
+          return {
+            status: false,
+            connectionState: "DISCONNECTED",
+            message: "Sessão não encontrada",
+            session,
+          };
         }
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect getConnectionStatus] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
+        }
+  
+        return await response.json();
+      } catch (error: any) {
+        if (this.isConnectionError(error)) {
+          return {
+            status: false,
+            connectionState: "DISCONNECTED",
+            message: this.connectionErrorMessage(),
+            session,
+          };
+        }
+  
+        console.error("Erro ao verificar status:", error);
+        throw error;
+      }
     }
-
+  
     /**
      * Obtém o QR Code para conexão
+     *
+     * GET /:session/getqrcode
+     * Observação: seu WPPConnect pode retornar 404 enquanto ainda não existe QR.
+     * Isso NÃO deve virar erro fatal.
      */
     async getQRCode(sessionName?: string): Promise<ConnectionStatus> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/getqrcode`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            // 404 significa que o QR Code ainda não está disponível (comportamento esperado)
-            if (response.status === 404) {
-                const data = await response.json().catch(() => ({}));
-                return {
-                    status: false,
-                    connectionState: 'CREATING',
-                    message: data.message || 'QR Code ainda não disponível. Aguarde...',
-                    qrcode: undefined,
-                };
-            }
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error: any) {
-            console.error('Erro ao obter QR Code:', error);
-            if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
-                throw new Error('Servidor WPPConnect não está disponível. Verifique se o servidor está rodando.');
-            }
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+  
+      const url = `${this.baseUrl}/${session}/getqrcode`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+  
+        // 404 = QR ainda não está pronto (comportamento esperado no seu backend)
+        if (response.status === 404) {
+          const data = await response.json().catch(() => ({}));
+          return {
+            status: false,
+            connectionState: "CREATING",
+            message: data?.message || "QR Code ainda não disponível. Aguarde...",
+            session,
+          };
         }
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect getQRCode] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
+        }
+  
+        return await response.json();
+      } catch (error: any) {
+        if (this.isConnectionError(error)) {
+          throw new Error(this.connectionErrorMessage());
+        }
+        console.error("Erro ao obter QR Code:", error);
+        throw error;
+      }
     }
-
+  
     /**
      * Cria uma nova sessão (inicia a conexão)
+     *
+     * POST /:session/createsession
      */
     async createSession(sessionName?: string): Promise<WppConnectResponse> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/createsession`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error: any) {
-            console.error('Erro ao criar sessão:', error);
-            const isConnectionError = error.code === 'ECONNREFUSED' || 
-                                      error.message?.includes('fetch failed') ||
-                                      error.cause?.code === 'ECONNREFUSED';
-            
-            if (isConnectionError) {
-                const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
-                const isProduction = baseUrl.includes('https://') && !baseUrl.includes('localhost');
-                const errorMessage = isProduction 
-                    ? `Servidor WPPConnect não está disponível em ${baseUrl}. Verifique se o servidor está rodando.`
-                    : 'Servidor WPPConnect não está disponível. Inicie o servidor na porta 3007 antes de conectar.';
-                throw new Error(errorMessage);
-            }
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+  
+      const url = `${this.baseUrl}/${session}/createsession`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect createSession] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
         }
+  
+        return await response.json();
+      } catch (error: any) {
+        console.error("Erro ao criar sessão:", error);
+  
+        if (this.isConnectionError(error)) {
+          throw new Error(this.connectionErrorMessage());
+        }
+  
+        throw error;
+      }
     }
-
+  
     /**
      * Desconecta e limpa uma sessão
+     *
+     * DELETE /:session/cleansession
      */
     async disconnectSession(sessionName?: string): Promise<WppConnectResponse> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/cleansession`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error: any) {
-            console.error('Erro ao desconectar sessão:', error);
-            if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
-                throw new Error('Servidor WPPConnect não está disponível.');
-            }
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+  
+      const url = `${this.baseUrl}/${session}/cleansession`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect disconnectSession] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
         }
+  
+        return await response.json();
+      } catch (error: any) {
+        console.error("Erro ao desconectar sessão:", error);
+  
+        if (this.isConnectionError(error)) {
+          throw new Error(this.connectionErrorMessage());
+        }
+  
+        throw error;
+      }
     }
-
+  
     /**
      * Envia uma mensagem de texto
      */
     async sendMessage(
-        phoneNumber: string,
-        message: string,
-        sessionName?: string
+      phoneNumber: string,
+      message: string,
+      sessionName?: string
     ): Promise<WppConnectResponse> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/sendmessage`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    telnumber: phoneNumber,
-                    message: message,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Erro ao enviar mensagem:', error);
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+      const url = `${this.baseUrl}/${session}/sendmessage`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            telnumber: phoneNumber,
+            message,
+          }),
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect sendMessage] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
         }
+  
+        return await response.json();
+      } catch (error) {
+        console.error("Erro ao enviar mensagem:", error);
+        throw error;
+      }
     }
-
+  
     /**
      * Obtém o histórico de mensagens de um chat
      */
@@ -298,154 +346,185 @@ class WppConnectClient {
         chatId: string,
         amount: number = 50,
         sessionName?: string
-    ): Promise<WppConnectResponse<Message[]>> {
-        const session = sessionName || this.session;
+      ): Promise<WppConnectResponse<Message[]>> {
+        const session = sanitizeSessionName(sessionName || this.session);
+      
+        const url = `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}`;
+      
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12_000);
+      
         try {
-            const response = await fetch(
-                `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Erro ao obter histórico:', error);
-            throw error;
+          const response = await fetch(url, {
+            method: "GET",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            signal: controller.signal,
+          });
+      
+          if (!response.ok) {
+            const body = await response.text().catch(() => "");
+            console.error("[WPPConnect getChatHistory] Failed", { url, status: response.status, body });
+            throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
+          }
+      
+          return await response.json();
+        } catch (error: any) {
+          if (error?.name === "AbortError") {
+            throw new Error("Timeout ao buscar histórico no WPPConnect (demorou demais).");
+          }
+          console.error("Erro ao obter histórico:", error);
+          throw error;
+        } finally {
+          clearTimeout(timeout);
         }
-    }
-
+      }
+      
+  
     /**
      * Envia uma imagem
      */
     async sendImage(
-        phoneNumber: string,
-        imagePath: string,
-        filename: string = 'imagem.jpg',
-        caption: string = '',
-        sessionName?: string
+      phoneNumber: string,
+      imagePath: string,
+      filename: string = "imagem.jpg",
+      caption: string = "",
+      sessionName?: string
     ): Promise<WppConnectResponse<string>> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/sendimage`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    telnumber: phoneNumber,
-                    imagePath: imagePath,
-                    filename: filename,
-                    caption: caption,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Erro ao enviar imagem:', error);
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+      const url = `${this.baseUrl}/${session}/sendimage`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            telnumber: phoneNumber,
+            imagePath,
+            filename,
+            caption,
+          }),
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect sendImage] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
         }
+  
+        return await response.json();
+      } catch (error) {
+        console.error("Erro ao enviar imagem:", error);
+        throw error;
+      }
     }
-
+  
     /**
      * Envia um arquivo/documento
      */
     async sendFile(
-        phoneNumber: string,
-        filePath: string,
-        filename: string = 'documento.pdf',
-        caption: string = '',
-        sessionName?: string
+      phoneNumber: string,
+      filePath: string,
+      filename: string = "documento.pdf",
+      caption: string = "",
+      sessionName?: string
     ): Promise<WppConnectResponse<string>> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/senddocument`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    telnumber: phoneNumber,
-                    filePath: filePath,
-                    filename: filename,
-                    caption: caption,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Erro ao enviar arquivo:', error);
-            throw error;
+      const session = sanitizeSessionName(sessionName || this.session);
+      const url = `${this.baseUrl}/${session}/senddocument`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            telnumber: phoneNumber,
+            filePath,
+            filename,
+            caption,
+          }),
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect sendFile] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+          throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
         }
+  
+        return await response.json();
+      } catch (error) {
+        console.error("Erro ao enviar arquivo:", error);
+        throw error;
+      }
     }
-
+  
     /**
      * Obtém todos os chats
      */
     async getAllChats(sessionName?: string): Promise<WppConnectResponse<Chat[]>> {
-        const session = sessionName || this.session;
-        try {
-            const response = await fetch(`${this.baseUrl}/${session}/getallchats`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            // Para erros HTTP (500, 503, etc), retorna objeto com status false em vez de lançar erro
-            if (!response.ok) {
-                return {
-                    status: false,
-                    chats: [],
-                    message: `Erro do servidor WPPConnect (status ${response.status})`,
-                };
-            }
-
-            const data = await response.json();
-            return {
-                status: data.status || false,
-                chats: data.chats || [],
-                message: data.message,
-            };
-        } catch (error: any) {
-            // Só loga erros que não são de conexão (para evitar spam)
-            if (!(error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed'))) {
-                console.error('Erro ao obter chats:', error);
-            }
-            if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
-                return {
-                    status: false,
-                    chats: [],
-                    message: 'Servidor WPPConnect não está disponível. Verifique se o servidor está rodando.',
-                };
-            }
-            return {
-                status: false,
-                chats: [],
-                message: error.message || 'Erro ao buscar chats',
-            };
+      const session = sanitizeSessionName(sessionName || this.session);
+      const url = `${this.baseUrl}/${session}/getallchats`;
+  
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+  
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.error("[WPPConnect getAllChats] Failed", {
+            url,
+            status: response.status,
+            body,
+          });
+  
+          return {
+            status: false,
+            chats: [],
+            message: `Erro do servidor WPPConnect (status ${response.status})`,
+          };
         }
+  
+        const data = await response.json();
+        return {
+          status: data.status || false,
+          chats: data.chats || [],
+          message: data.message,
+        };
+      } catch (error: any) {
+        if (!this.isConnectionError(error)) {
+          console.error("Erro ao obter chats:", error);
+        }
+  
+        if (this.isConnectionError(error)) {
+          return {
+            status: false,
+            chats: [],
+            message: this.connectionErrorMessage(),
+          };
+        }
+  
+        return {
+          status: false,
+          chats: [],
+          message: error?.message || "Erro ao buscar chats",
+        };
+      }
     }
-}
-
-// Exporta uma instância singleton
-export const wppConnectClient = new WppConnectClient();
-export default WppConnectClient;
+  }
+  
+  // Exporta uma instância singleton
+  export const wppConnectClient = new WppConnectClient();
+  export default WppConnectClient;
+  

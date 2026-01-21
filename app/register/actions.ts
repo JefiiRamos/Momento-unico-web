@@ -2,6 +2,7 @@
 
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../lib/prisma';
+import { toast } from "react-toastify";
 
 type RegistrationData = {
     name: string;
