@@ -1,15 +1,23 @@
 import OpenAI from "openai";
-import knowledge from "@/lib/ai/photography_knowledge-pt-BR.json";
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// ✅ Evita alias no JSON (reduz chance de "Cannot find module")
+// Se seu arquivo estiver mesmo em: momento-unico-web/lib/ai/photography_knowledge-pt-BR.json
+import knowledge from "./ai/photography_knowledge-pt-BR.json";
 
 type GenerateAiReplyArgs = {
   chatId: string;
   userMessage: string;
   contactName?: string;
 };
+
+/**
+ * Cria o client só quando for usar (evita crash no build/import)
+ */
+function getOpenAiClient() {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY não configurada no ambiente");
+  return new OpenAI({ apiKey });
+}
 
 /**
  * Gera resposta da IA usando "base de conhecimento" do estúdio (JSON).
@@ -19,9 +27,7 @@ export async function generateAiReply({
   userMessage,
   contactName,
 }: GenerateAiReplyArgs): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY não configurada no .env");
-  }
+  const client = getOpenAiClient();
 
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
@@ -83,13 +89,15 @@ export async function generateAiReply({
   const bookingQuestionsSummary =
     questionsToBook.length > 0
       ? questionsToBook.slice(0, 8).map((q: string) => `- ${q}`).join("\n")
-      : "- Qual tipo de ensaio você quer?\n- Qual data e horário você prefere? (me diga 2 opções)\n- Qual bairro/locação?\n- Quantas pessoas?";
+      : [
+          "- Qual tipo de ensaio você quer?",
+          "- Qual data e horário você prefere? (me diga 2 opções)",
+          "- Qual bairro/locação?",
+          "- Quantas pessoas?",
+        ].join("\n");
 
   const nameHint = contactName ? `Nome do contato: ${contactName}\n` : "";
 
-  /**
-   * System prompt: regras de comportamento (o mais importante)
-   */
   const system = [
     `Você é um atendente via WhatsApp do estúdio de fotografia "${brandName}" em ${city}.`,
     `Seu tom: ${tone}.`,
@@ -110,9 +118,6 @@ export async function generateAiReply({
     "- Ajudar a marcar ensaios/reuniões e coletar as informações mínimas para o admin/fotógrafo finalizar.",
   ].join("\n");
 
-  /**
-   * Context: base de conhecimento do estúdio
-   */
   const context = [
     "BASE DO ESTÚDIO (use como única fonte de verdade):",
     "",
@@ -145,5 +150,8 @@ export async function generateAiReply({
   });
 
   const text = resp.choices?.[0]?.message?.content?.trim() || "";
-  return text || "Entendi. Você quer agendar um ensaio? Se sim, me diga 2 opções de dia e horário.";
+  return (
+    text ||
+    "Entendi. Você quer agendar um ensaio? Se sim, me diga 2 opções de dia e horário."
+  );
 }
