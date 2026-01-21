@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -213,6 +213,8 @@ function convertBase64ToDataUrl(base64: string, mimeType: string = 'image/jpeg')
     return `data:${mimeType};base64,${cleaned}`;
 }
 
+
+
 // Componente para renderizar imagens com alta qualidade (estilo WhatsApp Web)
 const ImageMessage = ({ 
     message, 
@@ -232,6 +234,8 @@ const ImageMessage = ({
     const [hasLoadedHQ, setHasLoadedHQ] = useState(false);
     const imgRef = useRef<HTMLImageElement | null>(null);
     const loadedDimensionsRef = useRef<{ width: number; height: number } | null>(null);
+
+    
 
     useEffect(() => {
         // Inicializa com imagem do cache se disponível
@@ -402,6 +406,71 @@ function ChatContent() {
     const [showArchived, setShowArchived] = useState(false); // Controla exibição de arquivados
     const [uploadingFile, setUploadingFile] = useState(false); // Controla upload de arquivo
     const [selectedImage, setSelectedImage] = useState<string | null>(null); // Imagem selecionada para visualização em tela cheia
+
+        // ======= MODO IA (por conversa) =======
+        const [aiModeByChat, setAiModeByChat] = useState<Record<string, boolean>>({});
+
+        // Carrega do localStorage
+        useEffect(() => {
+            if (typeof window === "undefined") return;
+            try {
+                const raw = localStorage.getItem("whatsapp_ai_mode_by_chat");
+                if (raw) setAiModeByChat(JSON.parse(raw));
+            } catch (e) {
+                console.error("Erro ao carregar aiModeByChat:", e);
+            }
+        }, []);
+    
+        // Salva no localStorage
+        useEffect(() => {
+            if (typeof window === "undefined") return;
+            try {
+                localStorage.setItem(
+                    "whatsapp_ai_mode_by_chat",
+                    JSON.stringify(aiModeByChat)
+                );
+            } catch (e) {
+                console.error("Erro ao salvar aiModeByChat:", e);
+            }
+        }, [aiModeByChat]);
+    
+        const isAiEnabledForSelected = selectedConversation
+            ? !!aiModeByChat[selectedConversation]
+            : false;
+    
+        const toggleAiMode = async () => {
+            if (!selectedConversation) return;
+
+            const conv = conversations.find((c) => c.id === selectedConversation);
+            if (!conv) return;
+
+            const chatId = conv.participantId; // ID real do chat
+            const newValue = !aiModeByChat[selectedConversation];
+
+            // Atualiza UI (otimista)
+            setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: newValue }));
+
+            // Persiste no backend
+            try {
+                const res = await fetch("/api/whatsapp/ai-mode", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chatId, enabled: newValue }),
+                });
+
+                if (!res.ok) {
+                // Reverte se falhar
+                setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: !newValue }));
+                toast.error("Falha ao salvar Modo IA");
+                }
+            } catch {
+                setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: !newValue }));
+                toast.error("Falha ao salvar Modo IA");
+            }
+            };
+
+    
+
     // Função para carregar cache do localStorage
     const loadImageCacheFromStorage = (): Map<string, string> => {
         if (typeof window === 'undefined') return new Map();
@@ -428,6 +497,7 @@ function ChatContent() {
         }
     };
 
+    const lastCursorByChatRef = useRef<Record<string, number>>({});
     const [highQualityImages, setHighQualityImages] = useState<Map<string, string>>(() => loadImageCacheFromStorage()); // Cache de imagens em alta qualidade
     const fileInputRef = useRef<HTMLInputElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
@@ -493,7 +563,7 @@ function ChatContent() {
                 if (!isLoadingMessagesRef.current && selectedConversation) {
                     loadMessages(selectedConversation, true); // true = polling mode
                 }
-            }, 2000);
+            }, 1000);
         }
 
         return () => {
@@ -553,6 +623,8 @@ function ChatContent() {
             }
             const res = await fetch('/api/whatsapp/chats');
             if (res.ok) {
+                
+                
                 const data = await res.json();
                 const newChats = (data.chats || []).map((chat: Conversation) => {
                     // Normaliza lastMessageTime para sempre ser Date ou undefined
@@ -747,9 +819,21 @@ function ChatContent() {
             // O conversationId já é o chatId (ex: 5511999999999@c.us)
             const chatId = conv.participantId;
             
-            const res = await fetch(`/api/whatsapp/messages?chatId=${encodeURIComponent(chatId)}&amount=50`);
+            const cursor = lastCursorByChatRef.current[chatId] || 0;
+            const afterParam = isPolling && cursor > 0 ? `&after=${cursor}` : "";
+            const res = await fetch(
+              `/api/whatsapp/messages?chatId=${encodeURIComponent(chatId)}&amount=50${afterParam}`
+            );
             if (res.ok) {
                 const data = await res.json();
+
+                if (isPolling && (!data.messages || data.messages.length === 0)) {
+                    return new Map(); // nada novo
+                }
+
+                if (data?.cursor && typeof data.cursor === "number") {
+                    lastCursorByChatRef.current[chatId] = data.cursor;
+                  }
                 
                 // Primeiro, coleta todos os messageIds de imagens
                 const imageMessageIds: string[] = [];
@@ -951,98 +1035,27 @@ function ChatContent() {
                 
                 // Se estiver em modo polling, só atualiza se houver novas mensagens
                 if (isPolling) {
-                    setMessages((prevMessages) => {
-                        // Compara pelo ID e timestamp para detectar novas mensagens
-                        const prevMessageIds = new Set(prevMessages.map(m => m.id));
-                        const newMessages = formattedMessages.filter(m => !prevMessageIds.has(m.id));
-                        
-                        // Se houver novas mensagens, mescla preservando fileUrl/imageUrl das mensagens antigas
-                        if (newMessages.length > 0) {
-                            // Cria um mapa das mensagens antigas por ID para merge
-                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
-                            
-                            // Mescla mensagens, preservando fileUrl/imageUrl das antigas se as novas não tiverem
-                            const mergedMessages = formattedMessages.map(newMsg => {
-                                const oldMsg = prevMessagesMap.get(newMsg.id);
-                                if (oldMsg) {
-                                    // Preserva fileUrl/imageUrl/filename da mensagem antiga se a nova não tiver
-                                    return {
-                                        ...newMsg,
-                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
-                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
-                                        filename: newMsg.filename || oldMsg.filename,
-                                        fileType: newMsg.fileType || oldMsg.fileType,
-                                    };
-                                }
-                                return newMsg;
-                            });
-                            
-                            // Atualiza referências
-                            lastMessageCountRef.current = mergedMessages.length;
-                            if (mergedMessages.length > 0) {
-                                lastMessageTimestampRef.current = mergedMessages[mergedMessages.length - 1].timestamp;
-                            }
-                            
-                            // Se o usuário estiver no final, faz scroll automático
-                            if (isUserAtBottomRef.current) {
-                                setTimeout(() => scrollToBottom(), 100);
-                            }
-                            
-                            return mergedMessages;
-                        }
-                        
-                        // Se não houver novas mensagens, mas a contagem mudou, mescla preservando fileUrl/imageUrl
-                        if (formattedMessages.length !== prevMessages.length) {
-                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
-                            const mergedMessages = formattedMessages.map(newMsg => {
-                                const oldMsg = prevMessagesMap.get(newMsg.id);
-                                if (oldMsg) {
-                                    return {
-                                        ...newMsg,
-                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
-                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
-                                        filename: newMsg.filename || oldMsg.filename,
-                                        fileType: newMsg.fileType || oldMsg.fileType,
-                                    };
-                                }
-                                return newMsg;
-                            });
-                            lastMessageCountRef.current = mergedMessages.length;
-                            return mergedMessages;
-                        }
-                        
-                        // Verifica se alguma mensagem foi atualizada (ex: status de leitura, fileUrl, imageUrl)
-                        const hasUpdates = formattedMessages.some((newMsg, index) => {
-                            const oldMsg = prevMessages[index];
-                            return !oldMsg || 
-                                   oldMsg.isRead !== newMsg.isRead ||
-                                   oldMsg.text !== newMsg.text ||
-                                   oldMsg.fileUrl !== newMsg.fileUrl ||
-                                   oldMsg.imageUrl !== newMsg.imageUrl;
-                        });
-                        
-                        // Se há atualizações, mescla preservando fileUrl/imageUrl das antigas
-                        if (hasUpdates) {
-                            const prevMessagesMap = new Map(prevMessages.map(m => [m.id, m]));
-                            const mergedMessages = formattedMessages.map(newMsg => {
-                                const oldMsg = prevMessagesMap.get(newMsg.id);
-                                if (oldMsg) {
-                                    return {
-                                        ...newMsg,
-                                        fileUrl: newMsg.fileUrl || oldMsg.fileUrl,
-                                        imageUrl: newMsg.imageUrl || oldMsg.imageUrl,
-                                        filename: newMsg.filename || oldMsg.filename,
-                                        fileType: newMsg.fileType || oldMsg.fileType,
-                                    };
-                                }
-                                return newMsg;
-                            });
-                            return mergedMessages;
-                        }
-                        
-                        return prevMessages;
+                    setMessages((prev) => {
+                      const prevIds = new Set(prev.map((m) => m.id));
+                      const onlyNew = formattedMessages.filter((m) => !prevIds.has(m.id));
+                  
+                      if (onlyNew.length === 0) return prev;
+                  
+                      const merged = [...prev, ...onlyNew].sort(
+                        (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+                      );
+                  
+                      // scroll automático se o usuário estiver no final
+                      if (isUserAtBottomRef.current) {
+                        setTimeout(() => scrollToBottom(), 50);
+                      }
+                  
+                      return merged;
                     });
-                } else {
+                  
+                    return;
+                  }
+                   else {
                     // Primeira carga ou recarga manual - sempre atualiza
                     setMessages(formattedMessages);
                     lastMessageCountRef.current = formattedMessages.length;
@@ -1677,6 +1690,8 @@ function ChatContent() {
         );
     }
 
+    
+
     return (
         <div className="flex min-h-screen bg-background">
             {getSidebar()}
@@ -1811,12 +1826,16 @@ function ChatContent() {
                             <>
                                 {/* Cabeçalho do Chat */}
                                 <div className="px-4 py-3 border-b border-[#e4e6eb] bg-white flex items-center justify-between">
+                                    {/* Lado esquerdo: avatar + nome */}
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10">
                                             {conversations.find((c) => c.id === selectedConversation)?.avatar ? (
                                                 <AvatarImage 
                                                     src={conversations.find((c) => c.id === selectedConversation)!.avatar!}
-                                                    alt={conversations.find((c) => c.id === selectedConversation)?.participantName || 'Usuário'}
+                                                    alt={
+                                                        conversations.find((c) => c.id === selectedConversation)
+                                                            ?.participantName || 'Usuário'
+                                                    }
                                                     className="object-cover"
                                                 />
                                             ) : null}
@@ -1830,6 +1849,7 @@ function ChatContent() {
                                                     .toUpperCase() || 'U'}
                                             </AvatarFallback>
                                         </Avatar>
+
                                         <div>
                                             <p className="font-medium text-[#111b21] text-[16px]">
                                                 {conversations.find(
@@ -1843,7 +1863,39 @@ function ChatContent() {
                                             </p>
                                         </div>
                                     </div>
+
+                                    {/* Lado direito: botão Modo IA */}
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            onClick={toggleAiMode}
+                                            variant={isAiEnabledForSelected ? "default" : "outline"}
+                                            className={`h-9 px-4 rounded-full transition-colors ${
+                                                isAiEnabledForSelected
+                                                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                                    : "border-[#e4e6eb] text-[#111b21] hover:bg-[#f0f2f5]"
+                                            }`}
+                                            title={
+                                                isAiEnabledForSelected
+                                                    ? "Desativar Modo IA"
+                                                    : "Ativar Modo IA"
+                                            }
+                                        >
+                                            {isAiEnabledForSelected ? (
+                                                <>
+                                                    <Sparkles className="h-4 w-4 mr-2" />
+                                                    IA: ON
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Zap className="h-4 w-4 mr-2" />
+                                                    IA: OFF
+                                                </>
+                                            )}
+                                        </Button>
+                                    </div>
                                 </div>
+
 
                                 {/* Mensagens */}
                                 <div className="flex-1 overflow-y-auto px-4 py-2 bg-[#efeae2]">

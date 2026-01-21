@@ -245,3 +245,18 @@ model ChatFile {
   @@index([chatId])
   @@index([messageId])
 }
+
+model WhatsAppChatSettings {
+  id        String   @id @default(cuid())
+  chatId    String   @unique // ex: 5511999999999@c.us
+  aiEnabled Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model WhatsAppAiReplyLog {
+  id            String   @id @default(cuid())
+  messageId     String   @unique // id da mensagem recebida (WPPConnect)
+  chatId        String
+  repliedAt     DateTime @default(now())
+}

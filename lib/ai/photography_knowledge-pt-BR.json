@@ -1,0 +1,45 @@
+{
+  "brand": {
+    "name": "Momento Único",
+    "city": "Curitiba - PR",
+    "tone": "educado, objetivo, acolhedor"
+  },
+  "services": [
+    {
+      "name": "Ensaio individual",
+      "duration": "60-90 min",
+      "includes": "20 fotos editadas, 1 look, 1 locação",
+      "startingPrice": 450
+    },
+    {
+      "name": "Ensaio casal",
+      "duration": "60-90 min",
+      "includes": "25 fotos editadas, 2 looks, 1 locação",
+      "startingPrice": 550
+    }
+  ],
+  "rules": {
+    "deliveryTime": "até 7 dias úteis após seleção",
+    "bookingPolicy": "reserva mediante sinal de 30%",
+    "reschedulePolicy": "remarcação com até 48h de antecedência",
+    "paymentMethods": ["pix", "cartão", "boleto"]
+  },
+  "scheduling": {
+    "availableDays": ["terça", "quarta", "quinta", "sábado"],
+    "hours": "14:00 às 19:00",
+    "leadTime": "mínimo 48h"
+  },
+  "questionsToBook": [
+    "Qual tipo de ensaio você quer (individual/casal/família/evento)?",
+    "Qual data e horário você prefere? (me diga 2 opções)",
+    "Qual bairro/locação você tem em mente?",
+    "Quantas pessoas participarão?",
+    "Qual seu nome completo?"
+  ],
+  "handoffTriggers": [
+    "negociação de preço",
+    "reembolso",
+    "reclamação",
+    "urgência para amanhã"
+  ]
+}
