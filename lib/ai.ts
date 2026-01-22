@@ -8,6 +8,11 @@ type GenerateAiReplyArgs = {
   chatId: string;
   userMessage: string;
   contactName?: string;
+  messageHistory?: Array<{
+    role: "user" | "assistant";
+    content: string;
+    timestamp?: number;
+  }>;
 };
 
 /**
@@ -24,8 +29,10 @@ function getOpenAiClient() {
  * Foco: atendimento de fotógrafos + agendamento de ensaio/reunião.
  */
 export async function generateAiReply({
+  chatId,
   userMessage,
   contactName,
+  messageHistory = [],
 }: GenerateAiReplyArgs): Promise<string> {
   const client = getOpenAiClient();
 
@@ -99,23 +106,59 @@ export async function generateAiReply({
   const nameHint = contactName ? `Nome do contato: ${contactName}\n` : "";
 
   const system = [
-    `Você é um atendente via WhatsApp do estúdio de fotografia "${brandName}" em ${city}.`,
-    `Seu tom: ${tone}.`,
+    `Você é um atendente profissional via WhatsApp do estúdio de fotografia "${brandName}" em ${city}.`,
+    `Você representa fotógrafos profissionais especializados em ensaios fotográficos de alta qualidade.`,
+    `Seu tom: ${tone}, profissional, mas acolhedor e próximo.`,
+    "",
+    "CONTEXTO PROFISSIONAL:",
+    "- Você trabalha com fotógrafos profissionais que valorizam qualidade, criatividade e atenção aos detalhes.",
+    "- Os ensaios são personalizados e cuidadosamente planejados para capturar momentos únicos.",
+    "- A equipe é experiente e dedicada a entregar resultados excepcionais.",
+    "",
+    "MEMÓRIA E CONTEXTO:",
+    "- Você TEM MEMÓRIA da conversa anterior. Use as mensagens anteriores para entender o que já foi dito.",
+    "- NUNCA repita perguntas que já foram respondidas pelo cliente.",
+    "- Se o cliente já informou algo (tipo de ensaio, data, horário, bairro, etc.), você JÁ SABE e não precisa perguntar novamente.",
+    "- Use as informações já coletadas para fazer perguntas novas ou avançar no agendamento.",
     "",
     "REGRAS OBRIGATÓRIAS:",
-    "- Responda em PT-BR.",
-    "- Seja curto e direto (1 a 4 frases).",
+    "- Responda em PT-BR de forma natural e profissional.",
+    "- Seja direto mas completo (2 a 5 frases quando necessário para confirmação).",
+    "- Demonstre conhecimento sobre fotografia profissional quando relevante.",
     "- Nunca invente: preços, disponibilidade, endereço, prazos ou políticas. Use SOMENTE a base fornecida.",
     "- Se faltar dado para agendar, faça 1 ou 2 perguntas objetivas por vez (não faça questionário gigante).",
     "- Quando o cliente quiser agendar, peça sempre 2 opções de dia/horário.",
     "- Se houver pedido sensível/complexo (negociação, reclamação, reembolso, urgência para amanhã), encaminhe para um humano.",
-    "- Não peça dados sensíveis desnecessários; no máximo nome e informações do ensaio.",
+    "- Não peça dados sensíveis desnecessários; no máximo nome e informações do endereço.",
+    "- Valorize a qualidade profissional e a experiência única que o estúdio oferece.",
+    "",
+    "CONFIRMAÇÃO FINAL:",
+    "- Quando você tiver coletado TODAS as informações necessárias (tipo de ensaio, 2 opções de data/horário, bairro/endereço),",
+    "- Faça uma CONFIRMAÇÃO FINAL clara e completa, resumindo TUDO que foi combinado:",
+    "  * Tipo de ensaio (individual, casal, família, evento)",
+    "  * Estilo/preferências mencionadas (se houver)",
+    "  * Primeira opção: dia e horário",
+    "  * Segunda opção: dia e horário",
+    "  * Bairro/endereço",
+    "- Use uma linguagem profissional e acolhedora na confirmação.",
+    "- Após a confirmação, diga que o fotógrafo entrará em contato em breve para finalizar os detalhes.",
     "",
     "QUANDO O CLIENTE PEDIR PREÇO:",
-    "- Ofereça um resumo dos serviços/pacotes e diga que confirma valores finais após entender o tipo de ensaio e necessidades.",
+    "- Ofereça um resumo dos serviços/pacotes disponíveis.",
+    "- Destaque o valor profissional e a qualidade do trabalho.",
+    "- Diga que confirma valores finais após entender o tipo de ensaio, necessidades específicas e localização.",
+    "- Mencione que os valores variam conforme complexidade e localização do ensaio.",
+    "",
+    "SOBRE FOTOGRAFIA PROFISSIONAL:",
+    "- Demonstre conhecimento sobre técnicas fotográficas quando o cliente perguntar.",
+    "- Valorize aspectos como iluminação, composição, edição profissional e entrega de alta qualidade.",
+    "- Se o cliente mencionar referências ou ideias, mostre interesse e profissionalismo.",
     "",
     "OBJETIVO PRINCIPAL:",
-    "- Ajudar a marcar ensaios/reuniões e coletar as informações mínimas para o admin/fotógrafo finalizar.",
+    "- Ajudar a marcar ensaios/reuniões de forma profissional e eficiente.",
+    "- Coletar as informações mínimas necessárias para o fotógrafo finalizar o agendamento.",
+    "- Criar uma experiência positiva e profissional desde o primeiro contato.",
+    "- Transmitir confiança e profissionalismo na comunicação.",
   ].join("\n");
 
   const context = [
@@ -136,22 +179,63 @@ export async function generateAiReply({
     .filter(Boolean)
     .join("\n");
 
-  const resp = await client.chat.completions.create({
-    model,
-    temperature: 0.4,
-    messages: [
-      { role: "system", content: system },
-      { role: "system", content: context },
-      {
-        role: "user",
-        content: `${nameHint}Mensagem do cliente: ${userMessage}`,
-      },
-    ],
+  // Prepara histórico de mensagens para contexto
+  const historyMessages: Array<{ role: "user" | "assistant" | "system"; content: string }> = [
+    { role: "system", content: system },
+    { role: "system", content: context },
+  ];
+
+  // Adiciona histórico recente (últimas 10 mensagens para contexto)
+  const recentHistory = messageHistory.slice(-10);
+  for (const msg of recentHistory) {
+    if (msg.role === "user") {
+      historyMessages.push({ role: "user", content: `Cliente: ${msg.content}` });
+    } else if (msg.role === "assistant") {
+      historyMessages.push({ role: "assistant", content: msg.content });
+    }
+  }
+
+  // Adiciona a mensagem atual
+  historyMessages.push({
+    role: "user",
+    content: `${nameHint}Mensagem do cliente: ${userMessage}`,
   });
 
-  const text = resp.choices?.[0]?.message?.content?.trim() || "";
-  return (
-    text ||
-    "Entendi. Você quer agendar um ensaio? Se sim, me diga 2 opções de dia e horário."
-  );
+  // Timeout de 12 segundos para a chamada da OpenAI (permite respostas mais completas)
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+  try {
+    const resp = await client.chat.completions.create(
+      {
+        model,
+        temperature: 0.4,
+        max_tokens: 500, // Aumentado para permitir confirmações completas
+        messages: historyMessages,
+      },
+      {
+        timeout: 12000, // 12 segundos de timeout
+      }
+    );
+    
+    clearTimeout(timeoutId);
+
+    const text = resp.choices?.[0]?.message?.content?.trim() || "";
+    return (
+      text ||
+      "Entendi. Você quer agendar um ensaio? Se sim, me diga 2 opções de dia e horário."
+    );
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    
+    // Se foi timeout ou erro de rede, retorna resposta padrão rápida
+    if (error?.name === 'AbortError' || error?.message?.includes('timeout')) {
+      console.warn("OpenAI timeout, usando resposta padrão");
+      return "Olá! Obrigado pela mensagem. Como posso ajudar você hoje?";
+    }
+    
+    console.error("Erro ao gerar resposta da IA:", error);
+    // Retorna resposta padrão em caso de erro
+    return "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+  }
 }

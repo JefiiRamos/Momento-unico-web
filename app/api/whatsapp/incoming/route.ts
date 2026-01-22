@@ -14,9 +14,22 @@ function requireWebhookToken(req: Request) {
     throw new Error("WEBHOOK_SECRET_NOT_SET");
   }
 
-  if (!token || token !== expected) {
+  if (!token) {
+    console.error("❌ Token não recebido no header x-webhook-token");
+    console.error("📋 Headers recebidos:", Array.from(req.headers.keys()));
     throw new Error("UNAUTHORIZED");
   }
+
+  if (token !== expected) {
+    console.error("❌ Token não corresponde ao esperado");
+    console.error("🔍 Token recebido:", token.substring(0, 4) + "..." + token.substring(token.length - 4));
+    console.error("🔍 Token esperado:", expected.substring(0, 4) + "..." + expected.substring(expected.length - 4));
+    console.error("📏 Tamanhos - Recebido:", token.length, "Esperado:", expected.length);
+    throw new Error("UNAUTHORIZED");
+  }
+
+  // Token válido
+  console.log("✅ Token de webhook válido");
 }
 
 function extractMessageId(msg: any): string {
@@ -30,15 +43,37 @@ function isFromMe(msg: any): boolean {
 }
 
 function extractChatId(msg: any): string {
-  // Seu WPPConnect já coloca processedMessage.chatId = message.chatId || ...
+  // Prioridade 1: chatId direto (já processado)
   const direct = msg?.chatId;
-  if (direct) return String(direct);
+  if (direct) {
+    const chatIdStr = String(direct);
+    // Garante que tem @c.us, @g.us ou @lid no final
+    if (chatIdStr.includes('@')) {
+      return chatIdStr;
+    }
+  }
 
-  // fallback: tenta inferir
+  // Prioridade 2: tenta inferir de from/to
   const from = msg?.from;
   const to = msg?.to;
   const fromMe = isFromMe(msg);
-  return String(fromMe ? to : from || "");
+  
+  // Se a mensagem é de você, o chatId é o destinatário (to)
+  // Se a mensagem é de outro, o chatId é o remetente (from)
+  const inferred = fromMe ? to : from;
+  
+  if (inferred) {
+    const inferredStr = String(inferred);
+    // Garante formato correto com @
+    if (inferredStr.includes('@')) {
+      return inferredStr;
+    }
+    // Se não tem @, adiciona @c.us (assumindo chat individual)
+    return `${inferredStr}@c.us`;
+  }
+
+  // Fallback: retorna vazio (será validado depois)
+  return "";
 }
 
 function extractText(msg: any): string {
@@ -61,6 +96,16 @@ export async function POST(req: Request) {
     requireWebhookToken(req);
 
     const payload = await req.json();
+    
+    // Log para debug
+    console.log("📨 Webhook recebido:", {
+      event: payload?.event,
+      session: payload?.session || payload?.sessionName,
+      hasMessage: !!payload?.message,
+      messageType: payload?.message?.type,
+      messageChatId: payload?.message?.chatId,
+      messageFrom: payload?.message?.from,
+    });
 
     // ✅ Formato real: { event, session, message }
     const sessionName: string | undefined =
@@ -73,7 +118,21 @@ export async function POST(req: Request) {
     const fromMe = isFromMe(msg);
     const text = extractText(msg);
 
+    console.log("🔍 Extraído do webhook:", {
+      chatId,
+      messageId,
+      fromMe,
+      hasText: !!text,
+      textPreview: text?.substring(0, 50),
+    });
+
     if (!chatId || !messageId) {
+      console.error("❌ chatId ou messageId ausentes:", {
+        chatId,
+        messageId,
+        msgKeys: Object.keys(msg || {}),
+        payloadKeys: Object.keys(payload || {}),
+      });
       return NextResponse.json(
         {
           ok: false,
@@ -83,6 +142,9 @@ export async function POST(req: Request) {
             chatId,
             messageId,
             sessionName,
+            msgFrom: msg?.from,
+            msgTo: msg?.to,
+            msgChatId: msg?.chatId,
           },
         },
         { status: 400 }
@@ -90,44 +152,168 @@ export async function POST(req: Request) {
     }
 
     // 1) Nunca responder mensagens enviadas por você (evita loop)
-    if (fromMe) return NextResponse.json({ ok: true, skipped: "fromMe" });
+    if (fromMe) {
+      console.log("⏭️ Mensagem ignorada: enviada por você");
+      return NextResponse.json({ ok: true, skipped: "fromMe" });
+    }
 
     // 2) Ignorar mensagens vazias/mídia sem texto (por enquanto)
-    if (!text) return NextResponse.json({ ok: true, skipped: "empty" });
+    if (!text) {
+      console.log("⏭️ Mensagem ignorada: sem texto");
+      return NextResponse.json({ ok: true, skipped: "empty" });
+    }
+    
+    console.log(`💬 Processando mensagem de ${chatId}: "${text.substring(0, 50)}..."`);
 
     // 3) Checar se IA está habilitada para esse chat
-    const settings = await prisma.whatsAppChatSettings.findUnique({
-      where: { chatId },
+    // Normaliza o chatId para garantir formato consistente
+    const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+    
+    console.log(`🔍 Buscando configuração IA para chatId: ${normalizedChatId} (original: ${chatId})`);
+    
+    // Tenta buscar com o chatId normalizado primeiro
+    let settings = await prisma.whatsAppChatSettings.findUnique({
+      where: { chatId: normalizedChatId },
     });
-    if (!settings?.aiEnabled) return NextResponse.json({ ok: true, skipped: "ai_off" });
+    
+    // Se não encontrou, tenta com o formato original
+    if (!settings && chatId !== normalizedChatId) {
+      settings = await prisma.whatsAppChatSettings.findUnique({
+        where: { chatId },
+      });
+    }
+    
+    // Se ainda não encontrou, tenta variações
+    if (!settings) {
+      const variations = [
+        chatId.replace(/@[^@]+$/, ''), // Sem sufixo
+        chatId.includes('@c.us') ? chatId : `${chatId}@c.us`, // Com @c.us
+      ];
+      
+      for (const variant of variations) {
+        if (variant && variant !== chatId && variant !== normalizedChatId) {
+          settings = await prisma.whatsAppChatSettings.findUnique({
+            where: { chatId: variant },
+          });
+          if (settings) {
+            console.log(`✅ Encontrado com variação: ${variant}`);
+            // Atualiza para o formato normalizado
+            await prisma.whatsAppChatSettings.update({
+              where: { chatId: variant },
+              data: { chatId: normalizedChatId },
+            });
+            settings.chatId = normalizedChatId;
+            break;
+          }
+        }
+      }
+    }
+    
+    if (!settings) {
+      console.log(`⚠️ Nenhuma configuração encontrada para chatId: ${chatId} (normalizado: ${normalizedChatId})`);
+      console.log(`💡 Dica: Ative a IA para este chat usando o botão IA:ON`);
+      return NextResponse.json({ ok: true, skipped: "ai_off", chatId: normalizedChatId });
+    }
+    
+    if (!settings.aiEnabled) {
+      console.log(`⚠️ IA desabilitada para chatId: ${normalizedChatId}`);
+      return NextResponse.json({ ok: true, skipped: "ai_off", chatId: normalizedChatId });
+    }
+    
+    console.log(`✅ IA habilitada para chatId: ${normalizedChatId}, gerando resposta...`);
 
     // 4) Idempotência
     const already = await prisma.whatsAppAiReplyLog.findUnique({
       where: { messageId },
     });
-    if (already) return NextResponse.json({ ok: true, skipped: "already_replied" });
+    if (already) {
+      console.log(`⏭️ Mensagem ${messageId} já foi respondida anteriormente`);
+      return NextResponse.json({ ok: true, skipped: "already_replied" });
+    }
+    
+    console.log(`🤖 Gerando resposta da IA para: "${text.substring(0, 50)}..."`);
 
-    // 5) Gerar resposta via IA
+    // 5) Buscar histórico recente para dar contexto à IA
+    // Usa o chatId normalizado para buscar histórico
+    const chatIdForHistory = normalizedChatId || chatId;
+    let messageHistory: Array<{ role: "user" | "assistant"; content: string; timestamp?: number }> = [];
+    try {
+      const history = await wppConnectClient.getChatHistory(chatIdForHistory, 20, sessionName);
+      const msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
+      
+      if (Array.isArray(msgs) && msgs.length > 0) {
+        // Processa mensagens do histórico (últimas 15 para contexto)
+        const recentMsgs = msgs.slice(-15);
+        for (const msg of recentMsgs) {
+          const msgText = (msg?.body || msg?.text || msg?.caption || "").toString().trim();
+          const msgTimestamp = msg?.timestamp || msg?.t || 0;
+          const isFromMe = msg?.fromMe || msg?.isFromMe || false;
+          
+          if (msgText && msgTimestamp) {
+            messageHistory.push({
+              role: isFromMe ? "assistant" : "user",
+              content: msgText,
+              timestamp: typeof msgTimestamp === "number" ? msgTimestamp * 1000 : msgTimestamp,
+            });
+          }
+        }
+        
+        console.log(`📚 Histórico carregado: ${messageHistory.length} mensagens para contexto`);
+      }
+    } catch (error: any) {
+      console.warn("⚠️ Erro ao buscar histórico (continuando sem contexto):", error.message);
+      // Continua sem histórico se houver erro
+    }
+
+    // 6) Gerar resposta via IA (com timeout para resposta rápida)
+    const startTime = Date.now();
     const { generateAiReply } = await import("@/lib/ai");
-    const replyRaw = await generateAiReply({
-      chatId,
-      userMessage: text,
-    });
+    
+    let replyRaw: string;
+    try {
+      // Timeout de 10 segundos para gerar resposta (aumentado para respostas mais completas)
+      replyRaw = await Promise.race([
+        generateAiReply({
+          chatId,
+          userMessage: text,
+          messageHistory,
+        }),
+        new Promise<string>((_, reject) =>
+          setTimeout(() => reject(new Error("TIMEOUT")), 10000)
+        ),
+      ]);
+    } catch (error: any) {
+      // Se timeout ou erro, usa resposta padrão rápida
+      console.warn("IA timeout ou erro, usando resposta padrão:", error.message);
+      replyRaw = "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+    }
 
     const reply =
       (replyRaw || "").trim() ||
       "Entendi. Você pode me passar mais detalhes para eu te ajudar?";
 
-    // 6) Enviar resposta
-    // ✅ IMPORTANTE: manda o chatId completo. Seu WPPConnect aceita telnumber com '@'
-    await wppConnectClient.sendMessage(chatId, reply, sessionName);
+    const aiResponseTime = Date.now() - startTime;
+    console.log(`⏱️ Tempo de resposta da IA: ${aiResponseTime}ms`);
 
-    // 7) Registrar log
+    // 7) Enviar resposta
+    // ✅ IMPORTANTE: manda o chatId completo. Seu WPPConnect aceita telnumber com '@'
+    // Usa o chatId normalizado para garantir consistência
+    const chatIdToSend = normalizedChatId || chatId;
+    console.log(`📤 Enviando resposta para ${chatIdToSend}: "${reply.substring(0, 50)}..."`);
+    await wppConnectClient.sendMessage(chatIdToSend, reply, sessionName);
+    console.log(`✅ Resposta enviada com sucesso para ${chatIdToSend}!`);
+
+    // 8) Registrar log (usa chatId normalizado)
     await prisma.whatsAppAiReplyLog.create({
-      data: { messageId, chatId, repliedAt: new Date() },
+      data: { messageId, chatId: chatIdToSend, repliedAt: new Date() },
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ 
+      ok: true, 
+      chatId,
+      messageId,
+      replyLength: reply.length 
+    });
   } catch (e: any) {
     if (e?.message === "UNAUTHORIZED") {
       return NextResponse.json({ ok: false, error: "Não autorizado" }, { status: 401 });
@@ -140,6 +326,18 @@ export async function POST(req: Request) {
     }
 
     console.error("incoming error:", e);
-    return NextResponse.json({ ok: false, error: "Erro no incoming" }, { status: 500 });
+    
+    // Log detalhado para debug
+    console.error("Erro detalhado:", {
+      message: e?.message,
+      stack: e?.stack,
+      name: e?.name,
+    });
+    
+    return NextResponse.json({ 
+      ok: false, 
+      error: "Erro no incoming",
+      details: process.env.NODE_ENV === 'development' ? e?.message : undefined
+    }, { status: 500 });
   }
 }

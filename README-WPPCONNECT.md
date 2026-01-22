@@ -7,13 +7,13 @@ Para que a integração com WhatsApp funcione, você precisa ter o servidor WPPC
 ## URLs de Produção
 
 - **Frontend**: https://momento-unico-web.vercel.app/
-- **WPPConnect Backend**: https://wpcmomentounico.solidtech.digital
+- **WPPConnect Backend**: https://wppmomentounico.solidtech.digital
 
 ## Configuração Automática
 
 O sistema detecta automaticamente o ambiente e usa a URL correta:
 
-- **Produção (Vercel)**: Usa automaticamente `https://wpcmomentounico.solidtech.digital`
+- **Produção (Vercel)**: Usa automaticamente `https://wppmomentounico.solidtech.digital`
 - **Desenvolvimento Local**: Usa `http://localhost:3007`
 - **Variável de Ambiente**: Se `WPPCONNECT_BASE_URL` estiver definida, ela tem prioridade
 
@@ -33,11 +33,11 @@ WPPCONNECT_SESSION=default
 Configure a variável de ambiente no painel do Vercel:
 
 ```env
-WPPCONNECT_BASE_URL=https://wpcmomentounico.solidtech.digital
+WPPCONNECT_BASE_URL=https://wppmomentounico.solidtech.digital
 WPPCONNECT_SESSION=default
 ```
 
-**Nota**: Se não definir `WPPCONNECT_BASE_URL`, o sistema detecta automaticamente que está em produção e usa `https://wpcmomentounico.solidtech.digital`.
+**Nota**: Se não definir `WPPCONNECT_BASE_URL`, o sistema detecta automaticamente que está em produção e usa `https://wppmomentounico.solidtech.digital`.
 
 ## Como iniciar o servidor WPPConnect (Desenvolvimento)
 
@@ -67,7 +67,7 @@ O servidor iniciará na porta **3007** por padrão.
 - Acesse `http://localhost:3007/default/status` para verificar
 
 **Em Produção:**
-- Verifique se o servidor está rodando em `https://wpcmomentounico.solidtech.digital`
+- Verifique se o servidor está rodando em `https://wppmomentounico.solidtech.digital`
 - Verifique se o CORS está configurado corretamente no backend
 - Verifique se a variável `WPPCONNECT_BASE_URL` está configurada no Vercel
 
@@ -80,7 +80,7 @@ http://localhost:3007/default/status
 
 **Produção:**
 ```
-https://wpcmomentounico.solidtech.digital/default/status
+https://wppmomentounico.solidtech.digital/default/status
 ```
 
 Se retornar uma resposta JSON, o servidor está funcionando corretamente.

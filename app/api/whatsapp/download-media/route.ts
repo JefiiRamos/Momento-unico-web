@@ -18,7 +18,7 @@ function getWppConnectBaseUrl(): string {
     
     // Prioridade 2: Produção (Vercel)
     if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
-        return 'https://wpcmomentounico.solidtech.digital';
+        return 'https://wppmomentounico.solidtech.digital';
     }
     
     // Prioridade 3: Desenvolvimento local

@@ -28,7 +28,7 @@ function sanitizeSessionName(session: string) {
       (process.env.NODE_ENV === "production" &&
         !process.env.NEXT_PUBLIC_APP_URL?.includes("localhost"))
     ) {
-      const url = "https://wpcmomentounico.solidtech.digital";
+      const url = "https://wppmomentounico.solidtech.digital";
       console.log("[WPPConnect] Ambiente de produção detectado, usando:", url);
       return url;
     }

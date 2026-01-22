@@ -409,6 +409,7 @@ function ChatContent() {
 
         // ======= MODO IA (por conversa) =======
         const [aiModeByChat, setAiModeByChat] = useState<Record<string, boolean>>({});
+        const [isTogglingAI, setIsTogglingAI] = useState(false);
 
         // Carrega do localStorage
         useEffect(() => {
@@ -433,19 +434,46 @@ function ChatContent() {
                 console.error("Erro ao salvar aiModeByChat:", e);
             }
         }, [aiModeByChat]);
+
+        // Carrega estado do modo IA do banco quando uma conversa é selecionada
+        useEffect(() => {
+            if (!selectedConversation) return;
+
+            const conv = conversations.find((c) => c.id === selectedConversation);
+            if (!conv) return;
+
+            const chatId = conv.participantId;
+
+            // Busca estado atual do banco de dados
+            fetch(`/api/whatsapp/ai-mode?chatId=${encodeURIComponent(chatId)}`)
+                .then((res) => res.json())
+                .then((data) => {
+                    if (data.ok && typeof data.aiEnabled === "boolean") {
+                        setAiModeByChat((prev) => ({
+                            ...prev,
+                            [selectedConversation]: data.aiEnabled,
+                        }));
+                    }
+                })
+                .catch((error) => {
+                    console.error("Erro ao carregar estado do modo IA:", error);
+                });
+        }, [selectedConversation, conversations]);
     
         const isAiEnabledForSelected = selectedConversation
             ? !!aiModeByChat[selectedConversation]
             : false;
     
         const toggleAiMode = async () => {
-            if (!selectedConversation) return;
+            if (!selectedConversation || isTogglingAI) return;
 
             const conv = conversations.find((c) => c.id === selectedConversation);
             if (!conv) return;
 
             const chatId = conv.participantId; // ID real do chat
             const newValue = !aiModeByChat[selectedConversation];
+
+            setIsTogglingAI(true);
 
             // Atualiza UI (otimista)
             setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: newValue }));
@@ -462,10 +490,17 @@ function ChatContent() {
                 // Reverte se falhar
                 setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: !newValue }));
                 toast.error("Falha ao salvar Modo IA");
+                } else {
+                    toast.success(newValue ? "Modo IA ativado" : "Modo IA desativado", {
+                        position: "top-right",
+                        autoClose: 2000,
+                    });
                 }
             } catch {
                 setAiModeByChat((prev) => ({ ...prev, [selectedConversation]: !newValue }));
                 toast.error("Falha ao salvar Modo IA");
+            } finally {
+                setIsTogglingAI(false);
             }
             };
 
@@ -1869,28 +1904,40 @@ function ChatContent() {
                                         <Button
                                             type="button"
                                             onClick={toggleAiMode}
+                                            disabled={isTogglingAI || !selectedConversation}
                                             variant={isAiEnabledForSelected ? "default" : "outline"}
-                                            className={`h-9 px-4 rounded-full transition-colors ${
+                                            className={`relative h-10 px-5 rounded-full font-medium transition-all duration-300 ease-in-out transform ${
                                                 isAiEnabledForSelected
-                                                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                                                    : "border-[#e4e6eb] text-[#111b21] hover:bg-[#f0f2f5]"
+                                                    ? "bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white hover:from-purple-700 hover:via-pink-700 hover:to-purple-700 shadow-lg shadow-purple-500/50 hover:shadow-purple-500/70 hover:scale-105 active:scale-95"
+                                                    : "border-2 border-[#e4e6eb] text-[#111b21] bg-white hover:bg-gradient-to-r hover:from-purple-50 hover:via-pink-50 hover:to-purple-50 hover:border-purple-300 hover:scale-105 active:scale-95"
+                                            } ${
+                                                isTogglingAI ? "opacity-70 cursor-wait" : ""
                                             }`}
                                             title={
-                                                isAiEnabledForSelected
+                                                isTogglingAI
+                                                    ? "Processando..."
+                                                    : isAiEnabledForSelected
                                                     ? "Desativar Modo IA"
                                                     : "Ativar Modo IA"
                                             }
                                         >
-                                            {isAiEnabledForSelected ? (
-                                                <>
-                                                    <Sparkles className="h-4 w-4 mr-2" />
-                                                    IA: ON
-                                                </>
+                                            {isTogglingAI ? (
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                                    <span className="text-sm">Processando...</span>
+                                                </div>
+                                            ) : isAiEnabledForSelected ? (
+                                                <div className="flex items-center gap-2">
+                                                    <Sparkles className="h-4 w-4 animate-pulse" />
+                                                    <span className="text-sm font-semibold">IA:ON</span>
+                                                    <div className="absolute -top-1 -right-1 h-3 w-3 bg-green-400 rounded-full animate-ping" />
+                                                    <div className="absolute -top-1 -right-1 h-3 w-3 bg-green-500 rounded-full" />
+                                                </div>
                                             ) : (
-                                                <>
-                                                    <Zap className="h-4 w-4 mr-2" />
-                                                    IA: OFF
-                                                </>
+                                                <div className="flex items-center gap-2">
+                                                    <Zap className="h-4 w-4 transition-transform hover:rotate-12" />
+                                                    <span className="text-sm font-semibold">IA:OFF</span>
+                                                </div>
                                             )}
                                         </Button>
                                     </div>
