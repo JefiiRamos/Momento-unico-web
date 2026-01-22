@@ -56,8 +56,18 @@ export async function PUT(
     }
 
     // Buscar ticket
-    // Usa type assertion para acessar o modelo SupportTicket
-    const ticket = await (prisma as any).supportTicket.findUnique({
+    // Acessa o modelo SupportTicket usando type assertion
+    const prismaClient = prisma as any;
+    
+    if (!prismaClient.supportTicket) {
+      console.error('Prisma client não possui o modelo supportTicket. Verifique se o Prisma foi regenerado.');
+      return NextResponse.json(
+        { error: 'Erro de configuração do banco de dados. Contate o suporte técnico.' },
+        { status: 500 }
+      );
+    }
+
+    const ticket = await prismaClient.supportTicket.findUnique({
       where: { id: ticketId },
       include: {
         user: {
@@ -95,8 +105,8 @@ export async function PUT(
     });
 
     // Atualizar ticket com resposta
-    // Usa type assertion para acessar o modelo SupportTicket
-    const updatedTicket = await (prisma as any).supportTicket.update({
+    // Acessa o modelo SupportTicket usando type assertion
+    const updatedTicket = await prismaClient.supportTicket.update({
       where: { id: ticketId },
       data: {
         adminReply: reply.trim(),

@@ -61,8 +61,21 @@ export async function POST(req: Request) {
     }
 
     // Criar ticket
-    // Usa type assertion para acessar o modelo SupportTicket
-    const ticket = await (prisma as any).supportTicket.create({
+    // Acessa o modelo SupportTicket usando type assertion
+    // Em produção, garante que o modelo seja acessado corretamente
+    const prismaClient = prisma as any;
+    
+    // Verifica se o modelo existe
+    if (!prismaClient.supportTicket) {
+      console.error('Prisma client não possui o modelo supportTicket.');
+      console.error('Modelos disponíveis:', Object.keys(prismaClient).filter(key => !key.startsWith('$')));
+      return NextResponse.json(
+        { error: 'Erro de configuração do banco de dados. Contate o suporte técnico.' },
+        { status: 500 }
+      );
+    }
+
+    const ticket = await prismaClient.supportTicket.create({
       data: {
         userId: user.id,
         category: category.trim(),
@@ -159,8 +172,21 @@ export async function GET(req: Request) {
       where.status = status;
     }
 
-    // Usa type assertion para acessar o modelo SupportTicket
-    const tickets = await (prisma as any).supportTicket.findMany({
+    // Acessa o modelo SupportTicket usando type assertion
+    // Em produção, garante que o modelo seja acessado corretamente
+    const prismaClient = prisma as any;
+    
+    // Verifica se o modelo existe
+    if (!prismaClient.supportTicket) {
+      console.error('Prisma client não possui o modelo supportTicket.');
+      console.error('Modelos disponíveis:', Object.keys(prismaClient).filter(key => !key.startsWith('$')));
+      return NextResponse.json(
+        { error: 'Erro de configuração do banco de dados. Contate o suporte técnico.', tickets: [] },
+        { status: 500 }
+      );
+    }
+
+    const tickets = await prismaClient.supportTicket.findMany({
       where,
       include: {
         user: {
