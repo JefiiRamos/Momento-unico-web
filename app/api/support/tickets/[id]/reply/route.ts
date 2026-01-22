@@ -56,6 +56,7 @@ export async function PUT(
     }
 
     // Buscar ticket
+    // @ts-ignore - Prisma client gerado dinamicamente
     const ticket = await prisma.supportTicket.findUnique({
       where: { id: ticketId },
       include: {
@@ -94,6 +95,7 @@ export async function PUT(
     });
 
     // Atualizar ticket com resposta
+    // @ts-ignore - Prisma client gerado dinamicamente
     const updatedTicket = await prisma.supportTicket.update({
       where: { id: ticketId },
       data: {

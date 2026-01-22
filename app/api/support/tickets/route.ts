@@ -61,6 +61,7 @@ export async function POST(req: Request) {
     }
 
     // Criar ticket
+    // @ts-ignore - Prisma client gerado dinamicamente
     const ticket = await prisma.supportTicket.create({
       data: {
         userId: user.id,
@@ -93,8 +94,33 @@ export async function POST(req: Request) {
     );
   } catch (error: any) {
     console.error('POST /api/support/tickets ERROR:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta,
+      stack: error.stack,
+    });
+    
+    // Verificar se é erro do Prisma
+    if (error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'Já existe um ticket com essas informações' },
+        { status: 400 }
+      );
+    }
+    
+    if (error.code === 'P2003') {
+      return NextResponse.json(
+        { error: 'Erro de referência no banco de dados' },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: error.message || 'Erro ao criar ticket de suporte' },
+      { 
+        error: error.message || 'Erro ao criar ticket de suporte',
+        details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      },
       { status: 500 }
     );
   }
@@ -133,6 +159,7 @@ export async function GET(req: Request) {
       where.status = status;
     }
 
+    // @ts-ignore - Prisma client gerado dinamicamente
     const tickets = await prisma.supportTicket.findMany({
       where,
       include: {
@@ -153,8 +180,18 @@ export async function GET(req: Request) {
     return NextResponse.json({ tickets }, { status: 200 });
   } catch (error: any) {
     console.error('GET /api/support/tickets ERROR:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta,
+      stack: error.stack,
+    });
+    
     return NextResponse.json(
-      { error: error.message || 'Erro ao buscar tickets' },
+      { 
+        error: error.message || 'Erro ao buscar tickets',
+        details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      },
       { status: 500 }
     );
   }

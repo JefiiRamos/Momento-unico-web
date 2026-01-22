@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,6 +51,7 @@ interface Freelancer {
         id: number;
         name: string;
         email: string;
+        avatar?: string | null;
     };
 }
 
@@ -311,9 +312,17 @@ export function FreelancersList() {
                                 className="flex items-center justify-between p-4 border rounded-lg"
                             >
                                 <div className="flex items-center gap-4">
-                                    <Avatar>
-                                        <AvatarFallback>
-                                            {f.user.name.substring(0, 2).toUpperCase()}
+                                    <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+                                        {f.user.avatar ? (
+                                            <AvatarImage src={f.user.avatar} alt={f.user.name} className="object-cover" />
+                                        ) : null}
+                                        <AvatarFallback className="bg-primary/10 text-primary">
+                                            {f.user.name
+                                                .split(' ')
+                                                .map(n => n[0])
+                                                .join('')
+                                                .substring(0, 2)
+                                                .toUpperCase()}
                                         </AvatarFallback>
                                     </Avatar>
 
