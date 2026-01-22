@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 // GET - Listar todas notificações do usuário logado
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -22,12 +22,32 @@ export async function GET() {
       return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
     }
 
+    const { searchParams } = new URL(req.url);
+    const unreadOnly = searchParams.get('unread') === 'true';
+
+    // Se for apenas para contar não lidas
+    if (unreadOnly) {
+      const count = await prisma.notificationClient.count({
+        where: { 
+          userId: user.id,
+          read: false,
+        },
+      });
+      return NextResponse.json({ count });
+    }
+
     const notifications = await prisma.notificationClient.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(notifications);
+    // Remove duplicatas baseado no ID (caso haja duplicatas no banco)
+    const uniqueNotifications = notifications.filter(
+      (notification, index, self) =>
+        index === self.findIndex((n) => n.id === notification.id)
+    );
+
+    return NextResponse.json(uniqueNotifications);
   } catch (error) {
     console.error("Erro GET /notifications:", error);
     return NextResponse.json(

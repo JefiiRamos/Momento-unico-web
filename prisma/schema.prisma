@@ -35,6 +35,7 @@ model User {
   Invoice    Invoice[]
   portfolios Portfolio[] // Portfólio do freelancer
   chatFiles  ChatFile[] // Arquivos do chat
+  supportTickets SupportTicket[] // Tickets de suporte criados pelo cliente
 }
 
 model Agenda {
@@ -259,4 +260,30 @@ model WhatsAppAiReplyLog {
   messageId     String   @unique // id da mensagem recebida (WPPConnect)
   chatId        String
   repliedAt     DateTime @default(now())
+}
+
+model SupportTicket {
+  id            Int                  @id @default(autoincrement())
+  userId        Int // Cliente que criou o ticket
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      String // Categoria do ticket (problema-tecnico, duvida, sugestao, reclamacao, outro)
+  subject       String // Assunto do ticket
+  message       String               @db.Text // Mensagem inicial do cliente
+  status        SupportTicketStatus  @default(ABERTO) // Status do ticket
+  adminReply    String?              @db.Text // Resposta do administrador
+  repliedBy     Int? // ID do admin que respondeu
+  repliedAt     DateTime? // Data da resposta
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum SupportTicketStatus {
+  ABERTO      // Ticket aberto, aguardando resposta
+  EM_ANDAMENTO // Ticket sendo analisado
+  RESPONDIDO  // Ticket respondido pelo admin
+  FECHADO     // Ticket fechado/resolvido
 }

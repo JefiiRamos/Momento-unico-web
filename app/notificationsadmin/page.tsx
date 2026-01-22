@@ -43,10 +43,10 @@ export default function NotificationsPage() {
 
     loadNotifications();
 
-    // Polling para atualizar notificações a cada 5 segundos
+    // Polling para atualizar notificações a cada 1 minuto
     const interval = setInterval(() => {
       loadNotifications();
-    }, 5000);
+    }, 60000); // 60000ms = 1 minuto
 
     return () => clearInterval(interval);
   }, []);

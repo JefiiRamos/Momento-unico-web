@@ -528,6 +528,8 @@ function JobDetailsDialog({ job }: { job: Job }) {
 export default function WorksFreelaPage() {
   const [selectedUrgency, setSelectedUrgency] = useState("Todas");
   const [selectedDifficulty, setSelectedDifficulty] = useState("Todas");
+  const [selectedStatus, setSelectedStatus] = useState("Todas");
+  const [sortBy, setSortBy] = useState('newest'); // newest, oldest, title-asc, title-desc, status, urgency, difficulty
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -574,13 +576,68 @@ export default function WorksFreelaPage() {
   }, []);
 
   const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
+    const parseDate = (str: string | undefined): number => {
+      if (!str || typeof str !== 'string') {
+        return 0;
+      }
+      // Tenta parsear formato DD/MM/YYYY
+      if (str.includes('/')) {
+        const [d, m, y] = str.split('/').map(Number);
+        if (!isNaN(d) && !isNaN(m) && !isNaN(y)) {
+          return new Date(y, m - 1, d).getTime();
+        }
+      }
+      // Tenta parsear formato ISO
+      const date = new Date(str);
+      if (!isNaN(date.getTime())) {
+        return date.getTime();
+      }
+      return 0;
+    };
+
+    const normalizeStatusForComparison = (status: string): string => {
+      return status
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/_/g, ' ')
+        .trim();
+    };
+
+    const filtered = jobs.filter((job) => {
       const u = selectedUrgency === "Todas" || job.urgency === selectedUrgency;
-      const d =
-        selectedDifficulty === "Todas" || job.difficulty === selectedDifficulty;
-      return u && d;
+      const d = selectedDifficulty === "Todas" || job.difficulty === selectedDifficulty;
+      const s = selectedStatus === "Todas" || 
+        normalizeStatusForComparison(job.status) === normalizeStatusForComparison(selectedStatus);
+      return u && d && s;
     });
-  }, [jobs, selectedUrgency, selectedDifficulty]);
+
+    // Ordenação
+    return filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'newest':
+          return parseDate(b.date) - parseDate(a.date);
+        case 'oldest':
+          return parseDate(a.date) - parseDate(b.date);
+        case 'title-asc':
+          return a.title.localeCompare(b.title);
+        case 'title-desc':
+          return b.title.localeCompare(a.title);
+        case 'status':
+          return a.status.localeCompare(b.status);
+        case 'urgency':
+          const urgencyOrder = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+          return (urgencyOrder[b.urgency as keyof typeof urgencyOrder] || 0) - 
+                 (urgencyOrder[a.urgency as keyof typeof urgencyOrder] || 0);
+        case 'difficulty':
+          const difficultyOrder = { 'Difícil': 3, 'Média': 2, 'Fácil': 1 };
+          return (difficultyOrder[b.difficulty as keyof typeof difficultyOrder] || 0) - 
+                 (difficultyOrder[a.difficulty as keyof typeof difficultyOrder] || 0);
+        default:
+          return parseDate(b.date) - parseDate(a.date);
+      }
+    });
+  }, [jobs, selectedUrgency, selectedDifficulty, selectedStatus, sortBy]);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -590,23 +647,44 @@ export default function WorksFreelaPage() {
 
         {/* Filtros */}
         <div className="flex flex-wrap gap-4 items-center justify-center">
+          {/* Status */}
+          <div className="flex items-center gap-2">
+            <Label htmlFor="status-filter" className="text-sm font-medium">
+              Status:
+            </Label>
+            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+              <SelectTrigger id="status-filter" className="w-[150px]">
+                <SelectValue placeholder="Todas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Todas">Todas</SelectItem>
+                <SelectItem value="aberta">Aberta</SelectItem>
+                <SelectItem value="pendente">Pendente</SelectItem>
+                <SelectItem value="em andamento">Em Andamento</SelectItem>
+                <SelectItem value="concluída">Concluída</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Urgência */}
           <div className="flex items-center gap-2">
             <Label htmlFor="urgency-filter" className="text-sm font-medium">
               Urgência:
             </Label>
             <Select value={selectedUrgency} onValueChange={setSelectedUrgency}>
-              <SelectTrigger id="urgency-filter" className="w-[140px]">
+              <SelectTrigger id="urgency-filter" className="w-[150px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Todas">Todas</SelectItem>
-                <SelectItem value="Baixa">Baixa</SelectItem>
-                <SelectItem value="Média">Média</SelectItem>
                 <SelectItem value="Alta">Alta</SelectItem>
+                <SelectItem value="Média">Média</SelectItem>
+                <SelectItem value="Baixa">Baixa</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
+          {/* Dificuldade */}
           <div className="flex items-center gap-2">
             <Label htmlFor="difficulty-filter" className="text-sm font-medium">
               Dificuldade:
@@ -615,7 +693,7 @@ export default function WorksFreelaPage() {
               value={selectedDifficulty}
               onValueChange={setSelectedDifficulty}
             >
-              <SelectTrigger id="difficulty-filter" className="w-[140px]">
+              <SelectTrigger id="difficulty-filter" className="w-[150px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -626,11 +704,32 @@ export default function WorksFreelaPage() {
               </SelectContent>
             </Select>
           </div>
+
+          {/* Ordenação */}
+          <div className="flex items-center gap-2">
+            <Label htmlFor="sort-filter" className="text-sm font-medium">
+              Ordenar por:
+            </Label>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger id="sort-filter" className="w-[180px]">
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Data (Mais Recente)</SelectItem>
+                <SelectItem value="oldest">Data (Mais Antiga)</SelectItem>
+                <SelectItem value="title-asc">Título (A-Z)</SelectItem>
+                <SelectItem value="title-desc">Título (Z-A)</SelectItem>
+                <SelectItem value="status">Status</SelectItem>
+                <SelectItem value="urgency">Urgência</SelectItem>
+                <SelectItem value="difficulty">Dificuldade</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-24">
-            <div className="h-10 w-10 rounded-full border-4 border-violet-500 border-t-transparent animate-spin" />
+            <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           </div>
         ) : filteredJobs.length === 0 ? (
           <div className="flex justify-center py-24">

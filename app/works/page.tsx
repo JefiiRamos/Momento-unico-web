@@ -957,7 +957,7 @@ function WorkForm({ initial, onSubmit, freelancers, clients, onCancel }: WorkFor
                 </Button>
             <Button
                 onClick={() => onSubmit(form)}
-                    className="flex-1 bg-primary text-primary-foreground"
+                className="flex-1"
             >
                 Salvar Alterações
             </Button>
@@ -981,7 +981,8 @@ export default function Works() {
     // Filtros
     const [selectedUrgency, setSelectedUrgency] = useState('Todas');
     const [selectedDifficulty, setSelectedDifficulty] = useState('Todas');
-    const [deadlineSort, setDeadlineSort] = useState('newest');
+    const [selectedStatus, setSelectedStatus] = useState('Todas');
+    const [sortBy, setSortBy] = useState('newest'); // newest, oldest, title-asc, title-desc, status, urgency, difficulty
 
     const loadFreelancers = async () => {
         try {
@@ -1245,7 +1246,7 @@ export default function Works() {
         }
     };
 
-    // Filtros e Ordenação (inalterados)
+    // Filtros e Ordenação
     const filteredWorks = useMemo(() => {
         const parseDate = (str: string | undefined): number => {
             if (!str || typeof str !== 'string' || !str.includes('/')) {
@@ -1258,21 +1259,53 @@ export default function Works() {
             return new Date(y, m - 1, d).getTime();
         };
 
+        const normalizeStatusForComparison = (status: string): string => {
+            return status
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/_/g, ' ')
+                .trim();
+        };
+
         const filtered = works.filter((work) => {
             const u =
                 selectedUrgency === 'Todas' || work.urgency === selectedUrgency;
             const d =
                 selectedDifficulty === 'Todas' ||
                 work.difficulty === selectedDifficulty;
-            return u && d;
+            const s =
+                selectedStatus === 'Todas' || 
+                normalizeStatusForComparison(work.status) === normalizeStatusForComparison(selectedStatus);
+            return u && d && s;
         });
 
-        return filtered.sort((a, b) =>
-            deadlineSort === 'newest'
-                ? parseDate(b.date) - parseDate(a.date)
-                : parseDate(a.date) - parseDate(b.date)
-        );
-    }, [works, selectedUrgency, selectedDifficulty, deadlineSort]);
+        // Ordenação
+        return filtered.sort((a, b) => {
+            switch (sortBy) {
+                case 'newest':
+                    return parseDate(b.date) - parseDate(a.date);
+                case 'oldest':
+                    return parseDate(a.date) - parseDate(b.date);
+                case 'title-asc':
+                    return a.title.localeCompare(b.title);
+                case 'title-desc':
+                    return b.title.localeCompare(a.title);
+                case 'status':
+                    return a.status.localeCompare(b.status);
+                case 'urgency':
+                    const urgencyOrder = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+                    return (urgencyOrder[b.urgency as keyof typeof urgencyOrder] || 0) - 
+                           (urgencyOrder[a.urgency as keyof typeof urgencyOrder] || 0);
+                case 'difficulty':
+                    const difficultyOrder = { 'Difícil': 3, 'Média': 2, 'Fácil': 1 };
+                    return (difficultyOrder[b.difficulty as keyof typeof difficultyOrder] || 0) - 
+                           (difficultyOrder[a.difficulty as keyof typeof difficultyOrder] || 0);
+                default:
+                    return parseDate(b.date) - parseDate(a.date);
+            }
+        });
+    }, [works, selectedUrgency, selectedDifficulty, selectedStatus, sortBy]);
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
@@ -1329,6 +1362,26 @@ export default function Works() {
                 <div className="flex flex-wrap justify-between items-center py-4 gap-4">
                     {/* Filtros */}
                     <div className="flex flex-wrap gap-4 items-center">
+                        {/* Status */}
+                        <div className="flex items-center space-x-2">
+                            <span className="text-gray-700">Status:</span>
+                            <Select
+                                onValueChange={setSelectedStatus}
+                                value={selectedStatus}
+                            >
+                                <SelectTrigger className="w-[150px]">
+                                    <SelectValue placeholder="Todas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Todas">Todas</SelectItem>
+                                    <SelectItem value="aberta">Aberta</SelectItem>
+                                    <SelectItem value="pendente">Pendente</SelectItem>
+                                    <SelectItem value="em andamento">Em Andamento</SelectItem>
+                                    <SelectItem value="concluída">Concluída</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         {/* Urgência */}
                         <div className="flex items-center space-x-2">
                             <span className="text-gray-700">Urgência:</span>
@@ -1368,11 +1421,32 @@ export default function Works() {
                                 </SelectContent>
                             </Select>
                         </div>
+
+                        {/* Ordenação */}
+                        <div className="flex items-center space-x-2">
+                            <span className="text-gray-700">Ordenar por:</span>
+                            <Select
+                                onValueChange={setSortBy}
+                                value={sortBy}
+                            >
+                                <SelectTrigger className="w-[180px]">
+                                    <SelectValue placeholder="Ordenar" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="newest">Data (Mais Recente)</SelectItem>
+                                    <SelectItem value="oldest">Data (Mais Antiga)</SelectItem>
+                                    <SelectItem value="title-asc">Título (A-Z)</SelectItem>
+                                    <SelectItem value="title-desc">Título (Z-A)</SelectItem>
+                                    <SelectItem value="status">Status</SelectItem>
+                                    <SelectItem value="urgency">Urgência</SelectItem>
+                                    <SelectItem value="difficulty">Dificuldade</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     {/* Botão alinhado à direita */}
                     <Button
-                        className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2 rounded-lg shadow-md"
                         onClick={() => setIsAddModalOpen(true)}
                     >
                         Novo Trabalho
@@ -1385,14 +1459,12 @@ export default function Works() {
                     />
                 </div>
 
-                {/* BOTÃO ADICIONAR TRABALHO — CENTRALIZADO E NA MESMA PALETA (VIOLETA) */}
-                <div className="flex justify-center"></div>
 
                 {/* ----------------------------- LISTAGEM EM GRID DE 2 COLUNAS ----------------------------- */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4">
                     {loading ? (
                         <div className="col-span-full flex justify-center py-20">
-                            <div className="animate-spin rounded-full h-10 w-10 border-4 border-violet-600 border-t-transparent" />
+                            <div className="animate-spin rounded-full h-10 w-10 border-4 border-primary border-t-transparent" />
                         </div>
                     ) : works.length === 0 ? (
                         <p className="col-span-full text-center">
@@ -1475,8 +1547,8 @@ export default function Works() {
                                             </div>
 
                                             <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10 shrink-0">
-                                                    <User className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 shrink-0">
+                                                    <User className="h-5 w-5 text-primary" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-0.5">

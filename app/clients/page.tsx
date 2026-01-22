@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Sidebar from "@/app/sidebar/page";
 import { toast } from "react-toastify";
 import {
@@ -52,6 +53,7 @@ interface Client {
   name: string;
   email: string;
   phone: string | null;
+  avatar: string | null;
   createdAt: string;
 }
 
@@ -285,6 +287,7 @@ export default function ClientsPage() {
                 name: updatedClient.name,
                 email: updatedClient.email,
                 phone: updatedClient.phone,
+                avatar: updatedClient.avatar || client.avatar,
               }
             : client
         )
@@ -296,6 +299,7 @@ export default function ClientsPage() {
         name: updatedClient.name,
         email: updatedClient.email,
         phone: updatedClient.phone,
+        avatar: updatedClient.avatar || selectedClient.avatar,
       });
 
       toast.success("Cliente atualizado com sucesso!");
@@ -342,9 +346,14 @@ export default function ClientsPage() {
                       className="flex items-center justify-between gap-4 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50"
                     >
                       <div className="flex items-center gap-4 flex-1">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                          <Users className="h-5 w-5 text-primary" />
-                        </div>
+                        <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+                          {client.avatar ? (
+                            <AvatarImage src={client.avatar} alt={client.name} className="object-cover" />
+                          ) : null}
+                          <AvatarFallback className="bg-primary/10 text-primary">
+                            <Users className="h-5 w-5" />
+                          </AvatarFallback>
+                        </Avatar>
                         <div className="flex-1">
                           <p className="font-medium text-foreground">
                             {client.name}
@@ -403,9 +412,14 @@ export default function ClientsPage() {
                   </>
                 ) : (
                   <div className="flex items-center gap-4">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
-                      <UserCircle className="h-10 w-10 text-primary" />
-                    </div>
+                    <Avatar className="h-16 w-16 ring-4 ring-primary/20">
+                      {selectedClient.avatar ? (
+                        <AvatarImage src={selectedClient.avatar} alt={selectedClient.name} className="object-cover" />
+                      ) : null}
+                      <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                        <UserCircle className="h-10 w-10" />
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="flex-1">
                       <DialogTitle className="text-2xl font-bold">
                         {selectedClient.name}

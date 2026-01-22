@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { prisma } from '@/lib/prisma';
+import { notifyWorkUpdated } from '@/lib/notifications';
 
 // ✅ Interface ÚNICA
 interface Params {
@@ -144,8 +145,26 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
         const body = await request.json();
 
+        // Buscar trabalho atual para comparar status
+        const currentWork = await prisma.work.findUnique({
+            where: { id: workId },
+            select: {
+                title: true,
+                status: true,
+                userId: true,
+            },
+        });
+
+        if (!currentWork) {
+            return NextResponse.json(
+                { message: 'Trabalho não encontrado.' },
+                { status: 404 }
+            );
+        }
+
         // Se apenas status foi enviado, atualizar apenas o status
         const dataToUpdate: any = {};
+        let statusChanged = false;
         
         if (body.status !== undefined) {
             console.log('Status recebido:', body.status);
@@ -153,6 +172,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
             console.log('Status normalizado:', normalized);
             
             if (normalized) {
+                // Verificar se o status realmente mudou
+                if (currentWork.status !== normalized) {
+                    statusChanged = true;
+                }
                 dataToUpdate.status = normalized;
             } else {
                 return NextResponse.json(
@@ -201,6 +224,30 @@ export async function PUT(request: NextRequest, { params }: Params) {
                 },
             },
         });
+
+        // Criar notificação se o status mudou e o trabalho tem um cliente associado
+        if (statusChanged && updatedWork.userId) {
+            const statusLabels: Record<string, string> = {
+                'ABERTA': 'Aberta',
+                'EM_ANDAMENTO': 'Em Andamento',
+                'CONCLUIDA': 'Concluída',
+                'PENDENTE': 'Pendente',
+            };
+            
+            const statusLabel = statusLabels[updatedWork.status || 'ABERTA'] || updatedWork.status;
+            
+            try {
+                await notifyWorkUpdated({
+                    id: updatedWork.id,
+                    title: updatedWork.title,
+                    userId: updatedWork.userId,
+                    status: statusLabel,
+                });
+            } catch (notifError) {
+                console.error('Erro ao criar notificação de trabalho atualizado:', notifError);
+                // Não falha a requisição se a notificação falhar
+            }
+        }
 
         return NextResponse.json(updatedWork, { status: 200 });
     } catch (error: any) {

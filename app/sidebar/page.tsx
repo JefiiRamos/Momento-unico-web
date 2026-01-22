@@ -83,6 +83,10 @@ function SidebarContent() {
           <MessageSquare size={18} /> Chat
         </Link>
 
+        <Link href="/admin/suporte" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <StickyNote size={18} /> Suporte
+        </Link>
+
         <Link href="/whatsapp-config" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <Smartphone size={18} /> Configurar
         </Link>

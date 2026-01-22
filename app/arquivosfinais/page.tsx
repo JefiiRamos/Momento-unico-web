@@ -8,8 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Sidebarclient from '../sidebarclient/page';
-import { Download, Image as ImageIcon, Search, FileText, Calendar } from 'lucide-react';
+import { Download, Image as ImageIcon, Search, FileText, Calendar, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 
@@ -23,10 +24,94 @@ type WorkFile = {
     workStatus: string;
 };
 
+function FileCard({ file, onDownload, onView }: { file: WorkFile; onDownload: (url: string, filename: string) => void; onView: (file: WorkFile) => void }) {
+    const [imageError, setImageError] = useState(false);
+    const [imageLoading, setImageLoading] = useState(true);
+    const [downloading, setDownloading] = useState(false);
+
+    return (
+        <Card className="overflow-hidden hover:shadow-md transition-shadow">
+            <div className="aspect-video bg-muted relative overflow-hidden group">
+                {!imageError ? (
+                    <img
+                        src={file.url}
+                        alt={file.filename}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        loading="lazy"
+                        onError={() => {
+                            setImageError(true);
+                            setImageLoading(false);
+                        }}
+                        onLoad={() => setImageLoading(false)}
+                    />
+                ) : null}
+                {imageLoading && !imageError && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                        <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                    </div>
+                )}
+                {imageError && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                        <ImageIcon className="h-12 w-12 text-muted-foreground" />
+                    </div>
+                )}
+            </div>
+            <CardContent className="p-4">
+                <p className="text-sm font-medium text-foreground mb-1 truncate">
+                    {file.filename}
+                </p>
+                <p className="text-xs text-muted-foreground mb-3">
+                    {format(new Date(file.createdAt), "dd/MM/yyyy 'às' HH:mm", {
+                        locale: ptBR,
+                    })}
+                </p>
+                <div className="flex gap-2">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => onView(file)}
+                    >
+                        <Eye className="h-4 w-4 mr-2" />
+                        Visualizar
+                    </Button>
+                    <Button
+                        size="sm"
+                        className="flex-1"
+                        disabled={downloading}
+                        onClick={async () => {
+                            setDownloading(true);
+                            try {
+                                await onDownload(file.url, file.filename);
+                            } finally {
+                                setTimeout(() => setDownloading(false), 1000);
+                            }
+                        }}
+                    >
+                        {downloading ? (
+                            <>
+                                <div className="h-4 w-4 mr-2 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                                Baixando...
+                            </>
+                        ) : (
+                            <>
+                                <Download className="h-4 w-4 mr-2" />
+                                Baixar
+                            </>
+                        )}
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 function ArquivosFinaisContent() {
     const [files, setFiles] = useState<WorkFile[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedFile, setSelectedFile] = useState<WorkFile | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         loadFiles();
@@ -73,14 +158,81 @@ function ArquivosFinaisContent() {
         file.filename.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const handleDownload = (url: string, filename: string) => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.target = '_blank';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    const handleDownload = async (url: string, filename: string) => {
+        try {
+            // Usa a API proxy para fazer download (resolve problemas de CORS)
+            const response = await fetch('/api/whatsapp/download-file', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    fileUrl: url,
+                    filename: filename
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Falha ao baixar arquivo');
+            }
+
+            // Obtém o blob da resposta
+            const blob = await response.blob();
+            
+            // Cria um URL temporário para o blob
+            const blobUrl = window.URL.createObjectURL(blob);
+            
+            // Cria um link de download
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            link.style.display = 'none';
+            link.setAttribute('download', filename);
+            
+            // Adiciona ao body, clica e remove
+            document.body.appendChild(link);
+            link.click();
+            
+            // Aguarda um pouco antes de limpar para garantir que o download iniciou
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(blobUrl);
+            }, 100);
+        } catch (error) {
+            console.error('Erro ao baixar arquivo:', error);
+            // Fallback: tenta fazer download direto
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    mode: 'cors',
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = blobUrl;
+                    link.download = filename;
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    setTimeout(() => {
+                        document.body.removeChild(link);
+                        window.URL.revokeObjectURL(blobUrl);
+                    }, 100);
+                } else {
+                    throw new Error('Falha ao baixar arquivo');
+                }
+            } catch (fallbackError) {
+                console.error('Erro no fallback:', fallbackError);
+                alert('Erro ao baixar arquivo. Tente novamente.');
+            }
+        }
+    };
+
+    const handleView = (file: WorkFile) => {
+        setSelectedFile(file);
+        setIsModalOpen(true);
     };
 
     const groupedByWork = filteredFiles.reduce((acc, file) => {
@@ -169,43 +321,7 @@ function ArquivosFinaisContent() {
                                 <CardContent>
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                         {group.files.map((file) => (
-                                            <Card
-                                                key={file.id}
-                                                className="overflow-hidden hover:shadow-md transition-shadow"
-                                            >
-                                                <div className="aspect-video bg-muted relative">
-                                                    <img
-                                                        src={file.url}
-                                                        alt={file.filename}
-                                                        className="w-full h-full object-cover"
-                                                        onError={(e) => {
-                                                            const target = e.target as HTMLImageElement;
-                                                            target.style.display = 'none';
-                                                        }}
-                                                    />
-                                                    <div className="absolute inset-0 flex items-center justify-center bg-muted">
-                                                        <ImageIcon className="h-12 w-12 text-muted-foreground" />
-                                                    </div>
-                                                </div>
-                                                <CardContent className="p-4">
-                                                    <p className="text-sm font-medium text-foreground mb-1 truncate">
-                                                        {file.filename}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground mb-3">
-                                                        {format(new Date(file.createdAt), "dd/MM/yyyy 'às' HH:mm", {
-                                                            locale: ptBR,
-                                                        })}
-                                                    </p>
-                                                    <Button
-                                                        size="sm"
-                                                        className="w-full"
-                                                        onClick={() => handleDownload(file.url, file.filename)}
-                                                    >
-                                                        <Download className="h-4 w-4 mr-2" />
-                                                        Baixar
-                                                    </Button>
-                                                </CardContent>
-                                            </Card>
+                                            <FileCard key={file.id} file={file} onDownload={handleDownload} onView={handleView} />
                                         ))}
                                     </div>
                                 </CardContent>
@@ -213,6 +329,26 @@ function ArquivosFinaisContent() {
                         ))}
                     </div>
                 )}
+
+                {/* Modal de visualização da imagem */}
+                <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                    <DialogContent className="max-w-[95vw] w-full h-[95vh] max-h-[95vh] p-0 gap-0 flex flex-col">
+                        <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0">
+                            <DialogTitle className="text-xl">
+                                {selectedFile?.filename}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="relative w-full flex-1 bg-black/5 flex items-center justify-center p-6 overflow-auto">
+                            {selectedFile && (
+                                <img
+                                    src={selectedFile.url}
+                                    alt={selectedFile.filename}
+                                    className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
+                                />
+                            )}
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </main>
         </div>
     );

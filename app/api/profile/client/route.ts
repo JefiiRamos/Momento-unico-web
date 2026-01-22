@@ -145,18 +145,40 @@ export async function PUT(req: Request) {
         if (body.zipCode !== undefined) updateData.zipCode = body.zipCode || null;
         if (body.avatar !== undefined) updateData.avatar = body.avatar || null;
         if (body.website !== undefined) {
-          // Validar e limpar website
-          const website = body.website?.trim() || null;
+          // Validar e normalizar website
+          let website = body.website?.trim() || null;
           if (website) {
-            // Validar formato de URL
+            // ✅ Aceita URLs que começam com www (ex: www.instagram.com)
+            // ✅ Aceita URLs com protocolo (ex: https://seusite.com.br)
+            // ✅ Aceita URLs sem protocolo nem www (ex: instagram.com)
+            
+            // Se não começa com http:// ou https://, adiciona https://
+            if (!website.match(/^https?:\/\//i)) {
+              // Se começa com www., adiciona https:// antes
+              if (website.match(/^www\./i)) {
+                website = 'https://' + website;
+              } else {
+                // Se não começa com www nem protocolo, adiciona https://
+                website = 'https://' + website;
+              }
+            }
+            
+            // Valida se é uma URL válida após normalização
             try {
-              new URL(website);
+              const url = new URL(website);
+              // Verifica se tem um domínio válido
+              if (!url.hostname || url.hostname.length < 3) {
+                throw new Error('Domínio inválido');
+              }
+              // Usa a URL normalizada
+              website = url.toString();
             } catch {
               return NextResponse.json(
-                { error: 'Website deve ser uma URL válida' },
+                { error: 'Website deve ser uma URL válida (ex: https://seusite.com.br ou www.seusite.com)' },
                 { status: 400 }
               );
             }
+            
             // Limitar tamanho (500 caracteres)
             if (website.length > 500) {
               return NextResponse.json(

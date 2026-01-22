@@ -43,6 +43,7 @@ export default function WhatsAppConfigPage() {
     const [showQRModal, setShowQRModal] = useState(false);
     const [userRole, setUserRole] = useState<string | null>(null);
     const [loadingRole, setLoadingRole] = useState(true);
+    const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false);
 
     useEffect(() => {
         const fetchUserRole = async () => {
@@ -50,7 +51,21 @@ export default function WhatsAppConfigPage() {
             const res = await fetch('/api/auth/session');
             if (res.ok) {
               const session = await res.json();
-              if (session?.user?.role) setUserRole(session.user.role);
+              if (session?.user?.role) {
+                const role = session.user.role;
+                setUserRole(role);
+                
+                // Verifica se é cliente e bloqueia acesso
+                const normalizedRole = typeof role === 'string' ? role.trim().toUpperCase() : String(role).trim().toUpperCase();
+                if (normalizedRole === 'CLIENTE') {
+                  setShowAccessDeniedModal(true);
+                  setLoadingRole(false);
+                  return; // Não continua carregando a página
+                }
+                
+                // Se não for cliente, carrega a conexão
+                checkConnection();
+              }
             }
           } catch (error) {
             console.error('Erro ao buscar role do usuário:', error);
@@ -60,18 +75,17 @@ export default function WhatsAppConfigPage() {
         };
       
         fetchUserRole();
-        checkConnection();
       
         const interval = setInterval(() => {
-          // Só faz polling quando o modal estiver aberto (ou seja, durante conexão)
-          if (showQRModal) {
+          // Só faz polling quando o modal estiver aberto (ou seja, durante conexão) e não for cliente
+          if (showQRModal && !showAccessDeniedModal) {
             checkConnection();
           }
         }, 3000);
       
         return () => clearInterval(interval);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [showQRModal]);
+      }, [showQRModal, showAccessDeniedModal]);
       
 
     const checkConnection = async () => {
@@ -235,6 +249,42 @@ export default function WhatsAppConfigPage() {
                 return null;
         }
     };
+
+    // Se for cliente, mostra apenas o modal de acesso negado
+    if (showAccessDeniedModal) {
+        return (
+            <Dialog open={showAccessDeniedModal} onOpenChange={() => {}}>
+                <DialogContent className="sm:max-w-md border-destructive bg-destructive/10" showCloseButton={false}>
+                    <DialogHeader>
+                        <DialogTitle className="text-destructive text-xl flex items-center gap-2">
+                            <AlertCircle className="h-5 w-5" />
+                            Acesso Negado
+                        </DialogTitle>
+                        <DialogDescription className="text-destructive/90">
+                            Você não tem permissão para acessar esta página.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <p className="text-sm text-foreground">
+                            Esta página é restrita apenas para administradores e prestadores de serviço.
+                        </p>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            onClick={() => {
+                                if (typeof window !== 'undefined') {
+                                    window.location.href = '/eventtimeline';
+                                }
+                            }}
+                            variant="destructive"
+                        >
+                            Voltar
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        );
+    }
 
     return (
         <>

@@ -154,9 +154,18 @@ export async function notifyWorkUpdated(work: {
 }) {
   if (!work.userId) return null;
 
+  const statusMessages: Record<string, string> = {
+    'Aberta': 'foi aberto',
+    'Em Andamento': 'está em andamento',
+    'Concluída': 'foi concluído',
+    'Pendente': 'está pendente',
+  };
+
+  const statusMessage = statusMessages[work.status] || `foi atualizado para: ${work.status}`;
+
   return createNotification({
     userId: work.userId,
     title: 'Trabalho Atualizado',
-    message: `O trabalho "${work.title}" foi atualizado. Novo status: ${work.status}`,
+    message: `O trabalho "${work.title}" ${statusMessage}.`,
   });
 }

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -1725,7 +1725,40 @@ function ChatContent() {
         );
     }
 
+    // Verifica se é cliente e bloqueia acesso
+    const normalizedRole = session?.user?.role 
+        ? (typeof session.user.role === 'string' ? session.user.role.trim().toUpperCase() : String(session.user.role).trim().toUpperCase())
+        : null;
     
+    if (normalizedRole === 'CLIENTE') {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <div className="bg-destructive/10 border-2 border-destructive rounded-lg p-8 max-w-md mx-4">
+                    <div className="flex items-center gap-3 mb-4">
+                        <AlertCircle className="h-6 w-6 text-destructive" />
+                        <h2 className="text-2xl font-bold text-destructive">Acesso Negado</h2>
+                    </div>
+                    <p className="text-destructive/90 mb-2">
+                        Você não tem permissão para acessar esta página.
+                    </p>
+                    <p className="text-sm text-muted-foreground mb-6">
+                        Esta página é restrita apenas para administradores e prestadores de serviço.
+                    </p>
+                    <Button
+                        onClick={() => {
+                            if (typeof window !== 'undefined') {
+                                window.location.href = '/eventtimeline';
+                            }
+                        }}
+                        variant="destructive"
+                        className="w-full"
+                    >
+                        Voltar
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="flex min-h-screen bg-background">

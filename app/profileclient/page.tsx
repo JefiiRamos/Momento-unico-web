@@ -253,21 +253,51 @@ function ProfileClientContent() {
         return;
       }
 
-      // Validar website (se preenchido)
+      // Validar e normalizar website (se preenchido)
       if (profile.website && profile.website.trim()) {
-        // Validar formato de URL
+        let websiteValue = profile.website.trim();
+        
+        // ✅ Aceita URLs que começam com www (ex: www.instagram.com)
+        // ✅ Aceita URLs com protocolo (ex: https://seusite.com.br)
+        // ✅ Aceita URLs sem protocolo nem www (ex: instagram.com)
+        
+        // Remove espaços e caracteres inválidos no início/fim
+        websiteValue = websiteValue.replace(/^\s+|\s+$/g, '');
+        
+        // Se não começa com http:// ou https://, adiciona https://
+        if (!websiteValue.match(/^https?:\/\//i)) {
+          // Se começa com www., adiciona https:// antes
+          if (websiteValue.match(/^www\./i)) {
+            websiteValue = 'https://' + websiteValue;
+          } else {
+            // Se não começa com www nem protocolo, adiciona https://
+            websiteValue = 'https://' + websiteValue;
+          }
+        }
+        
+        // Valida se é uma URL válida após normalização
         try {
-          new URL(profile.website);
+          const url = new URL(websiteValue);
+          // Verifica se tem um domínio válido
+          if (!url.hostname || url.hostname.length < 3) {
+            throw new Error('Domínio inválido');
+          }
+          
+          // Atualiza o valor normalizado
+          websiteValue = url.toString();
         } catch {
-          toast.error('Website deve ser uma URL válida (ex: https://seusite.com.br)');
+          toast.error('Website deve ser uma URL válida (ex: https://seusite.com.br ou www.instagram.com)');
           return;
         }
         
         // Limitar tamanho do website (500 caracteres)
-        if (profile.website.length > 500) {
+        if (websiteValue.length > 500) {
           toast.error('Website muito longo. Máximo de 500 caracteres.');
           return;
         }
+        
+        // Atualiza o profile com o website normalizado
+        profile.website = websiteValue;
       }
 
       const res = await fetch('/api/profile/client', {
@@ -568,12 +598,19 @@ function ProfileClientContent() {
                 Website
               </Label>
               {isEditing ? (
-                <Input id="website" type="url" value={profile.website} onChange={handleInputChange} placeholder="https://seusite.com.br" maxLength={500} />
+                <Input 
+                  id="website" 
+                  type="text" 
+                  value={profile.website} 
+                  onChange={handleInputChange} 
+                  placeholder="https://seusite.com.br ou www.instagram.com" 
+                  maxLength={500} 
+                />
               ) : (
                 <p className="text-muted-foreground">
                   {profile.website ? (
                     <a 
-                      href={profile.website} 
+                      href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`} 
                       target="_blank" 
                       rel="noopener noreferrer" 
                       className="text-primary hover:underline break-all"
@@ -581,9 +618,13 @@ function ProfileClientContent() {
                     >
                       {(() => {
                         try {
-                          const url = new URL(profile.website);
-                          // Mostrar apenas o domínio principal
-                          return url.hostname.replace('www.', '');
+                          // Tenta criar URL (adiciona https:// se necessário)
+                          const urlToParse = profile.website.startsWith('http') 
+                            ? profile.website 
+                            : `https://${profile.website}`;
+                          const url = new URL(urlToParse);
+                          // Mostrar apenas o domínio principal (remove www. e protocolo)
+                          return url.hostname.replace(/^www\./i, '');
                         } catch {
                           // Se não for uma URL válida, mostrar os primeiros 50 caracteres
                           return profile.website.length > 50 
