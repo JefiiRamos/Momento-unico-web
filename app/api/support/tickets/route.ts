@@ -61,8 +61,8 @@ export async function POST(req: Request) {
     }
 
     // Criar ticket
-    // @ts-ignore - Prisma client gerado dinamicamente
-    const ticket = await prisma.supportTicket.create({
+    // Usa type assertion para acessar o modelo SupportTicket
+    const ticket = await (prisma as any).supportTicket.create({
       data: {
         userId: user.id,
         category: category.trim(),
@@ -159,8 +159,8 @@ export async function GET(req: Request) {
       where.status = status;
     }
 
-    // @ts-ignore - Prisma client gerado dinamicamente
-    const tickets = await prisma.supportTicket.findMany({
+    // Usa type assertion para acessar o modelo SupportTicket
+    const tickets = await (prisma as any).supportTicket.findMany({
       where,
       include: {
         user: {

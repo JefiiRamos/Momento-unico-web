@@ -119,12 +119,17 @@ export default function SuportePage() {
         try {
             setLoadingTickets(true);
             const res = await fetch('/api/support/tickets');
-            if (!res.ok) throw new Error('Erro ao carregar tickets');
+            
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
+                throw new Error(errorData.error || 'Erro ao carregar tickets');
+            }
             
             const data = await res.json();
             setMyTickets(data.tickets || []);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao carregar tickets:', error);
+            toast.error(error.message || 'Erro ao carregar tickets. Tente novamente.');
         } finally {
             setLoadingTickets(false);
         }

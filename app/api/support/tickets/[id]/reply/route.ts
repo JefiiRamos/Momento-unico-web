@@ -56,8 +56,8 @@ export async function PUT(
     }
 
     // Buscar ticket
-    // @ts-ignore - Prisma client gerado dinamicamente
-    const ticket = await prisma.supportTicket.findUnique({
+    // Usa type assertion para acessar o modelo SupportTicket
+    const ticket = await (prisma as any).supportTicket.findUnique({
       where: { id: ticketId },
       include: {
         user: {
@@ -95,8 +95,8 @@ export async function PUT(
     });
 
     // Atualizar ticket com resposta
-    // @ts-ignore - Prisma client gerado dinamicamente
-    const updatedTicket = await prisma.supportTicket.update({
+    // Usa type assertion para acessar o modelo SupportTicket
+    const updatedTicket = await (prisma as any).supportTicket.update({
       where: { id: ticketId },
       data: {
         adminReply: reply.trim(),
