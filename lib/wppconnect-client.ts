@@ -530,11 +530,16 @@ function sanitizeSessionName(session: string) {
       const session = sanitizeSessionName(sessionName || this.session);
       const url = `${this.baseUrl}/${session}/getallchats`;
   
+      // ✅ Timeout de 15 segundos para produção (Vercel tem timeout de 10s, mas precisamos de margem)
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15_000);
+  
       try {
         const response = await fetch(url, {
           method: "GET",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
+          signal: controller.signal,
         });
   
         if (!response.ok) {
@@ -570,6 +575,15 @@ function sanitizeSessionName(session: string) {
           message: data.message,
         };
       } catch (error: any) {
+        // ✅ Trata timeout especificamente
+        if (error?.name === "AbortError") {
+          console.warn("[WPPConnect] Timeout ao buscar chats. Retornando lista vazia.");
+          return {
+            status: false,
+            chats: [],
+            message: "Timeout ao buscar chats. O servidor pode estar sobrecarregado.",
+          };
+        }
         // Detecta erro de frame desconectado no catch também
         if (this.isDetachedFrameError(error)) {
           console.warn("[WPPConnect] Frame desconectado detectado no catch. Sessão precisa ser recriada.");
@@ -597,6 +611,8 @@ function sanitizeSessionName(session: string) {
           chats: [],
           message: error?.message || "Erro ao buscar chats",
         };
+      } finally {
+        clearTimeout(timeout);
       }
     }
 

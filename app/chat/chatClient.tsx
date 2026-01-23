@@ -740,13 +740,26 @@ function ChatContent() {
         };
     }, [selectedImage]);
 
-    const loadConversations = async (silent: boolean = false) => {
+    const loadConversations = async (silent: boolean = false, retryCount = 0) => {
+        const MAX_RETRIES = 2;
+        let timeout: NodeJS.Timeout | null = null;
+        
         try {
             // Só mostra loading na primeira carga, não nas atualizações de polling
             if (!silent) {
                 setLoading(true);
             }
-            const res = await fetch('/api/whatsapp/chats');
+            
+            // ✅ Timeout de 20 segundos no frontend (maior que o backend)
+            const controller = new AbortController();
+            timeout = setTimeout(() => controller.abort(), 20_000);
+            
+            const res = await fetch('/api/whatsapp/chats', {
+                signal: controller.signal,
+            });
+            
+            if (timeout) clearTimeout(timeout);
+            
             if (res.ok) {
                 
                 
@@ -841,7 +854,23 @@ function ChatContent() {
                 }
                 handlePollingError();
             }
-        } catch (error) {
+        } catch (error: any) {
+            if (timeout) clearTimeout(timeout);
+            
+            // ✅ Retry logic para timeouts
+            const isTimeout = 
+                error?.name === "AbortError" ||
+                error?.message?.includes("timeout") ||
+                error?.message?.includes("Timeout") ||
+                error?.message?.includes("504");
+            
+            if (isTimeout && retryCount < MAX_RETRIES) {
+                console.warn(`[Chat] Timeout ao buscar chats. Tentativa ${retryCount + 1}/${MAX_RETRIES}. Tentando novamente...`);
+                // Aguarda progressivamente: 1s, 2s
+                await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+                return loadConversations(silent, retryCount + 1);
+            }
+            
             // Só loga erros em modo silencioso se for timeout (evita spam)
             if (!silent || !(error instanceof Error && error.message.includes('timeout'))) {
                 console.error('Erro ao carregar conversas:', error);

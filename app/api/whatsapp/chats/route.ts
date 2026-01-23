@@ -4,11 +4,18 @@ import { getServerSession } from "next-auth";
 import { wppConnectClient } from "@/lib/wppconnect-client";
 import { getCurrentUserSessionName } from "@/lib/whatsapp-session-helper";
 
+export const maxDuration = 15; // ✅ Aumenta timeout para 15 segundos (Vercel padrão é 10s)
+
 export async function GET() {
+  // ✅ Timeout de 12 segundos para evitar que o Vercel dê timeout (que é 10s)
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
+
   try {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.email) {
+      clearTimeout(timeout);
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
 
@@ -16,6 +23,7 @@ export async function GET() {
     const sessionName = await getCurrentUserSessionName();
 
     if (!sessionName) {
+      clearTimeout(timeout);
       return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
     }
 
@@ -26,6 +34,7 @@ export async function GET() {
      */
     const conn = await wppConnectClient.getConnectionStatus(sessionName);
     if (!conn?.status || conn.connectionState !== "CONNECTED") {
+      clearTimeout(timeout);
       return NextResponse.json(
         {
           chats: [],
@@ -196,10 +205,34 @@ export async function GET() {
       };
     });
 
+    clearTimeout(timeout);
     return NextResponse.json({ chats: formattedChats }, { status: 200 });
   } catch (error: any) {
+    clearTimeout(timeout);
+    
     const errorMessage = error instanceof Error ? error.message : "Erro ao buscar conversas";
     const errorBody = error?.body || error?.message || "";
+    
+    // ✅ Detecta timeout especificamente
+    const isTimeout = 
+      error?.name === "AbortError" ||
+      errorMessage.includes("timeout") ||
+      errorMessage.includes("Timeout") ||
+      errorMessage.includes("504") ||
+      errorBody.includes("timeout") ||
+      errorBody.includes("Timeout") ||
+      errorBody.includes("504");
+    
+    if (isTimeout) {
+      console.warn("[WhatsApp Chats] Timeout ao buscar chats. Retornando lista vazia.");
+      return NextResponse.json(
+        {
+          chats: [],
+          message: "Timeout ao buscar chats. O servidor pode estar sobrecarregado. Tente novamente em alguns segundos.",
+        },
+        { status: 200 }
+      );
+    }
 
     // Detecta erro de frame desconectado
     const isDetachedFrame = 
