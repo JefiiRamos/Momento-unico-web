@@ -149,8 +149,8 @@ function formatLastMessagePreview(conv: Conversation): string {
         return 'Mensagem';
     }
     
-    // Fallback final - só retorna "Nenhuma mensagem" se realmente não tiver nada
-    return 'Nenhuma mensagem';
+    // Fallback final - retorna string vazia se não tiver nada
+    return '';
 }
 
 // Função helper para detectar se uma string é uma imagem base64
@@ -2152,14 +2152,16 @@ function ChatContent() {
                                                         )}
                                                     </div>
                                                     <div className="flex items-center gap-2 min-w-0">
-                                                        <p className={`text-sm truncate flex-1 min-w-0 ${
-                                                            conv.unreadCount > 0 
-                                                                ? 'text-foreground font-medium' 
-                                                                : 'text-muted-foreground'
-                                                        } ${formatLastMessagePreview(conv) === 'Nenhuma mensagem' ? 'italic text-muted-foreground/60' : ''}`} 
-                                                        title={conv.lastMessage || formatLastMessagePreview(conv)}>
-                                                            {formatLastMessagePreview(conv)}
-                                                        </p>
+                                                        {formatLastMessagePreview(conv) && (
+                                                            <p className={`text-sm truncate flex-1 min-w-0 ${
+                                                                conv.unreadCount > 0 
+                                                                    ? 'text-foreground font-medium' 
+                                                                    : 'text-muted-foreground'
+                                                            }`} 
+                                                            title={conv.lastMessage || formatLastMessagePreview(conv)}>
+                                                                {formatLastMessagePreview(conv)}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
