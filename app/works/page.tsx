@@ -15,6 +15,7 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
+    DialogDescription,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -31,6 +32,7 @@ import Sidebar from '../sidebar/page';
 import { X, Plus, Upload, File, Trash2, Eye, Calendar, User, AlertCircle, Target, Clock, UserCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'react-toastify';
+import { AddressInput } from '@/components/address-input';
 
 // ----------------------------------------------------
 // INTERFACE DE DADOS (WORK)
@@ -353,15 +355,29 @@ function ChecklistSection({
     initialItems: ChecklistItem[];
     onItemsChange?: (items: ChecklistItem[]) => void;
 }) {
+    interface ChecklistTemplate {
+        id: number;
+        name: string;
+        items: { text: string; order?: number }[];
+    }
+
     const [items, setItems] = useState<ChecklistItem[]>(initialItems);
     const [newItemText, setNewItemText] = useState('');
     const [loading, setLoading] = useState(false);
+    const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
+    const [templatesLoading, setTemplatesLoading] = useState(false);
+    const [isSaveTemplateModalOpen, setIsSaveTemplateModalOpen] = useState(false);
+    const [templateName, setTemplateName] = useState('');
 
     useEffect(() => {
         if (workId && workId !== 'new') {
             loadChecklist();
         }
     }, [workId]);
+
+    useEffect(() => {
+        loadTemplates();
+    }, []);
 
     const loadChecklist = async () => {
         if (workId === 'new') return;
@@ -370,9 +386,26 @@ function ChecklistSection({
             if (res.ok) {
                 const data = await res.json();
                 setItems(data);
+                onItemsChange?.(data);
             }
         } catch (error) {
             console.error('Erro ao carregar checklist:', error);
+        }
+    };
+
+    const loadTemplates = async () => {
+        try {
+            setTemplatesLoading(true);
+            const res = await fetch('/api/checklist-templates');
+            if (!res.ok) {
+                return;
+            }
+            const data = await res.json();
+            setTemplates(data.templates || []);
+        } catch (error) {
+            console.error('Erro ao carregar modelos de checklist:', error);
+        } finally {
+            setTemplatesLoading(false);
         }
     };
 
@@ -473,9 +506,167 @@ function ChecklistSection({
         }
     };
 
+    const applyTemplate = async (templateId: number) => {
+        const template = templates.find((t) => t.id === templateId);
+        if (!template) return;
+
+        const existingTexts = new Set(
+            items.map((i) => i.text.trim().toLowerCase())
+        );
+
+        const baseOrder = items.length;
+        const templateItems: ChecklistItem[] = template.items
+            .filter((t) => t.text && t.text.trim())
+            .filter(
+                (t) => !existingTexts.has(t.text.trim().toLowerCase())
+            )
+            .map((t, index) => ({
+                text: t.text.trim(),
+                completed: false,
+                order:
+                    typeof t.order === 'number'
+                        ? t.order
+                        : baseOrder + index,
+            }));
+
+        if (templateItems.length === 0) {
+            toast.info('Todos os itens deste modelo já estão no checklist.');
+            return;
+        }
+
+        const updatedItems = [...items, ...templateItems];
+        setItems(updatedItems);
+        onItemsChange?.(updatedItems);
+
+        if (workId === 'new') {
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/works/${workId}/checklist`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: updatedItems }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setItems(data);
+                onItemsChange?.(data);
+                toast.success('Modelo aplicado ao checklist.');
+            }
+        } catch (error) {
+            console.error('Erro ao aplicar modelo de checklist:', error);
+            toast.error('Erro ao aplicar modelo de checklist.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const saveCurrentAsTemplate = async () => {
+        const validItems = items.filter(
+            (i) => i.text && i.text.trim()
+        );
+        if (validItems.length === 0) {
+            toast.error('Adicione itens ao checklist antes de salvar um modelo.');
+            return;
+        }
+
+        setIsSaveTemplateModalOpen(true);
+        if (!templateName) {
+            // sugestão básica de nome, sem obrigar
+            setTemplateName('Modelo de checklist');
+        }
+    };
+
+    const confirmSaveTemplate = async () => {
+        const validItems = items.filter(
+            (i) => i.text && i.text.trim()
+        );
+        if (validItems.length === 0) {
+            toast.error('Adicione itens ao checklist antes de salvar um modelo.');
+            return;
+        }
+
+        if (!templateName || !templateName.trim()) {
+            toast.error('Digite um nome para o modelo.');
+            return;
+        }
+
+        try {
+            setLoading(true);
+            const res = await fetch('/api/checklist-templates', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: templateName.trim(),
+                    items: validItems.map((i) => ({
+                        text: i.text,
+                        order: i.order,
+                    })),
+                }),
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({
+                    error: 'Erro ao salvar modelo.',
+                }));
+                toast.error(errorData.error || 'Erro ao salvar modelo.');
+                return;
+            }
+
+            const data = await res.json();
+            setTemplates((prev) => [data.template, ...prev]);
+            toast.success('Modelo de checklist salvo com sucesso!');
+            setIsSaveTemplateModalOpen(false);
+            setTemplateName('');
+        } catch (error) {
+            console.error('Erro ao salvar modelo de checklist:', error);
+            toast.error('Erro ao salvar modelo de checklist.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <div className="space-y-2">
-            <Label className="text-sm font-medium">Checklist</Label>
+            <div className="flex items-center justify-between gap-2">
+                <Label className="text-sm font-medium">Checklist</Label>
+                <div className="flex items-center gap-2">
+                    {templates.length > 0 && (
+                        <Select
+                            onValueChange={(value) =>
+                                applyTemplate(Number(value))
+                            }
+                            disabled={loading || templatesLoading}
+                        >
+                            <SelectTrigger className="w-[200px] h-8 text-xs">
+                                <SelectValue placeholder="Aplicar modelo" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {templates.map((template) => (
+                                    <SelectItem
+                                        key={template.id}
+                                        value={template.id.toString()}
+                                    >
+                                        {template.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={saveCurrentAsTemplate}
+                        disabled={loading || items.length === 0}
+                        className="h-8 text-xs"
+                    >
+                        Salvar como modelo
+                    </Button>
+                </div>
+            </div>
             <div className="border rounded-lg p-4 space-y-2">
                 {items.map((item, index) => (
                     <div key={item.id || index} className="flex items-center gap-2">
@@ -524,6 +715,57 @@ function ChecklistSection({
                     </Button>
                 </div>
             </div>
+
+            {/* Modal para salvar modelo de checklist */}
+            <Dialog open={isSaveTemplateModalOpen} onOpenChange={(open) => {
+                setIsSaveTemplateModalOpen(open);
+                if (!open) {
+                    setTemplateName('');
+                }
+            }}>
+                <DialogContent className="max-w-sm">
+                    <DialogHeader>
+                        <DialogTitle>Salvar modelo de checklist</DialogTitle>
+                        <DialogDescription>
+                            Dê um nome para este conjunto de itens para reutilizá-lo em outros trabalhos.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-3 pt-2">
+                        <Label htmlFor="checklist-template-name" className="text-sm font-medium">
+                            Nome do modelo
+                        </Label>
+                        <Input
+                            id="checklist-template-name"
+                            placeholder="Ex: Checklist padrão de ensaio"
+                            value={templateName}
+                            onChange={(e) => setTemplateName(e.target.value)}
+                            disabled={loading}
+                        />
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setIsSaveTemplateModalOpen(false);
+                                setTemplateName('');
+                            }}
+                            disabled={loading}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={confirmSaveTemplate}
+                            disabled={loading || !templateName.trim()}
+                        >
+                            {loading ? 'Salvando...' : 'Salvar modelo'}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
@@ -791,13 +1033,13 @@ function WorkForm({ initial, onSubmit, freelancers, clients, onCancel }: WorkFor
                 <Label htmlFor="location" className="text-sm font-medium">
                     Localização <span className="text-red-500">*</span>
                 </Label>
-            <Input
-                id="location"
+                <AddressInput
+                    id="location"
+                    value={form.location || ''}
+                    onChange={(value) => setForm((prev) => ({ ...prev, location: value } as Work))}
                     placeholder="Endereço completo onde ocorrerá o trabalho"
-                value={form.location || ''}
-                onChange={handleInputChange}
                     required
-            />
+                />
             </div>
 
             {/* Urgência, Dificuldade e Status em Grid */}

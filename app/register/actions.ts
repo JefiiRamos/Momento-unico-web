@@ -12,10 +12,11 @@ type RegistrationData = {
     cpf?: string;
     cnpj?: string;
     equipamento?: string;
+    especialidade?: string;
 };
 
 export async function registerUser(data: RegistrationData) {
-    const { name, email, password, userType, cpf, cnpj, equipamento } = data;
+    const { name, email, password, userType, cpf, cnpj, equipamento, especialidade } = data;
 
     try {
         // 🔍 Verifica se já existe usuário com esse email
@@ -48,6 +49,7 @@ export async function registerUser(data: RegistrationData) {
                             cpf: cleanCpf,
                             cnpj: cleanCnpj,
                             equipamento: equipamento || null,
+                            especialidade: especialidade || null,
                         },
                     },
                 },

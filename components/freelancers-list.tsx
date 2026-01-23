@@ -31,6 +31,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -41,11 +42,30 @@ import {
 
 import { CircleX, MoreVertical, PenLine } from 'lucide-react';
 
+// Função helper para formatar especialidade
+const formatEspecialidade = (especialidade: string | null | undefined): string => {
+    if (!especialidade) return '';
+    
+    const especialidades: Record<string, string> = {
+        'FOTOGRAFO': '📷 Fotógrafo',
+        'EDITOR_FOTO': '🎨 Editor de Foto',
+        'EDITOR_VIDEO': '🎬 Editor de Vídeo',
+        'VIDEO_MAKER': '🎥 Vídeo Maker',
+        'DRONE_OPERADOR': '🚁 Operador de Drone',
+        'DESIGNER_GRAFICO': '🖼️ Designer Gráfico',
+        'PRODUTOR_AUDIOVISUAL': '🎞️ Produtor Audiovisual',
+        'OUTRO': '🔧 Outro',
+    };
+    
+    return especialidades[especialidade] || especialidade;
+};
+
 interface Freelancer {
     id: number;
     cpf: string;
     cnpj?: string;
     equipamento?: string;
+    especialidade?: string | null;
     active: boolean;
     user: {
         id: number;
@@ -67,6 +87,7 @@ export function FreelancersList() {
         cpf: '',
         cnpj: '',
         equipamento: '',
+        especialidade: '',
         active: true,
     });
 
@@ -95,6 +116,12 @@ export function FreelancersList() {
     }, []);
 
     async function handleCreateFreelancer() {
+        // Validação básica
+        if (!form.name || !form.email || !form.password || !form.cpf) {
+            toast.error('Por favor, preencha todos os campos obrigatórios (Nome, Email, Senha, CPF)');
+            return;
+        }
+
         try {
             setIsActionLoading(true);
             setLoadingMessage('Cadastrando freelancer...');
@@ -105,7 +132,12 @@ export function FreelancersList() {
                 body: JSON.stringify(form),
             });
 
-            if (!res.ok) throw new Error();
+            const data = await res.json();
+
+            if (!res.ok) {
+                const errorMessage = data.error || data.message || 'Erro desconhecido ao cadastrar freelancer';
+                throw new Error(errorMessage);
+            }
 
             toast.success('Freelancer cadastrado com sucesso!');
 
@@ -116,12 +148,15 @@ export function FreelancersList() {
                 cpf: '',
                 cnpj: '',
                 equipamento: '',
+                especialidade: '',
                 active: true,
             });
 
             await loadFreelancers();
-        } catch {
-            toast.error('Erro ao cadastrar freelancer');
+        } catch (error: any) {
+            const errorMessage = error?.message || 'Erro ao cadastrar freelancer. Verifique os dados e tente novamente.';
+            toast.error(errorMessage);
+            console.error('Erro ao cadastrar freelancer:', error);
         } finally {
             setIsActionLoading(false);
             setLoadingMessage('');
@@ -137,6 +172,7 @@ export function FreelancersList() {
             cpf: f.cpf,
             cnpj: f.cnpj ?? '',
             equipamento: f.equipamento ?? '',
+            especialidade: f.especialidade ?? '',
             active: f.active,
         });
         setIsEditOpen(true);
@@ -144,6 +180,12 @@ export function FreelancersList() {
 
     async function handleEditFreelancer() {
         if (!selected) return;
+
+        // Validação básica
+        if (!form.name || !form.email || !form.cpf) {
+            toast.error('Por favor, preencha todos os campos obrigatórios (Nome, Email, CPF)');
+            return;
+        }
 
         try {
             setIsActionLoading(true);
@@ -159,18 +201,26 @@ export function FreelancersList() {
                     cpf: form.cpf,
                     cnpj: form.cnpj,
                     equipamento: form.equipamento,
+                    especialidade: form.especialidade || null,
                     active: form.active,
                 }),
             });
 
-            if (!res.ok) throw new Error();
+            const data = await res.json();
+
+            if (!res.ok) {
+                const errorMessage = data.error || data.message || 'Erro desconhecido ao atualizar freelancer';
+                throw new Error(errorMessage);
+            }
 
             toast.success("Freelancer atualizado com sucesso!");
 
             setIsEditOpen(false);
             await loadFreelancers();
-        } catch {
-            toast.error("Erro ao atualizar freelancer");
+        } catch (error: any) {
+            const errorMessage = error?.message || 'Erro ao atualizar freelancer. Verifique os dados e tente novamente.';
+            toast.error(errorMessage);
+            console.error('Erro ao atualizar freelancer:', error);
         } finally {
             setIsActionLoading(false);
             setLoadingMessage("");
@@ -258,19 +308,94 @@ export function FreelancersList() {
                                     </DialogDescription>
                                 </DialogHeader>
 
-                                <div className="space-y-3">
-                                    {['name','email','password','cpf','cnpj','equipamento'].map((field) => (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="name">Nome <span className="text-red-500">*</span></Label>
                                         <Input
-                                            key={field}
-                                            placeholder={field === 'password' ? 'Senha' :
-                                                field.charAt(0).toUpperCase() + field.slice(1)}
-                                            type={field === 'password' ? 'password' : 'text'}
-                                            value={(form as any)[field]}
-                                            onChange={(e) =>
-                                                setForm({ ...form, [field]: e.target.value })
-                                            }
+                                            id="name"
+                                            placeholder="Nome completo do freelancer"
+                                            value={form.name}
+                                            onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                            required
                                         />
-                                    ))}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            placeholder="email@exemplo.com"
+                                            value={form.email}
+                                            onChange={(e) => setForm({ ...form, email: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="password">Senha <span className="text-red-500">*</span></Label>
+                                        <Input
+                                            id="password"
+                                            type="password"
+                                            placeholder="Senha de acesso"
+                                            value={form.password}
+                                            onChange={(e) => setForm({ ...form, password: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cpf">CPF <span className="text-red-500">*</span></Label>
+                                        <Input
+                                            id="cpf"
+                                            placeholder="000.000.000-00"
+                                            value={form.cpf}
+                                            onChange={(e) => setForm({ ...form, cpf: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cnpj">CNPJ (opcional)</Label>
+                                        <Input
+                                            id="cnpj"
+                                            placeholder="00.000.000/0000-00"
+                                            value={form.cnpj}
+                                            onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="equipamento">Equipamento (opcional)</Label>
+                                        <Input
+                                            id="equipamento"
+                                            placeholder="Ex: iPhone 15, Canon EOS R5"
+                                            value={form.equipamento}
+                                            onChange={(e) => setForm({ ...form, equipamento: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="especialidade">Especialidade</Label>
+                                        <Select
+                                            value={form.especialidade}
+                                            onValueChange={(value) => setForm({ ...form, especialidade: value })}
+                                        >
+                                            <SelectTrigger id="especialidade">
+                                                <SelectValue placeholder="Selecione a especialidade" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="FOTOGRAFO">📷 Fotógrafo</SelectItem>
+                                                <SelectItem value="EDITOR_FOTO">🎨 Editor de Foto</SelectItem>
+                                                <SelectItem value="EDITOR_VIDEO">🎬 Editor de Vídeo</SelectItem>
+                                                <SelectItem value="VIDEO_MAKER">🎥 Vídeo Maker</SelectItem>
+                                                <SelectItem value="DRONE_OPERADOR">🚁 Operador de Drone</SelectItem>
+                                                <SelectItem value="DESIGNER_GRAFICO">🖼️ Designer Gráfico</SelectItem>
+                                                <SelectItem value="PRODUTOR_AUDIOVISUAL">🎞️ Produtor Audiovisual</SelectItem>
+                                                <SelectItem value="OUTRO">🔧 Outro</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
 
                                 <DialogFooter>
@@ -331,10 +456,16 @@ export function FreelancersList() {
                                         <p className="text-sm text-muted-foreground">
                                             {f.user.email}
                                         </p>
-
-                                        <Badge className={f.active ? 'bg-green-600' : 'bg-red-600'}>
-                                            {f.active ? 'Ativo' : 'Inativo'}
-                                        </Badge>
+                                        <div className="flex items-center gap-2 mt-1">
+                                            {f.especialidade && (
+                                                <Badge variant="outline" className="text-xs">
+                                                    {formatEspecialidade(f.especialidade)}
+                                                </Badge>
+                                            )}
+                                            <Badge className={f.active ? 'bg-green-600' : 'bg-red-600'}>
+                                                {f.active ? 'Ativo' : 'Inativo'}
+                                            </Badge>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -375,50 +506,102 @@ export function FreelancersList() {
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div className="space-y-3">
-                            <Input
-                                placeholder="Nome"
-                                value={form.name}
-                                onChange={(e) =>
-                                    setForm({ ...form, name: e.target.value })
-                                }
-                            />
-                            <Input
-                                placeholder="Email"
-                                value={form.email}
-                                onChange={(e) =>
-                                    setForm({ ...form, email: e.target.value })
-                                }
-                            />
-                            <Input
-                                placeholder="Nova Senha (opcional)"
-                                type="password"
-                                value={form.password}
-                                onChange={(e) =>
-                                    setForm({ ...form, password: e.target.value })
-                                }
-                            />
-                            <Input
-                                placeholder="CPF"
-                                value={form.cpf}
-                                onChange={(e) =>
-                                    setForm({ ...form, cpf: e.target.value })
-                                }
-                            />
-                            <Input
-                                placeholder="CNPJ"
-                                value={form.cnpj}
-                                onChange={(e) =>
-                                    setForm({ ...form, cnpj: e.target.value })
-                                }
-                            />
-                            <Input
-                                placeholder="Equipamento"
-                                value={form.equipamento}
-                                onChange={(e) =>
-                                    setForm({ ...form, equipamento: e.target.value })
-                                }
-                            />
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-name">Nome</Label>
+                                <Input
+                                    id="edit-name"
+                                    placeholder="Nome completo do freelancer"
+                                    value={form.name}
+                                    onChange={(e) =>
+                                        setForm({ ...form, name: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-email">Email</Label>
+                                <Input
+                                    id="edit-email"
+                                    type="email"
+                                    placeholder="email@exemplo.com"
+                                    value={form.email}
+                                    onChange={(e) =>
+                                        setForm({ ...form, email: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-password">Nova Senha (opcional)</Label>
+                                <Input
+                                    id="edit-password"
+                                    type="password"
+                                    placeholder="Deixe em branco para manter a senha atual"
+                                    value={form.password}
+                                    onChange={(e) =>
+                                        setForm({ ...form, password: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-cpf">CPF</Label>
+                                <Input
+                                    id="edit-cpf"
+                                    placeholder="000.000.000-00"
+                                    value={form.cpf}
+                                    onChange={(e) =>
+                                        setForm({ ...form, cpf: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-cnpj">CNPJ (opcional)</Label>
+                                <Input
+                                    id="edit-cnpj"
+                                    placeholder="00.000.000/0000-00"
+                                    value={form.cnpj}
+                                    onChange={(e) =>
+                                        setForm({ ...form, cnpj: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-equipamento">Equipamento (opcional)</Label>
+                                <Input
+                                    id="edit-equipamento"
+                                    placeholder="Ex: iPhone 15, Canon EOS R5"
+                                    value={form.equipamento}
+                                    onChange={(e) =>
+                                        setForm({ ...form, equipamento: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-especialidade">Especialidade</Label>
+                                <Select
+                                    value={form.especialidade}
+                                    onValueChange={(value) => setForm({ ...form, especialidade: value })}
+                                >
+                                    <SelectTrigger id="edit-especialidade">
+                                        <SelectValue placeholder="Selecione a especialidade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="FOTOGRAFO">📷 Fotógrafo</SelectItem>
+                                        <SelectItem value="EDITOR_FOTO">🎨 Editor de Foto</SelectItem>
+                                        <SelectItem value="EDITOR_VIDEO">🎬 Editor de Vídeo</SelectItem>
+                                        <SelectItem value="VIDEO_MAKER">🎥 Vídeo Maker</SelectItem>
+                                        <SelectItem value="DRONE_OPERADOR">🚁 Operador de Drone</SelectItem>
+                                        <SelectItem value="DESIGNER_GRAFICO">🖼️ Designer Gráfico</SelectItem>
+                                        <SelectItem value="PRODUTOR_AUDIOVISUAL">🎞️ Produtor Audiovisual</SelectItem>
+                                        <SelectItem value="OUTRO">🔧 Outro</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
 
                         <DialogFooter>

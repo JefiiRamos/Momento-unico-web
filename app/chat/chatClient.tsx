@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Camera, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -535,7 +535,6 @@ function ChatContent() {
     const lastCursorByChatRef = useRef<Record<string, number>>({});
     const [highQualityImages, setHighQualityImages] = useState<Map<string, string>>(() => loadImageCacheFromStorage()); // Cache de imagens em alta qualidade
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const imageInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(true);
     const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -1544,27 +1543,8 @@ function ChatContent() {
         }
     };
 
-    const handleImageClick = () => {
-        imageInputRef.current?.click();
-    };
-
     const handleFileClick = () => {
         fileInputRef.current?.click();
-    };
-
-    const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            if (file.size > 10 * 1024 * 1024) { // 10MB
-                toast.error('A imagem deve ter no máximo 10MB');
-                return;
-            }
-            await handleFileUpload(file, 'image');
-        }
-        // Limpa o input para permitir selecionar o mesmo arquivo novamente
-        if (imageInputRef.current) {
-            imageInputRef.current.value = '';
-        }
     };
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2425,21 +2405,6 @@ function ChatContent() {
                                             className="hidden"
                                             onChange={handleFileChange}
                                             accept="*/*"
-                                        />
-                                        <Button 
-                                            variant="ghost" 
-                                            size="icon"
-                                            onClick={handleImageClick}
-                                            className="hover:bg-[#f0f2f5] text-[#54656f]"
-                                        >
-                                            <Camera className="h-6 w-6" />
-                                        </Button>
-                                        <input
-                                            ref={imageInputRef}
-                                            type="file"
-                                            className="hidden"
-                                            onChange={handleImageChange}
-                                            accept="image/*"
                                         />
                                         <div className="flex-1 relative">
                                             <Input

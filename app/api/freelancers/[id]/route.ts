@@ -29,7 +29,38 @@ export async function PUT(
         }
 
         // Separar campos do User dos campos do Prestador
-        const { name, email, password, cpf, cnpj, equipamento, active } = body;
+        const { name, email, password, cpf, cnpj, equipamento, especialidade, active } = body;
+        
+        // Validação de email se fornecido
+        if (email !== undefined) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return NextResponse.json(
+                    { error: 'Email inválido. Por favor, insira um email válido.' },
+                    { status: 400 }
+                );
+            }
+
+            // Verificar se o email já existe em outro usuário
+            const existingUser = await prisma.user.findUnique({
+                where: { email },
+            });
+
+            if (existingUser && existingUser.id !== prestador.userId) {
+                return NextResponse.json(
+                    { error: 'Este email já está cadastrado para outro usuário. Por favor, use outro email.' },
+                    { status: 409 }
+                );
+            }
+        }
+
+        // Validação de senha se fornecida
+        if (password !== undefined && password !== null && password !== '' && password.length < 6) {
+            return NextResponse.json(
+                { error: 'A senha deve ter no mínimo 6 caracteres.' },
+                { status: 400 }
+            );
+        }
         
         // Preparar dados do User
         const userData: any = {};
@@ -45,6 +76,7 @@ export async function PUT(
         if (cpf !== undefined) prestadorData.cpf = cpf;
         if (cnpj !== undefined) prestadorData.cnpj = cnpj;
         if (equipamento !== undefined) prestadorData.equipamento = equipamento;
+        if (especialidade !== undefined) prestadorData.especialidade = especialidade || null;
         if (active !== undefined) prestadorData.active = active;
 
         // Atualizar User e Prestador em uma transação
@@ -73,10 +105,35 @@ export async function PUT(
         });
 
         return NextResponse.json(updated, { status: 200 });
-    } catch (error) {
+    } catch (error: any) {
         console.error('Erro ao atualizar freelancer:', error);
+        
+        // Tratamento de erros específicos do Prisma
+        if (error.code === 'P2002') {
+            const field = error.meta?.target?.[0] || 'campo';
+            return NextResponse.json(
+                { error: `Este ${field} já está cadastrado no sistema.` },
+                { status: 409 }
+            );
+        }
+
+        if (error.code === 'P2003') {
+            return NextResponse.json(
+                { error: 'Erro de referência: dados relacionados não encontrados.' },
+                { status: 400 }
+            );
+        }
+
+        if (error.code === 'P2025') {
+            return NextResponse.json(
+                { error: 'Freelancer não encontrado.' },
+                { status: 404 }
+            );
+        }
+
+        // Erro genérico
         return NextResponse.json(
-            { error: 'Erro interno ao atualizar freelancer' },
+            { error: error.message || 'Erro ao atualizar freelancer. Tente novamente mais tarde.' },
             { status: 500 }
         );
     }

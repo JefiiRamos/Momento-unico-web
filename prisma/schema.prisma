@@ -37,6 +37,7 @@ model User {
   chatFiles  ChatFile[] // Arquivos do chat
   supportTickets SupportTicket[] // Tickets de suporte criados pelo cliente
   serviceRequests ServiceRequest[] // Solicitações de serviço criadas pelo cliente
+  internalMessages InternalMessage[] // Mensagens no chat interno
 }
 
 model Agenda {
@@ -56,6 +57,7 @@ model Prestador {
   cpf         String
   cnpj        String?
   equipamento String?
+  especialidade FreelancerEspecialidade?
   userId      Int     @unique
   active      Boolean @default(true)
 
@@ -293,6 +295,17 @@ enum SupportTicketStatus {
   FECHADO     // Ticket fechado/resolvido
 }
 
+enum FreelancerEspecialidade {
+  FOTOGRAFO
+  EDITOR_FOTO
+  EDITOR_VIDEO
+  VIDEO_MAKER
+  DRONE_OPERADOR
+  DESIGNER_GRAFICO
+  PRODUTOR_AUDIOVISUAL
+  OUTRO
+}
+
 model ServiceRequest {
   id          Int                  @id @default(autoincrement())
   userId      Int // Cliente que criou a solicitação
@@ -335,4 +348,38 @@ enum ServiceRequestStatus {
   PENDENTE    // Aguardando análise do admin
   ACEITA      // Aceita pelo admin, trabalho criado
   REJEITADA   // Rejeitada pelo admin
+}
+
+model ChecklistTemplate {
+  id        Int      @id @default(autoincrement())
+  name      String
+  /// Lista de itens do checklist (array de objetos { text, order })
+  items     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InternalChat {
+  id           Int                  @id @default(autoincrement())
+  especialidade FreelancerEspecialidade @unique
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  messages     InternalMessage[]
+}
+
+model InternalMessage {
+  id        Int          @id @default(autoincrement())
+  chatId    Int
+  chat      InternalChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String       @db.Text
+  fileUrl   String?      @db.Text
+  fileName  String?
+  fileType  String? // 'image', 'file', 'video', etc.
+  createdAt DateTime     @default(now())
+
+  @@index([chatId])
+  @@index([userId])
+  @@index([createdAt])
 }

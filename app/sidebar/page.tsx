@@ -51,7 +51,7 @@ function SidebarContent() {
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-2 space-y-2 pl-4 border-l-2 border-border ml-4">
             <Link href="/freelancers" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-              <UserCog size={18} /> Fotógrafos
+              <UserCog size={18} /> Freelancers
             </Link>
             <Link href="/clients" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
               <UserCheck size={18} /> Clientes
@@ -84,7 +84,11 @@ function SidebarContent() {
         </Link>
 
         <Link href="/chat" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
-          <MessageSquare size={18} /> Chat
+          <MessageSquare size={18} /> Chat WhatsApp
+        </Link>
+
+        <Link href="/chat-interno" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <MessageSquare size={18} /> Chat Interno
         </Link>
 
         <Link href="/admin/suporte" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">

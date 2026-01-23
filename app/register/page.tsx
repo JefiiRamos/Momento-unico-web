@@ -10,6 +10,13 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { maskCNPJ, maskCPF } from '@/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -34,6 +41,7 @@ export default function Register() {
     const [cpf, setCpf] = useState('');
     const [cnpj, setCnpj] = useState('');
     const [equipamento, setEquipamento] = useState('');
+    const [especialidade, setEspecialidade] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     // Função para validar email
@@ -244,6 +252,7 @@ export default function Register() {
             cpf,
             cnpj,
             equipamento,
+            especialidade,
         };
     
         try {
@@ -407,7 +416,7 @@ export default function Register() {
                                         />
                                     </div>
 
-                                    <div className="space-y-2 mb-4">
+                                    <div className="space-y-2">
                                         <Label htmlFor="equipamento">
                                             Equipamento
                                         </Label>
@@ -421,6 +430,30 @@ export default function Register() {
                                             }
                                             className="w-full"
                                         />
+                                    </div>
+
+                                    <div className="space-y-2 mb-4">
+                                        <Label htmlFor="especialidade">
+                                            Especialidade
+                                        </Label>
+                                        <Select
+                                            value={especialidade}
+                                            onValueChange={setEspecialidade}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Selecione uma especialidade" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="FOTOGRAFO">Fotógrafo</SelectItem>
+                                                <SelectItem value="EDITOR_FOTO">Editor de Foto</SelectItem>
+                                                <SelectItem value="EDITOR_VIDEO">Editor de Vídeo</SelectItem>
+                                                <SelectItem value="VIDEO_MAKER">Video Maker</SelectItem>
+                                                <SelectItem value="DRONE_OPERADOR">Drone Operador</SelectItem>
+                                                <SelectItem value="DESIGNER_GRAFICO">Designer Gráfico</SelectItem>
+                                                <SelectItem value="PRODUTOR_AUDIOVISUAL">Produtor Audiovisual</SelectItem>
+                                                <SelectItem value="OUTRO">Outro</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
                             )}
