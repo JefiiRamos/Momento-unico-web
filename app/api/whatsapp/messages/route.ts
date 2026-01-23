@@ -23,7 +23,8 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
-    const amount = parseInt(searchParams.get("amount") || "50", 10);
+    // ✅ Aumenta quantidade padrão para buscar mais mensagens
+    const amount = parseInt(searchParams.get("amount") || "500", 10);
 
     // ✅ NOVO: cursor de polling (timestamp em ms)
     const afterRaw = searchParams.get("after");
@@ -50,25 +51,83 @@ export async function GET(req: Request) {
     // ✅ Normaliza o chatId para garantir formato consistente
     const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
     
-    // ✅ Busca histórico sem timeout para permitir buscar todas as mensagens
+    console.log(`[API Messages] ===== INÍCIO DA REQUISIÇÃO =====`);
+    console.log(`[API Messages] Parâmetros recebidos:`, {
+      chatId,
+      normalizedChatId,
+      amount,
+      after,
+      sessionName,
+    });
+    
+    // ✅ Busca histórico - usa exatamente o que o WPPConnect retorna
+    // O WPPConnect retorna { status: true/false, messages: [...] } onde messages são objetos serializados com _serializeMessageObj
     let history: any;
     let msgs: any[] = [];
     
     try {
-      // ✅ Otimização: busca apenas últimas 24 horas (1 dia) para reduzir carga
-      // Se for primeira carga (after = 0), busca 24h. Se for polling, busca apenas novas
-      const hoursAgo = after > 0 ? 1 : 24; // Polling: 1h, primeira carga: 24h
+      // ✅ Busca TODAS as mensagens sem filtro de horário
+      // Passa um valor muito alto para que o backend não aplique filtro de timestamp
+      const hoursAgo = 999999; // Valor alto para buscar todas as mensagens
       
-      // ✅ Removido timeout para permitir buscar todas as mensagens
+      console.log(`[API Messages] Buscando TODAS as mensagens para ${normalizedChatId}, amount: ${amount} (sem filtro de horário)`);
+      
+      const historyStartTime = Date.now();
       history = await wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName, hoursAgo);
+      const historyDuration = Date.now() - historyStartTime;
+      
+      console.log(`[API Messages] WPPConnect respondeu em ${historyDuration}ms`);
+      
+      // ✅ WPPConnect retorna { status: true, messages: [...] } ou { status: false, message: "..." }
       msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
+      
+      console.log(`[API Messages] WPPConnect retornou: status=${(history as any)?.status}, messagesCount=${msgs.length}`);
+      
+      if (msgs.length > 0 && process.env.NODE_ENV === 'development') {
+        console.log(`[API Messages] Exemplo de mensagem (primeira):`, {
+          id: msgs[0]?.id,
+          type: msgs[0]?.type,
+          from: msgs[0]?.from,
+          to: msgs[0]?.to,
+          chatId: msgs[0]?.chatId,
+          fromMe: msgs[0]?.fromMe,
+          timestamp: msgs[0]?.timestamp,
+          content: msgs[0]?.content?.substring(0, 50),
+          isMedia: msgs[0]?.isMedia,
+          sender: msgs[0]?.sender,
+        });
+      }
     } catch (error: any) {
+      const errorMessage = error?.message || String(error);
+      
+      // ✅ Trata timeout/erro de gateway como erro recuperável
+      if (
+        errorMessage.includes('504') ||
+        errorMessage.includes('Gateway Time-out') ||
+        errorMessage.includes('Gateway Timeout') ||
+        errorMessage.includes('502') ||
+        errorMessage.includes('503') ||
+        errorMessage.includes('HTTP error! status: 504') ||
+        errorMessage.includes('HTTP error! status: 502') ||
+        errorMessage.includes('HTTP error! status: 503')
+      ) {
+        console.warn(`[API Messages] Timeout do gateway ao buscar mensagens para ${normalizedChatId}. Retornando vazio.`);
+        return NextResponse.json(
+          {
+            messages: [],
+            cursor: after || Date.now(),
+            message: "Timeout ao buscar mensagens. Tente novamente em alguns segundos.",
+          },
+          { status: 200 }
+        );
+      }
+      
       console.error(`[API Messages] Erro ao buscar histórico para ${normalizedChatId}:`, error);
       throw error;
     }
 
     // Se backend retornar status=false, não quebra UI
-    if ((history as any)?.status !== true || !Array.isArray(msgs)) {
+    if ((history as any)?.status !== true) {
       const historyMessage = (history as any)?.message || "Erro ao buscar mensagens";
       const rawError = JSON.stringify(history || {});
       if (
@@ -78,95 +137,121 @@ export async function GET(req: Request) {
         return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "WhatsApp ainda iniciando" }, { status: 200 });
       }
 
-
       return NextResponse.json({ messages: [], cursor: after || Date.now(), message: historyMessage }, { status: 200 });
     }
 
-    // ✅ IMPORTANTE: Filtra mensagens que pertencem ao chatId correto
-    // O WPPConnect pode retornar mensagens de outros chats, então filtramos aqui
+    // ✅ Garante que msgs é um array
+    if (!Array.isArray(msgs)) {
+      console.warn(`[API Messages] Mensagens não é um array:`, typeof msgs);
+      return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "Formato de mensagens inválido" }, { status: 200 });
+    }
+
+    // ✅ Filtra mensagens que pertencem ao chatId correto
+    // WPPConnect já retorna mensagens filtradas pelo chatId, mas fazemos validação adicional
     const messagesForThisChat = msgs.filter((msg: any) => {
-      // Extrai o chatId da mensagem
-      const msgChatId = msg.chatId || msg.from || msg.to || '';
-      const msgChatIdStr = typeof msgChatId === 'string' 
-        ? msgChatId 
-        : (msgChatId?._serialized || msgChatId?.id || String(msgChatId));
+      if (!msg) return false;
+      
+      // ✅ WPPConnect _serializeMessageObj retorna:
+      // - chatId: obj.id.remote ou obj.chatId._serialized (string)
+      // - from: obj.from._serialized (string)
+      // - to: obj.to._serialized (string)
+      // - fromMe: boolean
+      
+      // Tenta extrair chatId da mensagem
+      let msgChatId = msg.chatId;
+      
+      // Se não tem chatId explícito, infere de from/to baseado em fromMe
+      if (!msgChatId || typeof msgChatId !== 'string') {
+        if (msg.fromMe) {
+          // Mensagem enviada: chatId é o destinatário (to)
+          msgChatId = msg.to;
+        } else {
+          // Mensagem recebida: chatId é o remetente (from)
+          msgChatId = msg.from;
+        }
+      }
       
       // Normaliza para comparação
+      const msgChatIdStr = typeof msgChatId === 'string' ? msgChatId : String(msgChatId || '');
       const normalizedMsgChatId = msgChatIdStr.includes('@') 
         ? msgChatIdStr 
         : `${msgChatIdStr}@c.us`;
       
-      // Se a mensagem não tem chatId explícito, tenta inferir de from/to
-      if (!msgChatIdStr || !msgChatIdStr.includes('@')) {
-        // Para mensagens recebidas, o chatId é o remetente (from)
-        // Para mensagens enviadas, o chatId é o destinatário (to)
-        const inferred = msg.fromMe ? msg.to : msg.from;
-        if (inferred) {
-          const inferredStr = String(inferred);
-          const normalizedInferred = inferredStr.includes('@') 
-            ? inferredStr 
-            : `${inferredStr}@c.us`;
-          return normalizedInferred === normalizedChatId;
-        }
-        // Se não conseguiu inferir e não tem chatId, assume que não pertence
-        return false;
-      }
-      
+      // Compara com o chatId solicitado
       return normalizedMsgChatId === normalizedChatId;
     });
 
-    // ✅ Log para debug (apenas em desenvolvimento)
-    if (process.env.NODE_ENV === 'development' && messagesForThisChat.length !== msgs.length) {
-      console.warn(`⚠️ [API Messages] Filtradas ${msgs.length - messagesForThisChat.length} mensagens que não pertencem ao chat ${normalizedChatId}`);
+    console.log(`[API Messages] Total recebido: ${msgs.length}, Filtradas para ${normalizedChatId}: ${messagesForThisChat.length}`);
+    
+    if (process.env.NODE_ENV === 'development' && messagesForThisChat.length === 0 && msgs.length > 0) {
+      console.warn(`⚠️ [API Messages] Nenhuma mensagem passou no filtro. Primeira mensagem:`, {
+        chatId: msgs[0]?.chatId,
+        from: msgs[0]?.from,
+        to: msgs[0]?.to,
+        fromMe: msgs[0]?.fromMe,
+        normalizedChatId
+      });
     }
 
-    // ✅ Normaliza timestamp em ms (WPP costuma vir em segundos)
+    // ✅ Normaliza timestamp em ms (WPPConnect _serializeMessageObj retorna timestamp em segundos)
     const toMs = (m: any) => {
       const t = m?.timestamp ?? m?.t ?? 0;
+      // WPPConnect _serializeMessageObj sempre retorna timestamp em segundos (do campo 't')
       return typeof t === "number" ? t * 1000 : 0;
     };
 
-    // Ordena do mais antigo → mais novo (melhor para mesclar no front)
+    // Ordena do mais antigo → mais novo
     const sorted = [...messagesForThisChat].sort((a, b) => toMs(a) - toMs(b));
 
-    // ✅ IMPORTANTE: Filtra apenas mensagens novas (depois do cursor)
-    // Se after > 0, significa que é polling e só queremos mensagens novas
-    // Se after = 0, é primeira carga e retorna todas
+    // ✅ Filtra apenas mensagens novas (depois do cursor) se for polling
     const filtered = after > 0 
       ? sorted.filter((m) => {
           const msgTime = toMs(m);
-          // Retorna apenas mensagens que são mais recentes que o cursor
           return msgTime > after;
         })
       : sorted;
 
-    // ✅ Cursor novo: timestamp (ms) da última mensagem que estamos retornando
-    // Se não há mensagens novas, mantém o cursor anterior
+    // ✅ Cursor: timestamp (ms) da última mensagem
     const nextCursor =
       filtered.length > 0 
         ? toMs(filtered[filtered.length - 1]) 
         : (after || Date.now());
 
-    // ✅ Log para debug (apenas em desenvolvimento)
-    if (process.env.NODE_ENV === 'development' && after > 0) {
-      console.log(`[API Messages] Polling para ${normalizedChatId}:`, {
-        totalMessages: messagesForThisChat.length,
-        newMessages: filtered.length,
-        cursor: after,
-        nextCursor
-      });
-    }
+    console.log(`[API Messages] ===== FIM DA REQUISIÇÃO =====`);
+    console.log(`[API Messages] Retornando ${filtered.length} mensagens, cursor: ${nextCursor}`);
 
-    return NextResponse.json(
+    // ✅ Retorna mensagens EXATAMENTE como o WPPConnect fornece (formato _serializeMessageObj)
+    // O frontend processa esse formato
+    const response = NextResponse.json(
       { 
         messages: filtered, 
         cursor: nextCursor,
-        hasNewMessages: filtered.length > 0 // ✅ Flag para indicar se há mensagens novas
+        hasNewMessages: filtered.length > 0
       },
       { status: 200 }
     );
+    
+    console.log(`[API Messages] Response criado, status: 200, messagesCount: ${filtered.length}`);
+    return response;
   } catch (error: any) {
     const errMsg = error?.message || "";
+
+    // ✅ Trata timeout do gateway
+    if (
+      errMsg.includes("504") ||
+      errMsg.includes("Gateway Time-out") ||
+      errMsg.includes("Gateway Timeout") ||
+      errMsg.includes("502") ||
+      errMsg.includes("503") ||
+      errMsg.includes("HTTP error! status: 504") ||
+      errMsg.includes("HTTP error! status: 502") ||
+      errMsg.includes("HTTP error! status: 503")
+    ) {
+      return NextResponse.json(
+        { messages: [], cursor: Date.now(), message: "Timeout ao buscar mensagens. Tente novamente." },
+        { status: 200 }
+      );
+    }
 
     if (
       errMsg.includes("sendIq called before startComms") ||
@@ -179,9 +264,10 @@ export async function GET(req: Request) {
     }
 
     console.error("Erro ao buscar mensagens:", error);
+    // ✅ Retorna 200 com mensagens vazias ao invés de 500 para não quebrar o frontend
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Erro ao buscar mensagens" },
-      { status: 500 }
+      { messages: [], cursor: Date.now(), message: "Erro ao buscar mensagens. Tente novamente." },
+      { status: 200 }
     );
   }
 }

@@ -409,12 +409,40 @@ function sanitizeSessionName(session: string) {
               throw new Error("WhatsApp foi desconectado. Por favor, reconecte o WhatsApp.");
             }
             
+            // ✅ Trata timeout do gateway (504) como erro recuperável
+            if (response.status === 504 || response.status === 502 || response.status === 503) {
+              console.warn(`[WPPConnect getChatHistory] Timeout/Erro do gateway (${response.status}). Retornando vazio.`);
+              return {
+                status: false,
+                messages: [],
+                message: "Timeout ao buscar mensagens. Tente novamente em alguns segundos.",
+              };
+            }
+            
             console.error("[WPPConnect getChatHistory] Failed", { url, status: response.status, body });
             throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
           }
       
           return await response.json();
         } catch (error: any) {
+          const errorMessage = error?.message || String(error);
+          
+          // ✅ Trata timeout/erro de gateway como erro recuperável
+          if (
+            errorMessage.includes('504') ||
+            errorMessage.includes('Gateway Time-out') ||
+            errorMessage.includes('Gateway Timeout') ||
+            errorMessage.includes('502') ||
+            errorMessage.includes('503')
+          ) {
+            console.warn("[WPPConnect getChatHistory] Timeout do gateway. Retornando vazio.");
+            return {
+              status: false,
+              messages: [],
+              message: "Timeout ao buscar mensagens. Tente novamente em alguns segundos.",
+            };
+          }
+          
           console.error("Erro ao obter histórico:", error);
           throw error;
         }
