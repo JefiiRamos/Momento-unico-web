@@ -395,6 +395,19 @@ const ImageMessage = ({
     );
 };
 
+function getChatKey(conv: Conversation): string {
+    // sempre prioriza o id serializado real do chat
+    const raw = conv.participantId || conv.id || "";
+    if (!raw) return "";
+  
+    // se já tem @c.us / @g.us / @lid, mantém
+    if (raw.includes("@")) return raw;
+  
+    // fallback (contato comum)
+    return `${raw}@c.us`;
+  }
+  
+
 function ChatContent() {
     const { data: session, status } = useSession();
     const router = useRouter();
@@ -438,10 +451,10 @@ function ChatContent() {
         useEffect(() => {
             if (!selectedConversation) return;
 
-            const conv = conversations.find((c) => c.id === selectedConversation);
+            const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
             if (!conv) return;
 
-            const chatId = conv.participantId;
+            const chatId = conv ? getChatKey(conv) : selectedConversation;
 
             // Busca estado atual do banco de dados
             fetch(`/api/whatsapp/ai-mode?chatId=${encodeURIComponent(chatId)}`)
@@ -466,10 +479,10 @@ function ChatContent() {
         const toggleAiMode = async () => {
             if (!selectedConversation || isTogglingAI) return;
 
-            const conv = conversations.find((c) => c.id === selectedConversation);
+            const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
             if (!conv) return;
 
-            const chatId = conv.participantId; // ID real do chat
+            const chatId = conv ? getChatKey(conv) : selectedConversation;
             const newValue = !aiModeByChat[selectedConversation];
 
             setIsTogglingAI(true);
@@ -1144,31 +1157,22 @@ function ChatContent() {
             }
             
             // Busca a conversa
-            const conv = conversations.find((c) => c.id === conversationId);
-            if (!conv) {
-                if (!isPolling) {
-                    setMessages([]);
-                }
-                return;
+            // ✅ Agora conversationId JÁ é o chatId real (@c.us/@g.us/@lid)
+            // então não precisa mais procurar a conversa por c.id
+            const normalizedChatId = conversationId;
+
+            if (!normalizedChatId || typeof normalizedChatId !== "string") {
+            if (!isPolling) {
+                setMessages([]);
+            }
+            return;
             }
 
-            // Normaliza chatId
-            const chatId = conv.participantId || conv.id;
-            if (!chatId) {
-                if (!isPolling) {
-                    setMessages([]);
-                }
-                return;
-            }
-            
-            const normalizedChatId = typeof chatId === 'string' && chatId.includes('@') 
-                ? chatId 
-                : `${chatId}@c.us`;
-            
-            // Reseta cursor na primeira carga
+            // ✅ Reseta cursor na primeira carga
             if (!isPolling) {
-                lastCursorByChatRef.current[normalizedChatId] = 0;
+            lastCursorByChatRef.current[normalizedChatId] = 0;
             }
+
             
             const cursor = lastCursorByChatRef.current[normalizedChatId] || 0;
             const afterParam = isPolling && cursor > 0 ? `&after=${cursor}` : "";
@@ -1405,7 +1409,7 @@ function ChatContent() {
 
         try {
             setUploadingFile(true);
-            const conv = conversations.find((c) => c.id === selectedConversation);
+            const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
             if (!conv) return;
 
             // ✅ Usa o ID completo do chat (pode ser @c.us, @g.us ou @lid)
@@ -1502,7 +1506,7 @@ function ChatContent() {
             setTimeout(() => {
                 if (selectedConversation) {
                     // Reseta o cursor para buscar todas as mensagens recentes
-                    const conv = conversations.find((c) => c.id === selectedConversation);
+                    const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
                     if (conv) {
                         const chatIdForReload = conv.participantId || conv.id;
                         const normalizedChatIdForReload = chatIdForReload.includes('@') ? chatIdForReload : `${chatIdForReload}@c.us`;
@@ -2106,46 +2110,47 @@ function ChatContent() {
                                 </div>
                             ) : (
                                 filteredConversations.map((conv) => {
-                                    const isSelected = selectedConversation === conv.id;
+                                    const isSelected = selectedConversation === getChatKey(conv);
+
                                     return (
                                         <div
                                             key={conv.id}
                                             onClick={() => {
+                                                const chatKey = getChatKey(conv);
+
                                                 console.log(`[Chat] 🖱️ Clique na conversa:`, {
-                                                    conversationId: conv.id,
-                                                    participantName: conv.participantName,
-                                                    participantId: conv.participantId,
-                                                    currentSelected: selectedConversation,
+                                                conversationId: conv.id,
+                                                participantName: conv.participantName,
+                                                participantId: conv.participantId,
+                                                chatKey,
+                                                currentSelected: selectedConversation,
                                                 });
-                                                
-                                                // ✅ CRÍTICO: Limpa mensagens imediatamente ao clicar em nova conversa
-                                                // Isso evita que mensagens antigas apareçam enquanto carrega as novas
-                                                if (selectedConversation !== conv.id) {
-                                                    console.log(`[Chat] 🔄 Mudando de conversa: ${selectedConversation} → ${conv.id}`);
-                                                    setMessages([]);
-                                                    isLoadingMessagesRef.current = false;
-                                                    
-                                                    // ✅ Reseta cursor para buscar todas as mensagens das últimas 3 horas
-                                                    const chatId = conv.participantId || conv.id;
-                                                    const normalizedChatId = typeof chatId === 'string' && chatId.includes('@') 
-                                                        ? chatId 
-                                                        : `${chatId}@c.us`;
-                                                    lastCursorByChatRef.current[normalizedChatId] = 0;
-                                                    
-                                                    console.log(`[Chat] ✅ Selecionando conversa ${conv.participantName} (${normalizedChatId}). Resetando cursor para buscar últimas 3 horas.`);
+
+                                                // ✅ Se mudou de conversa (agora com chatKey), limpa e reseta cursor
+                                                if (selectedConversation !== chatKey) {
+                                                console.log(`[Chat] 🔄 Mudando de conversa: ${selectedConversation} → ${chatKey}`);
+                                                setMessages([]);
+                                                isLoadingMessagesRef.current = false;
+
+                                                // ✅ Reseta cursor do chat real
+                                                lastCursorByChatRef.current[chatKey] = 0;
+
+                                                console.log(
+                                                    `[Chat] ✅ Selecionando conversa ${conv.participantName} (${chatKey}). Resetando cursor.`
+                                                );
                                                 } else {
-                                                    console.log(`[Chat] ℹ️ Conversa já está selecionada: ${conv.id}`);
+                                                console.log(`[Chat] ℹ️ Conversa já está selecionada: ${chatKey}`);
                                                 }
-                                                
-                                                setSelectedConversation(conv.id);
-                                                console.log(`[Chat] ✅ setSelectedConversation chamado com: ${conv.id}`);
+
+                                                setSelectedConversation(chatKey);
                                             }}
                                             className={`relative px-4 py-3 cursor-pointer transition-all duration-200 group ${
                                                 isSelected
-                                                    ? 'bg-primary/10 border-l-4 border-l-primary'
-                                                    : 'hover:bg-accent/60 active:bg-accent/80 border-l-4 border-l-transparent'
+                                                ? "bg-primary/10 border-l-4 border-l-primary"
+                                                : "hover:bg-accent/60 active:bg-accent/80 border-l-4 border-l-transparent"
                                             }`}
-                                        >
+                                            >
+
                                             <div className="flex items-center gap-3">
                                                 <div className="relative flex-shrink-0">
                                                     <Avatar className="h-14 w-14 ring-2 ring-offset-2 ring-offset-background ring-primary/20 group-hover:ring-primary/40 transition-all">
@@ -2218,11 +2223,11 @@ function ChatContent() {
                                     {/* Lado esquerdo: avatar + nome */}
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10">
-                                            {conversations.find((c) => c.id === selectedConversation)?.avatar ? (
+                                            {conversations.find((c) => getChatKey(c) === selectedConversation)?.avatar ? (
                                                 <AvatarImage 
-                                                    src={conversations.find((c) => c.id === selectedConversation)!.avatar!}
+                                                    src={conversations.find((c) => getChatKey(c) === selectedConversation)!.avatar!}
                                                     alt={
-                                                        conversations.find((c) => c.id === selectedConversation)
+                                                        conversations.find((c) => getChatKey(c) === selectedConversation)
                                                             ?.participantName || 'Usuário'
                                                     }
                                                     className="object-cover"
@@ -2347,7 +2352,7 @@ function ChatContent() {
                                                                 onImageClick={(url) => setSelectedImage(url)}
                                                                 loadHighQualityImage={loadHighQualityImage}
                                                                 highQualityImages={highQualityImages}
-                                                                chatId={conversations.find((c) => c.id === selectedConversation)?.participantId}
+                                                                chatId={conversations.find((c) => getChatKey(c) === selectedConversation)?.participantId}
                                                                 />
                                                         )}
                                                         
