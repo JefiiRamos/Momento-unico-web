@@ -53,9 +53,13 @@ export async function GET(req: Request) {
     let msgs: any[] = [];
     
     try {
+      // ✅ Otimização: busca apenas últimas 24 horas (1 dia) para reduzir carga
+      // Se for primeira carga (after = 0), busca 24h. Se for polling, busca apenas novas
+      const hoursAgo = after > 0 ? 1 : 24; // Polling: 1h, primeira carga: 24h
+      
       // ✅ Usa Promise.race para timeout de 6 segundos (mais rápido que o do cliente)
       history = await Promise.race([
-        wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName),
+        wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName, hoursAgo),
         new Promise<any>((_, reject) =>
           setTimeout(() => reject(new Error("API_TIMEOUT")), 6_000)
         )

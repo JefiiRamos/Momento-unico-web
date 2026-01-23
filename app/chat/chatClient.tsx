@@ -582,27 +582,49 @@ function ChatContent() {
 
     useEffect(() => {
         if (selectedConversation) {
-            // Limpa o polling anterior de mensagens
+            // ✅ CRÍTICO: Limpa o polling anterior de mensagens ANTES de qualquer outra coisa
             if (messagesPollingIntervalRef.current) {
                 clearInterval(messagesPollingIntervalRef.current);
+                messagesPollingIntervalRef.current = null;
+            }
+            
+            // Limpa polling rápido adicional
+            if ((messagesPollingIntervalRef as any).fastCheck) {
+                clearInterval((messagesPollingIntervalRef as any).fastCheck);
+                (messagesPollingIntervalRef as any).fastCheck = null;
+            }
+            
+            if (fastPollingTimeoutRef.current) {
+                clearTimeout(fastPollingTimeoutRef.current);
+                fastPollingTimeoutRef.current = null;
             }
 
-            // ✅ IMPORTANTE: Limpa as mensagens imediatamente ao trocar de chat
+            // ✅ CRÍTICO: Limpa as mensagens IMEDIATAMENTE ao trocar de chat
             // Isso evita que mensagens do chat anterior apareçam enquanto carrega o novo
             setMessages([]);
+            
+            // ✅ CRÍTICO: Marca como não carregando para permitir nova carga
+            isLoadingMessagesRef.current = false;
 
             // Reset das referências quando muda de conversa
             lastMessageCountRef.current = 0;
             lastMessageTimestampRef.current = null;
             
-            // Limpa o cursor do chat anterior
-            const prevChatId = Object.keys(lastCursorByChatRef.current)[0];
-            if (prevChatId) {
-                delete lastCursorByChatRef.current[prevChatId];
-            }
+            // ✅ CRÍTICO: Limpa TODOS os cursors de chats anteriores
+            // Mantém apenas o cursor do chat atual (será definido na primeira carga)
+            lastCursorByChatRef.current = {};
 
-            // Carrega mensagens inicialmente
-            loadMessages(selectedConversation);
+            // ✅ Pequeno delay para garantir que o estado foi atualizado antes de carregar
+            // Isso evita condições de corrida
+            const timeoutId = setTimeout(() => {
+                // Verifica novamente se ainda é o chat selecionado antes de carregar
+                if (selectedConversation) {
+                    loadMessages(selectedConversation);
+                }
+            }, 50);
+
+            // Armazena timeout para limpeza
+            (messagesPollingIntervalRef as any).loadTimeout = timeoutId;
 
             // ✅ Polling ULTRA-RÁPIDO para atualização em tempo real (400ms)
             // Similar ao WhatsApp, verifica novas mensagens constantemente
@@ -650,16 +672,29 @@ function ChatContent() {
         }
 
         return () => {
+            // ✅ Limpa timeout de carga se existir
+            if ((messagesPollingIntervalRef as any).loadTimeout) {
+                clearTimeout((messagesPollingIntervalRef as any).loadTimeout);
+                (messagesPollingIntervalRef as any).loadTimeout = null;
+            }
+            
             if (messagesPollingIntervalRef.current) {
                 clearInterval(messagesPollingIntervalRef.current);
+                messagesPollingIntervalRef.current = null;
             }
             // Limpa polling rápido adicional
             if ((messagesPollingIntervalRef as any).fastCheck) {
                 clearInterval((messagesPollingIntervalRef as any).fastCheck);
+                (messagesPollingIntervalRef as any).fastCheck = null;
             }
             if (fastPollingTimeoutRef.current) {
                 clearTimeout(fastPollingTimeoutRef.current);
+                fastPollingTimeoutRef.current = null;
             }
+            
+            // ✅ Limpa mensagens ao desmontar ou trocar de conversa
+            setMessages([]);
+            isLoadingMessagesRef.current = false;
         };
     }, [selectedConversation]);
 
@@ -896,6 +931,15 @@ function ChatContent() {
     };
 
     const loadMessages = async (conversationId: string, isPolling: boolean = false) => {
+        // ✅ CRÍTICO: Verifica PRIMEIRO se o chat ainda está selecionado
+        // Se não estiver, cancela imediatamente sem fazer requisição
+        if (selectedConversation !== conversationId && !isPolling) {
+            if (process.env.NODE_ENV === 'development') {
+                console.log(`⚠️ Chat mudou antes do carregamento. Cancelando para ${conversationId}. Chat atual: ${selectedConversation}`);
+            }
+            return;
+        }
+        
         // ✅ Em modo polling, permite requisições mais frequentes
         // Apenas bloqueia primeira carga se já estiver carregando
         if (isLoadingMessagesRef.current && !isPolling) return;
@@ -917,10 +961,12 @@ function ChatContent() {
                 isLoadingMessagesRef.current = true;
             }
             
-            // ✅ IMPORTANTE: Verifica se o chat ainda está selecionado antes de processar
+            // ✅ CRÍTICO: Verifica NOVAMENTE se o chat ainda está selecionado antes de processar
             // Isso evita que mensagens de um chat antigo sobrescrevam as do chat atual
             if (selectedConversation !== conversationId && !isPolling) {
-                console.log(`⚠️ Chat mudou durante o carregamento. Ignorando resposta para ${conversationId}`);
+                if (process.env.NODE_ENV === 'development') {
+                    console.log(`⚠️ Chat mudou durante o carregamento. Ignorando resposta para ${conversationId}`);
+                }
                 return;
             }
             
@@ -973,11 +1019,39 @@ function ChatContent() {
             if (res.ok) {
                 const data = await res.json();
                 
-                // ✅ IMPORTANTE: Verifica novamente se o chat ainda está selecionado após a requisição
+                // ✅ CRÍTICO: Verifica novamente se o chat ainda está selecionado após a requisição
                 // Isso evita que mensagens de um chat antigo sejam exibidas após trocar de chat
                 if (selectedConversation !== conversationId && !isPolling) {
-                    console.log(`⚠️ Chat mudou durante o processamento. Ignorando mensagens para ${conversationId}`);
+                    if (process.env.NODE_ENV === 'development') {
+                        console.log(`⚠️ Chat mudou durante o processamento. Ignorando mensagens para ${conversationId}. Chat atual: ${selectedConversation}`);
+                    }
                     return;
+                }
+                
+                // ✅ CRÍTICO: Verifica se o chatId das mensagens corresponde ao chat selecionado
+                // Filtra mensagens que não pertencem ao chat correto ANTES de processar
+                if (data.messages && Array.isArray(data.messages) && data.messages.length > 0) {
+                    // Verifica se a primeira mensagem pertence ao chat correto
+                    const firstMsg = data.messages[0];
+                    const msgChatId = firstMsg.chatId || firstMsg.from || firstMsg.to || '';
+                    const msgChatIdStr = typeof msgChatId === 'string' 
+                        ? msgChatId 
+                        : (msgChatId?._serialized || msgChatId?.id || String(msgChatId));
+                    const normalizedMsgChatId = msgChatIdStr.includes('@') 
+                        ? msgChatIdStr 
+                        : `${msgChatIdStr}@c.us`;
+                    
+                    // Se o chatId da mensagem não corresponde, pode ser que a API retornou mensagens erradas
+                    if (normalizedMsgChatId !== normalizedChatId && !isPolling) {
+                        if (process.env.NODE_ENV === 'development') {
+                            console.warn(`⚠️ Mensagens retornadas não correspondem ao chat selecionado. Esperado: ${normalizedChatId}, Recebido: ${normalizedMsgChatId}`);
+                        }
+                        // Em primeira carga, se as mensagens não correspondem, limpa e retorna
+                        if (!isPolling) {
+                            setMessages([]);
+                            return;
+                        }
+                    }
                 }
 
                 if (isPolling && (!data.messages || data.messages.length === 0)) {
@@ -1344,25 +1418,50 @@ function ChatContent() {
                   }
                    else {
                     // Primeira carga ou recarga manual - sempre atualiza
-                    // ✅ Verifica novamente se o chat ainda está selecionado antes de atualizar
-                    if (selectedConversation === conversationId) {
-                        // ✅ Detecta mensagens recebidas na primeira carga também
+                    // ✅ CRÍTICO: Verifica novamente se o chat ainda está selecionado antes de atualizar
+                    if (selectedConversation !== conversationId) {
+                        if (process.env.NODE_ENV === 'development') {
+                            console.log(`⚠️ Chat mudou antes de atualizar mensagens. Ignorando para ${conversationId}. Chat atual: ${selectedConversation}`);
+                        }
+                        // Limpa mensagens se o chat mudou
+                        setMessages([]);
+                        return;
+                    }
+                    
+                    // ✅ CRÍTICO: Garante que as mensagens pertencem ao chat correto antes de exibir
+                    // Filtra novamente para garantir (dupla verificação)
+                    const verifiedMessages = formattedMessages.filter((msg) => {
+                        // Verifica se a mensagem pertence ao chat correto
+                        const msgChatId = msg.senderId.toString();
+                        const conv = conversations.find((c) => c.id === conversationId);
+                        if (!conv) return false;
+                        
+                        // Para mensagens recebidas, o senderId deve corresponder ao participantId
+                        // Para mensagens enviadas, já sabemos que são do usuário atual
                         const currentUserId = parseInt(session?.user?.id || '0');
-                        const receivedMessages = formattedMessages.filter((m) => m.senderId !== currentUserId);
-                        if (receivedMessages.length > 0) {
-                            const now = Date.now();
-                            lastInboundMessageTimeRef.current = now;
+                        if (msg.senderId === currentUserId) {
+                            // Mensagem enviada - sempre válida para o chat selecionado
+                            return true;
                         }
                         
-                        setMessages(formattedMessages);
-                        lastMessageCountRef.current = formattedMessages.length;
-                        if (formattedMessages.length > 0) {
-                            lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
-                        }
-                    } else {
-                        if (process.env.NODE_ENV === 'development') {
-                            console.log(`⚠️ Chat mudou antes de atualizar mensagens. Ignorando para ${conversationId}`);
-                        }
+                        // Mensagem recebida - verifica se o senderId corresponde ao chat
+                        const chatParticipantId = conv.participantId?.replace('@c.us', '') || '';
+                        return msgChatId === chatParticipantId || msgChatId.includes(chatParticipantId) || chatParticipantId.includes(msgChatId);
+                    });
+                    
+                    // ✅ Detecta mensagens recebidas na primeira carga também
+                    const currentUserId = parseInt(session?.user?.id || '0');
+                    const receivedMessages = verifiedMessages.filter((m) => m.senderId !== currentUserId);
+                    if (receivedMessages.length > 0) {
+                        const now = Date.now();
+                        lastInboundMessageTimeRef.current = now;
+                    }
+                    
+                    // ✅ Só atualiza se houver mensagens válidas ou se for para limpar
+                    setMessages(verifiedMessages);
+                    lastMessageCountRef.current = verifiedMessages.length;
+                    if (verifiedMessages.length > 0) {
+                        lastMessageTimestampRef.current = verifiedMessages[verifiedMessages.length - 1].timestamp;
                     }
                 }
             } else {
@@ -2102,7 +2201,15 @@ function ChatContent() {
                                     return (
                                         <div
                                             key={conv.id}
-                                            onClick={() => setSelectedConversation(conv.id)}
+                                            onClick={() => {
+                                                // ✅ CRÍTICO: Limpa mensagens imediatamente ao clicar em nova conversa
+                                                // Isso evita que mensagens antigas apareçam enquanto carrega as novas
+                                                if (selectedConversation !== conv.id) {
+                                                    setMessages([]);
+                                                    isLoadingMessagesRef.current = false;
+                                                }
+                                                setSelectedConversation(conv.id);
+                                            }}
                                             className={`relative px-4 py-3 cursor-pointer transition-all duration-200 group ${
                                                 isSelected
                                                     ? 'bg-primary/10 border-l-4 border-l-primary'

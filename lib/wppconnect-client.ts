@@ -376,19 +376,25 @@ function sanitizeSessionName(session: string) {
   
     /**
      * Obtém o histórico de mensagens de um chat
+     * @param chatId ID do chat
+     * @param amount Quantidade de mensagens (padrão: 50)
+     * @param sessionName Nome da sessão
+     * @param hoursAgo Quantas horas atrás buscar (padrão: 24 horas = 1 dia)
      */
     async getChatHistory(
         chatId: string,
         amount: number = 50,
-        sessionName?: string
+        sessionName?: string,
+        hoursAgo: number = 24
       ): Promise<WppConnectResponse<Message[]>> {
         const session = sanitizeSessionName(sessionName || this.session);
       
-        const url = `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}`;
+        // ✅ Adiciona parâmetro hoursAgo para otimizar busca
+        const url = `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}&hoursAgo=${hoursAgo}`;
       
         const controller = new AbortController();
-        // ✅ Reduzido para 8 segundos para polling mais rápido e evitar esperas longas
-        const timeout = setTimeout(() => controller.abort(), 8_000);
+        // ✅ Reduzido para 6 segundos para polling mais rápido e evitar esperas longas
+        const timeout = setTimeout(() => controller.abort(), 6_000);
       
         try {
           const response = await fetch(url, {
