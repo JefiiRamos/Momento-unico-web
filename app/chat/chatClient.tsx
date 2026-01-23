@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Paperclip, Smile, Archive, Inbox, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Paperclip, Smile, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -403,7 +403,6 @@ function ChatContent() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [messageText, setMessageText] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const [showArchived, setShowArchived] = useState(false); // Controla exibição de arquivados
     const [uploadingFile, setUploadingFile] = useState(false); // Controla upload de arquivo
     const [selectedImage, setSelectedImage] = useState<string | null>(null); // Imagem selecionada para visualização em tela cheia
 
@@ -544,7 +543,9 @@ function ChatContent() {
     const isUserAtBottomRef = useRef<boolean>(true);
     const isLoadingMessagesRef = useRef<boolean>(false);
     const consecutiveErrorsRef = useRef<number>(0); // Contador de erros consecutivos
-    const currentPollingIntervalRef = useRef<number>(2000); // Intervalo dinâmico de polling
+    const currentPollingIntervalRef = useRef<number>(1000); // ✅ Intervalo mais rápido: 1 segundo
+    const retryAttemptsRef = useRef<number>(0); // Contador de tentativas de retry
+    const hasChatsRef = useRef<boolean>(false); // ✅ Ref para verificar se já tem chats
     const lastInboundMessageTimeRef = useRef<number>(0); // Timestamp da última mensagem recebida (não enviada por você)
     const fastPollingTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timeout para polling rápido após mensagem recebida
 
@@ -559,19 +560,46 @@ function ChatContent() {
             return;
         }
 
-        // Primeira carga com loading
+        // ✅ Primeira carga imediata e agressiva
         loadConversations(false);
+        
+        // ✅ Múltiplas tentativas rápidas se não recebeu dados
+        const quickRetries = [
+            setTimeout(() => {
+                if (!hasChatsRef.current) {
+                    console.log('[Chat] Retry rápido #1 após 300ms...');
+                    loadConversations(false, 1);
+                }
+            }, 300),
+            setTimeout(() => {
+                if (!hasChatsRef.current) {
+                    console.log('[Chat] Retry rápido #2 após 800ms...');
+                    loadConversations(false, 2);
+                }
+            }, 800),
+            setTimeout(() => {
+                if (!hasChatsRef.current) {
+                    console.log('[Chat] Retry rápido #3 após 1500ms...');
+                    loadConversations(false, 3);
+                }
+            }, 1500),
+        ];
 
-        // Polling para atualizar conversas (silencioso, sem loading)
+        // ✅ Polling mais frequente para atualizar conversas (silencioso, sem loading)
         const startPolling = () => {
             if (pollingIntervalRef.current) {
                 clearInterval(pollingIntervalRef.current);
             }
+            // ✅ Polling a cada 1 segundo para buscar conversas rapidamente
             pollingIntervalRef.current = setInterval(() => {
                 loadConversations(true); // true = atualização silenciosa
             }, currentPollingIntervalRef.current);
         };
         startPolling();
+        
+        return () => {
+            quickRetries.forEach(timeout => clearTimeout(timeout));
+        };
 
         return () => {
             if (pollingIntervalRef.current) {
@@ -740,39 +768,67 @@ function ChatContent() {
         };
     }, [selectedImage]);
 
-    const loadConversations = async (silent: boolean = false) => {
+    const loadConversations = async (silent: boolean = false, retryCount: number = 0) => {
+        const MAX_RETRIES = 5; // ✅ Aumenta tentativas para 5
+        const RETRY_DELAY = 500; // ✅ Delay curto entre tentativas: 500ms
+        
         try {
             // Só mostra loading na primeira carga, não nas atualizações de polling
             if (!silent) {
                 setLoading(true);
             }
             
-            // ✅ Removido timeout para permitir buscar todas as conversas
+            // ✅ Busca agressiva sem timeout
             const startTime = Date.now();
             const res = await fetch('/api/whatsapp/chats', {
                 cache: 'no-store',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                },
             });
             const fetchDuration = Date.now() - startTime;
             
-            if (!silent) {
-                console.log(`[Chat] Resposta recebida em ${fetchDuration}ms, status: ${res.status}`);
+            if (!silent || retryCount > 0) {
+                console.log(`[Chat] Resposta recebida em ${fetchDuration}ms, status: ${res.status}, tentativa: ${retryCount + 1}`);
             }
             
             if (res.ok) {
                 const data = await res.json();
                 
-                if (!silent) {
-                    console.log(`[Chat] Dados recebidos:`, {
-                        chatsCount: data.chats?.length || 0,
-                        message: data.message,
-                    });
-                }
-                
                 // ✅ Garante que chats é um array
                 const chatsArray = Array.isArray(data.chats) ? data.chats : [];
                 
+                // ✅ Se recebeu chats, processa normalmente
+                if (chatsArray.length > 0) {
+                    // ✅ Marca que tem chats e reseta contador de retry
+                    hasChatsRef.current = true;
+                    retryAttemptsRef.current = 0;
+                } else if (retryCount < MAX_RETRIES) {
+                    // ✅ Se não recebeu chats e ainda tem tentativas, tenta novamente
+                    console.warn(`[Chat] Nenhum chat recebido (tentativa ${retryCount + 1}/${MAX_RETRIES}). Tentando novamente em ${RETRY_DELAY}ms...`);
+                    retryAttemptsRef.current = retryCount + 1;
+                    
+                    // ✅ Retry rápido
+                    setTimeout(() => {
+                        loadConversations(silent, retryCount + 1);
+                    }, RETRY_DELAY);
+                    return;
+                } else {
+                    // ✅ Reset contador após todas as tentativas
+                    retryAttemptsRef.current = 0;
+                }
+                
+                if (!silent || chatsArray.length > 0) {
+                    console.log(`[Chat] Dados recebidos:`, {
+                        chatsCount: chatsArray.length,
+                        message: data.message,
+                        tentativa: retryCount + 1,
+                    });
+                }
+                
                 if (chatsArray.length === 0 && !silent) {
-                    console.warn(`[Chat] Nenhum chat recebido. Mensagem: ${data.message || 'N/A'}`);
+                    console.warn(`[Chat] Nenhum chat recebido após ${retryCount + 1} tentativas. Mensagem: ${data.message || 'N/A'}`);
                 }
                 
                 const newChats = chatsArray.map((chat: Conversation) => {
@@ -790,12 +846,16 @@ function ChatContent() {
                 
                 if (!silent && newChats.length > 0) {
                     console.log(`[Chat] ${newChats.length} chats processados e prontos para exibição`);
+                    hasChatsRef.current = true; // ✅ Marca que tem chats
                 }
                 
                 // Preserva a conversa selecionada e atualiza inteligentemente
                 setConversations((prevConversations) => {
                     // Se é a primeira carga, retorna diretamente
                     if (prevConversations.length === 0) {
+                        if (newChats.length > 0) {
+                            hasChatsRef.current = true; // ✅ Marca que tem chats
+                        }
                         return newChats;
                     }
                     
@@ -847,12 +907,12 @@ function ChatContent() {
                     return sorted;
                 });
                 
-                // Reset contador de erros quando sucesso
+                // ✅ Reset contador de erros quando sucesso
                 if (consecutiveErrorsRef.current > 0) {
                     consecutiveErrorsRef.current = 0;
-                    // Se o intervalo estava aumentado, volta ao normal
-                    if (currentPollingIntervalRef.current > 2000) {
-                        currentPollingIntervalRef.current = 2000;
+                    // Se o intervalo estava aumentado, volta ao normal (1 segundo)
+                    if (currentPollingIntervalRef.current > 1000) {
+                        currentPollingIntervalRef.current = 1000;
                         // Reinicia o polling com o intervalo normal
                         if (pollingIntervalRef.current) {
                             clearInterval(pollingIntervalRef.current);
@@ -877,6 +937,7 @@ function ChatContent() {
                 // Só limpa a lista se não for modo silencioso
                 if (!silent) {
                     setConversations([]);
+                    hasChatsRef.current = false; // ✅ Reset ref quando limpa
                 }
                 handlePollingError();
             }
@@ -890,6 +951,7 @@ function ChatContent() {
             // Só limpa a lista se não for modo silencioso
             if (!silent) {
                 setConversations([]);
+                hasChatsRef.current = false; // ✅ Reset ref quando limpa
             }
             handlePollingError();
         } finally {
@@ -902,12 +964,12 @@ function ChatContent() {
     const handlePollingError = () => {
         consecutiveErrorsRef.current += 1;
         
-        // Se há erros consecutivos, aumenta o intervalo de polling progressivamente
-        if (consecutiveErrorsRef.current >= 2) {
-            // Backoff exponencial: 2s -> 5s -> 12s -> 30s (máximo)
+        // ✅ Backoff menos agressivo: só aumenta intervalo após muitos erros
+        if (consecutiveErrorsRef.current >= 5) {
+            // Backoff exponencial: 1s -> 2s -> 5s -> 10s (máximo menor)
             const newInterval = Math.min(
-                currentPollingIntervalRef.current * 2.5,
-                30000 // Máximo de 30 segundos
+                currentPollingIntervalRef.current * 2,
+                10000 // ✅ Máximo reduzido para 10 segundos (mais rápido)
             );
             
             // Só atualiza se realmente mudou
@@ -925,19 +987,26 @@ function ChatContent() {
             
             // Reset contador após ajustar intervalo
             consecutiveErrorsRef.current = 0;
+        } else {
+            // ✅ Se poucos erros, tenta novamente rapidamente
+            setTimeout(() => {
+                loadConversations(true, 0);
+            }, 1000);
         }
     };
 
-    // Filtra conversas baseado na busca e status de arquivado
+    // ✅ Filtra conversas baseado apenas na busca (removido filtro de arquivadas)
     const filteredConversations = conversations.filter((conv) => {
+        // ✅ Ignora chats arquivados completamente
+        if (conv.archived === true) {
+            return false;
+        }
+        
         const matchesSearch = searchQuery.trim() === '' || 
             conv.participantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
             conv.lastMessage?.toLowerCase().includes(searchQuery.toLowerCase());
         
-        // Se showArchived é true, mostra apenas arquivados; se false, mostra apenas não arquivados
-        const matchesArchiveFilter = showArchived ? conv.archived === true : conv.archived !== true;
-        
-        return matchesSearch && matchesArchiveFilter;
+        return matchesSearch;
     });
 
     // Função para buscar imagens do banco de dados
@@ -2192,26 +2261,8 @@ function ChatContent() {
                         <div className="p-4 border-b border-border space-y-4 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-2xl font-bold text-foreground">
-                                    {showArchived ? 'Arquivadas' : 'Conversas'}
+                                    Conversas
                                 </h2>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setShowArchived(!showArchived)}
-                                    className="flex items-center gap-2 hover:bg-accent/80 transition-colors"
-                                >
-                                    {showArchived ? (
-                                        <>
-                                            <Inbox className="h-4 w-4" />
-                                            Ver Ativas
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Archive className="h-4 w-4" />
-                                            Ver Arquivadas
-                                        </>
-                                    )}
-                                </Button>
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -42,77 +42,84 @@ export async function GET() {
     console.log(`[WhatsApp Chats] Buscando chats para sessão: ${sessionName}`);
     const chatsResponse = await wppConnectClient.listChats(sessionName);
     
-    console.log(`[WhatsApp Chats] Resposta recebida:`, {
-      status: chatsResponse.status,
-      chatsCount: chatsResponse.chats?.length || 0,
-      message: chatsResponse.message,
-    });
+    console.log(`[WhatsApp Chats] Resposta RAW do WPPConnect:`, JSON.stringify(chatsResponse, null, 2).substring(0, 1000));
 
     // ✅ Valida resposta
-    if (!chatsResponse || chatsResponse.status === false) {
-      console.warn(`[WhatsApp Chats] Resposta inválida ou status false:`, chatsResponse);
+    if (!chatsResponse) {
+      console.warn(`[WhatsApp Chats] Resposta inválida:`, chatsResponse);
       return NextResponse.json({
         chats: [],
-        message: chatsResponse?.message || "Nenhuma conversa encontrada",
+        message: "Resposta inválida do servidor",
       }, { status: 200 });
     }
 
-    // ✅ Garante que chats é um array
+    // ✅ Garante que chats é um array - usa exatamente o que o WPPConnect retorna
     const rawChats = Array.isArray(chatsResponse.chats) ? chatsResponse.chats : [];
+    
+    console.log(`[WhatsApp Chats] Total de chats recebidos do WPPConnect: ${rawChats.length}`);
     
     if (rawChats.length === 0) {
       console.log(`[WhatsApp Chats] Nenhum chat encontrado para sessão: ${sessionName}`);
       return NextResponse.json({
         chats: [],
-        message: "Nenhuma conversa encontrada",
+        message: chatsResponse.message || "Nenhuma conversa encontrada",
       }, { status: 200 });
     }
-
-    /**
-     * ✅ CORREÇÃO PRINCIPAL:
-     * NÃO buscar history aqui. O history deve ser buscado apenas quando abrir a conversa
-     * (endpoint /api/whatsapp/messages).
-     *
-     * Aqui só formata a lista com o que o listChats já devolve.
-     */
-    console.log(`[WhatsApp Chats] Formatando ${rawChats.length} chats...`);
     
     // ✅ Log do primeiro chat para debug
     if (rawChats.length > 0) {
-      console.log(`[WhatsApp Chats] Exemplo de chat recebido:`, JSON.stringify(rawChats[0], null, 2).substring(0, 500));
+      console.log(`[WhatsApp Chats] Exemplo de chat recebido (primeiro):`, JSON.stringify(rawChats[0], null, 2).substring(0, 800));
     }
+
+    /**
+     * ✅ SIMPLIFICADO: Usa exatamente o formato que o WPPConnect retorna
+     * O WPPConnect já serializa os chats com _serializeChatObj
+     * Apenas mapeia para o formato esperado pelo frontend
+     */
+    console.log(`[WhatsApp Chats] Formatando ${rawChats.length} chats...`);
     
     const formattedChats = rawChats
       .filter((chat: any) => {
-        // ✅ Filtra chats inválidos
-        if (!chat) return false;
-        // Garante que tem pelo menos um ID
-        const hasId = chat.id || (chat.id && (chat.id._serialized || chat.id.id));
-        return hasId;
+        // ✅ Filtra apenas chats inválidos (null/undefined)
+        if (!chat) {
+          console.warn(`[WhatsApp Chats] Chat inválido encontrado:`, chat);
+          return false;
+        }
+        return true; // Aceita todos os chats válidos
       })
       .map((chat: any, index: number) => {
-        // Extrai o ID do chat
+        // ✅ Extrai o ID do chat - WPPConnect serializa com id._serialized
         let chatId = "";
-        if (typeof chat.id === "object" && chat.id !== null) {
-          chatId = chat.id._serialized || chat.id.id || "";
-        } else if (typeof chat.id === "string") {
-          chatId = chat.id;
-        } else {
-          // ✅ Tenta outras propriedades como fallback
-          chatId = chat.chatId || chat.contact?.id?._serialized || `chat-${index}`;
+        if (chat.id) {
+          if (typeof chat.id === "object" && chat.id !== null) {
+            chatId = chat.id._serialized || chat.id.id || String(chat.id);
+          } else if (typeof chat.id === "string") {
+            chatId = chat.id;
+          } else {
+            chatId = String(chat.id);
+          }
         }
         
-        // ✅ Valida se conseguiu extrair um ID válido
-        if (!chatId || chatId === `chat-${index}`) {
-          console.warn(`[WhatsApp Chats] Chat ${index} sem ID válido:`, chat);
+        // ✅ Se não conseguiu extrair ID, tenta outras propriedades
+        if (!chatId) {
+          chatId = chat.chatId || chat.contact?.id?._serialized || chat.contact?.id || `chat-${index}`;
+          if (chatId === `chat-${index}`) {
+            console.warn(`[WhatsApp Chats] Chat ${index} sem ID válido, usando fallback:`, {
+              hasId: !!chat.id,
+              hasChatId: !!chat.chatId,
+              hasContact: !!chat.contact,
+            });
+          }
         }
 
-      // Extrai o nome do chat
+      // ✅ Extrai o nome do chat - WPPConnect serializa com contact.name ou groupMetadata.subject
       const chatName =
+        chat.name ||
         chat.contact?.name ||
         chat.contact?.pushname ||
-        chat.name ||
+        chat.contact?.shortName ||
         (chat.isGroup && chat.groupMetadata?.subject) ||
+        (chat.isGroup && chat.groupMetadata?.name) ||
         chatId.split("@")[0] ||
         "Desconhecido";
 
@@ -123,17 +130,22 @@ export async function GET() {
         (chat.isGroup && chat.groupMetadata?.pic) ||
         undefined;
 
-      // Tenta extrair lastMessage do próprio objeto (sem history)
+      // ✅ Tenta extrair lastMessage - WPPConnect pode ter lastMessage ou msgs
+      // Nota: WPPConnect serializa com msgs: null, então lastMessage pode estar em outras propriedades
       let lastMsgObj: any = null;
       let lastMessageString = "";
 
+      // Tenta várias propriedades onde a última mensagem pode estar
       if (chat.lastMessage && typeof chat.lastMessage === "object" && chat.lastMessage !== null) {
         lastMsgObj = chat.lastMessage;
       } else if (chat.msgs && Array.isArray(chat.msgs) && chat.msgs.length > 0) {
-        // dependendo do backend, msgs pode vir com a última msg no índice 0
-        lastMsgObj = chat.msgs[0];
-      } else if (typeof chat.lastMessage === "string") {
+        // Se msgs não for null, pega a última mensagem
+        lastMsgObj = chat.msgs[chat.msgs.length - 1] || chat.msgs[0];
+      } else if (chat.lastMessage && typeof chat.lastMessage === "string") {
         lastMessageString = chat.lastMessage;
+      } else if (chat.lastMessagePreview) {
+        // WPPConnect pode ter lastMessagePreview
+        lastMessageString = chat.lastMessagePreview;
       }
 
       const msgType =
@@ -215,12 +227,17 @@ export async function GET() {
         lastMessageType = "text";
       }
 
+      // ✅ Extrai timestamp da última mensagem - WPPConnect usa timestamp em segundos
       const lastMessageTime = lastMsgObj?.timestamp
         ? new Date(lastMsgObj.timestamp * 1000)
         : (lastMsgObj?.t || lastMsgObj?.message?.timestamp)
         ? new Date((lastMsgObj.t || lastMsgObj.message.timestamp) * 1000)
         : chat.timestamp
         ? new Date(chat.timestamp * 1000)
+        : chat.lastMessageTime
+        ? (typeof chat.lastMessageTime === 'number' 
+            ? new Date(chat.lastMessageTime * 1000) 
+            : new Date(chat.lastMessageTime))
         : undefined;
 
       return {
@@ -239,8 +256,37 @@ export async function GET() {
       };
     });
 
-    console.log(`[WhatsApp Chats] Retornando ${formattedChats.length} chats formatados`);
-    return NextResponse.json({ chats: formattedChats }, { status: 200 });
+    // ✅ Retorna TODAS as conversas sem filtro de tempo
+    // Ordena por última mensagem (mais recentes primeiro) para melhor UX
+    const sortedChats = formattedChats.sort((a, b) => {
+      // Chats com lastMessageTime vêm primeiro
+      if (!a.lastMessageTime && !b.lastMessageTime) return 0;
+      if (!a.lastMessageTime) return 1;
+      if (!b.lastMessageTime) return -1;
+      
+      // Ordena por data (mais recentes primeiro)
+      try {
+        const timeA = a.lastMessageTime instanceof Date 
+          ? a.lastMessageTime.getTime() 
+          : (typeof a.lastMessageTime === 'number' 
+              ? (a.lastMessageTime > 1000000000000 ? a.lastMessageTime : a.lastMessageTime * 1000)
+              : new Date(a.lastMessageTime as any).getTime());
+        
+        const timeB = b.lastMessageTime instanceof Date 
+          ? b.lastMessageTime.getTime() 
+          : (typeof b.lastMessageTime === 'number' 
+              ? (b.lastMessageTime > 1000000000000 ? b.lastMessageTime : b.lastMessageTime * 1000)
+              : new Date(b.lastMessageTime as any).getTime());
+        
+        return timeB - timeA; // Mais recentes primeiro
+      } catch (error) {
+        return 0; // Em caso de erro, mantém ordem original
+      }
+    });
+
+    console.log(`[WhatsApp Chats] Retornando ${sortedChats.length} conversas (todas, sem filtro de tempo)`);
+    
+    return NextResponse.json({ chats: sortedChats }, { status: 200 });
   } catch (error: any) {
     const errorMessage = error instanceof Error ? error.message : "Erro ao buscar conversas";
     const errorBody = error?.body || error?.message || "";

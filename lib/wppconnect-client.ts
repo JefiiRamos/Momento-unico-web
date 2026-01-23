@@ -556,7 +556,18 @@ function sanitizeSessionName(session: string) {
   
         const data = await response.json();
         const chatsCount = Array.isArray(data.chats) ? data.chats.length : 0;
-        console.log(`[WPPConnect] Chats recebidos: ${chatsCount}, status: ${data.status}`);
+        console.log(`[WPPConnect] Resposta completa:`, {
+          status: data.status,
+          chatsCount: chatsCount,
+          total: data.total,
+          message: data.message,
+          hasChatsArray: Array.isArray(data.chats),
+        });
+        
+        // ✅ Log do primeiro chat se existir
+        if (Array.isArray(data.chats) && data.chats.length > 0) {
+          console.log(`[WPPConnect] Exemplo de chat recebido (primeiro):`, JSON.stringify(data.chats[0], null, 2).substring(0, 600));
+        }
         
         // ✅ Garante que sempre retorna um array
         const chats = Array.isArray(data.chats) ? data.chats : [];
