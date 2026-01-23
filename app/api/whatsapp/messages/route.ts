@@ -9,6 +9,9 @@ import { prisma } from "@/lib/prisma";
 export const maxDuration = 60; // ✅ Aumenta timeout para 60 segundos para permitir buscar todas as mensagens
 
 export async function GET(req: Request) {
+  // ✅ Declara 'after' no escopo da função para estar acessível no catch
+  let after = 0;
+  
   try {
     const session = await getServerSession(authOptions);
 
@@ -29,12 +32,10 @@ export async function GET(req: Request) {
 
     // ✅ NOVO: cursor de polling (timestamp em ms)
     const afterRaw = searchParams.get("after");
-    const after = afterRaw ? Number(afterRaw) : 0; // ms
+    after = afterRaw ? Number(afterRaw) : 0; // ms
 
-    // ✅ Remove filtro de minutos - busca todas as mensagens
-    // const minutes = parseInt(searchParams.get("minutes") || "60", 10);
-    // const hoursAgo = Math.max(1, Math.ceil(minutes / 60));
-    const hoursAgo = 999999; // Valor alto para não aplicar filtro de tempo
+    // ✅ Busca apenas mensagens da última 1 hora para otimizar performance
+    const hoursAgo = 1;
 
 
     if (!chatId) {
@@ -47,7 +48,8 @@ export async function GET(req: Request) {
       return NextResponse.json(
         {
           messages: [],
-          cursor: after || Date.now(),
+          cursor: after,
+          hasNewMessages: false,
           connectionState: conn?.connectionState || "UNKNOWN",
           message: conn?.message || "WhatsApp ainda não está conectado",
         },
@@ -74,9 +76,9 @@ export async function GET(req: Request) {
     let msgs: any[] = [];
     
     try {
-      // ✅ Busca TODAS as mensagens sem filtro de horário
+      // ✅ Busca mensagens da última 1 hora para otimizar performance
       console.log(
-        `[API Messages] Buscando TODAS as mensagens (sem filtro de tempo) para ${normalizedChatId}, amount: ${amount}`
+        `[API Messages] Buscando mensagens da última ${hoursAgo} hora(s) para ${normalizedChatId}, amount: ${amount}`
       );
       
       const historyStartTime = Date.now();
@@ -128,7 +130,8 @@ export async function GET(req: Request) {
         return NextResponse.json(
           {
             messages: [],
-            cursor: after || Date.now(),
+            cursor: after,
+            hasNewMessages: false,
             message: "Timeout ao buscar mensagens. Tente novamente em alguns segundos.",
           },
           { status: 200 }
@@ -147,16 +150,25 @@ export async function GET(req: Request) {
         historyMessage.includes("sendIq called before startComms") ||
         rawError.includes("sendIq called before startComms")
       ) {
-        return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "WhatsApp ainda iniciando" }, { status: 200 });
+        return NextResponse.json(
+          { messages: [], cursor: after, hasNewMessages: false, message: "WhatsApp ainda iniciando" },
+          { status: 200 }
+        );
       }
 
-      return NextResponse.json({ messages: [], cursor: after || Date.now(), message: historyMessage }, { status: 200 });
+      return NextResponse.json(
+        { messages: [], cursor: after, hasNewMessages: false, message: historyMessage },
+        { status: 200 }
+      );
     }
 
     // ✅ Garante que msgs é um array
     if (!Array.isArray(msgs)) {
       console.warn(`[API Messages] Mensagens não é um array:`, typeof msgs);
-      return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "Formato de mensagens inválido" }, { status: 200 });
+      return NextResponse.json(
+        { messages: [], cursor: after, hasNewMessages: false, message: "Formato de mensagens inválido" },
+        { status: 200 }
+      );
     }
 
     // ✅ Filtra mensagens que pertencem ao chatId correto
@@ -213,34 +225,51 @@ export async function GET(req: Request) {
       return typeof t === "number" ? t * 1000 : 0;
     };
 
+    // ✅ Garante janela real de 1 hora além do hoursAgo=1
+    const sinceMs = Date.now() - 60 * 60 * 1000; // Última 1 hora em ms
+
     // Ordena do mais antigo → mais novo
     const sorted = [...messagesForThisChat].sort((a, b) => toMs(a) - toMs(b));
 
+    // ✅ Filtra mensagens por janela de 1 hora primeiro
+    const withinHourWindow = sorted.filter((m) => {
+      const msgTime = toMs(m);
+      return msgTime >= sinceMs;
+    });
+
+    // ✅ Implementa overlap de polling de 5s para evitar perder mensagens
+    const overlapMs = 5000; // 5 segundos de overlap
+    const safeAfter = after > 0 ? Math.max(0, after - overlapMs) : 0;
+
     // ✅ Filtra apenas mensagens novas (depois do cursor) se for polling
-    // Se não for polling (after = 0), retorna apenas as últimas 5 mensagens
+    // Se não for polling (after = 0), retorna todas as mensagens da última 1 hora disponíveis
     let filtered: any[];
     if (after > 0) {
-      // Polling: apenas mensagens novas após o cursor
-      filtered = sorted.filter((m) => {
+      // Polling: apenas mensagens novas após o cursor (com overlap de 5s)
+      // ✅ Usa > safeAfter (não >=) para evitar duplicatas, mas com overlap para garantir que não perde mensagens
+      filtered = withinHourWindow.filter((m) => {
         const msgTime = toMs(m);
-        return msgTime > after;
+        return msgTime > safeAfter;
       });
-      console.log(`[API Messages] Polling: ${filtered.length} mensagens novas após cursor ${after}`);
+      console.log(`[API Messages] Polling: ${filtered.length} mensagens novas após cursor ${after} (safeAfter: ${safeAfter}, de ${withinHourWindow.length} na janela de 1h)`);
     } else {
-      // Primeira carga: retorna apenas as últimas 5 mensagens (mais recentes)
-      filtered = sorted.slice(-5);
-      console.log(`[API Messages] Primeira carga: retornando as últimas ${filtered.length} mensagens (de ${sorted.length} total)`);
+      // Primeira carga: retorna todas as mensagens da última 1 hora disponíveis
+      filtered = withinHourWindow;
+      console.log(`[API Messages] Primeira carga: retornando ${filtered.length} mensagens da última ${hoursAgo} hora(s)`);
     }
 
 
-    // ✅ Cursor: timestamp (ms) da última mensagem
-    // ✅ Se não veio nada novo, NÃO avance o cursor para Date.now().
+    // ✅ Cursor: timestamp (ms) da última mensagem observada na janela de 1 hora
+    // ✅ IMPORTANTE: O cursor deve ser o MAIOR timestamp observado em withinHourWindow
+    // ✅ Não depende de filtered (que pode ter overlap), mas sim de todas as mensagens da janela
+    // ✅ Isso garante que o cursor sempre avança, mesmo quando mensagens retornadas têm timestamp < after
+    // ✅ Garante que o cursor nunca "volta" (sempre >= after)
+    const maxSeenTs =
+      withinHourWindow.length > 0
+        ? toMs(withinHourWindow[withinHourWindow.length - 1]) // ✅ Maior timestamp na janela de 1h
+        : after; // Mantém cursor atual se não há mensagens na janela
     
-    // Mantém o cursor atual (after). Só avança quando realmente há mensagem nova.
-    const nextCursor =
-    filtered.length > 0
-      ? toMs(filtered[filtered.length - 1])
-      : after;
+    const nextCursor = Math.max(after, maxSeenTs); // ✅ Garante que cursor nunca retrocede e sempre avança
 
 
     console.log(`[API Messages] ===== FIM DA REQUISIÇÃO =====`);
@@ -262,7 +291,10 @@ export async function GET(req: Request) {
   } catch (error: any) {
     const errMsg = error?.message || "";
 
-    // ✅ Trata timeout do gateway
+    // ✅ Trata timeout do gateway - NUNCA usa Date.now() como cursor
+    // ✅ O cursor deve ser sempre o 'after' atual para não pular mensagens futuras
+    // ✅ 'after' está declarado no escopo da função, então está acessível aqui
+    
     if (
       errMsg.includes("504") ||
       errMsg.includes("Gateway Time-out") ||
@@ -274,7 +306,7 @@ export async function GET(req: Request) {
       errMsg.includes("HTTP error! status: 503")
     ) {
       return NextResponse.json(
-        { messages: [], cursor: Date.now(), message: "Timeout ao buscar mensagens. Tente novamente." },
+        { messages: [], cursor: after, hasNewMessages: false, message: "Timeout ao buscar mensagens. Tente novamente." },
         { status: 200 }
       );
     }
@@ -284,15 +316,16 @@ export async function GET(req: Request) {
       errMsg.includes("Erro ao buscar histórico")
     ) {
       return NextResponse.json(
-        { messages: [], cursor: Date.now(), message: "WhatsApp ainda iniciando" },
+        { messages: [], cursor: after, hasNewMessages: false, message: "WhatsApp ainda iniciando" },
         { status: 200 }
       );
     }
 
     console.error("Erro ao buscar mensagens:", error);
     // ✅ Retorna 200 com mensagens vazias ao invés de 500 para não quebrar o frontend
+    // ✅ NUNCA usa Date.now() como cursor - sempre mantém o 'after' atual
     return NextResponse.json(
-      { messages: [], cursor: Date.now(), message: "Erro ao buscar mensagens. Tente novamente." },
+      { messages: [], cursor: after, hasNewMessages: false, message: "Erro ao buscar mensagens. Tente novamente." },
       { status: 200 }
     );
   }

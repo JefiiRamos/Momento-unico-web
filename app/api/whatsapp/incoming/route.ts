@@ -339,7 +339,7 @@ export async function POST(req: Request) {
         
         let replyRaw: string;
         try {
-          // Timeout reduzido para 5 segundos (antes era 10)
+          // ✅ Timeout aumentado para 10 segundos para permitir respostas mais completas
           replyRaw = await Promise.race([
             generateAiReply({
               chatId,
@@ -347,7 +347,7 @@ export async function POST(req: Request) {
               messageHistory,
             }),
             new Promise<string>((_, reject) =>
-              setTimeout(() => reject(new Error("TIMEOUT")), 5000)
+              setTimeout(() => reject(new Error("TIMEOUT")), 10000)
             ),
           ]);
         } catch (error: any) {

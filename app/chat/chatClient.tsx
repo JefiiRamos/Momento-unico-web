@@ -1168,8 +1168,9 @@ function ChatContent() {
             
             const cursor = lastCursorByChatRef.current[normalizedChatId] || 0;
             const afterParam = isPolling && cursor > 0 ? `&after=${cursor}` : "";
-            // ✅ Limita para 5 mensagens para carregamento rápido
-            const amount = 5;
+            // ✅ Aumenta amount para garantir que pega todas as mensagens, incluindo a última
+            // Na primeira carga busca mais mensagens, no polling busca apenas as novas
+            const amount = isPolling ? 50 : 100;
 
             const url =
                 `/api/whatsapp/messages?chatId=${encodeURIComponent(normalizedChatId)}` +
@@ -1206,10 +1207,14 @@ function ChatContent() {
             
             console.log(`[Chat] ✅ Recebidas ${data.messages.length} mensagens do WPPConnect`);
             
-            // Atualiza cursor
-              if (data?.hasNewMessages && typeof data.cursor === "number") {
-                lastCursorByChatRef.current[normalizedChatId] = data.cursor;
-              }
+            // ✅ Atualiza cursor SEMPRE que receber uma resposta válida, com clamp para não avançar para o futuro
+            // Isso garante que o cursor está sempre atualizado, mesmo se não houver mensagens novas
+            if (typeof data.cursor === "number" && data.cursor > 0) {
+                // ✅ Clamp para não avançar para o futuro (máximo 2s à frente)
+                const clampedCursor = Math.min(data.cursor, Date.now() + 2000);
+                lastCursorByChatRef.current[normalizedChatId] = clampedCursor;
+                console.log(`[Chat] 📍 Cursor atualizado para ${clampedCursor} (original: ${data.cursor}, chat: ${normalizedChatId})`);
+            }
               
             
             // Em polling, retorna se não há mensagens novas
@@ -1306,8 +1311,11 @@ function ChatContent() {
                     
                     // Verifica se há mensagens novas
                     if (formattedMessages.length === 0) {
-                        if (data.cursor) {
-                            lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                        // ✅ Atualiza cursor mesmo se não houver mensagens novas, com clamp para não avançar para o futuro
+                        // Isso garante sincronização contínua
+                        if (typeof data.cursor === "number" && data.cursor > 0) {
+                            const clampedCursor = Math.min(data.cursor, Date.now() + 2000);
+                            lastCursorByChatRef.current[normalizedChatId] = clampedCursor;
                         }
                         return;
                     }
@@ -1319,22 +1327,217 @@ function ChatContent() {
                         }
                         
                         const prevIds = new Set(prev.map((m) => m.id));
-                        const onlyNew = formattedMessages.filter((m) => !prevIds.has(m.id));
+                        
+                        // ✅ Melhor deduplicação: verifica por ID, texto + timestamp + senderId
+                        // Isso remove mensagens otimistas quando a mensagem real chega do servidor
+                        const onlyNew = formattedMessages.filter((m) => {
+                            // Verifica por ID primeiro (mais rápido)
+                            if (prevIds.has(m.id)) return false;
+                            
+                            // Verifica se é uma mensagem duplicada baseada em conteúdo
+                            // Remove mensagens otimistas quando a mensagem real chega
+                            const isDuplicate = prev.some((p) => {
+                                // Mesmo texto
+                                const sameText = p.text === m.text || 
+                                    (p.text && m.text && p.text.trim() === m.text.trim());
+                                
+                                // Mesmo sender
+                                const sameSender = p.senderId === m.senderId;
+                                
+                                // Timestamp muito próximo (dentro de 5 segundos)
+                                const timeDiff = Math.abs(p.timestamp.getTime() - m.timestamp.getTime());
+                                const sameTime = timeDiff < 5000;
+                                
+                                // Se é a mesma mensagem (mesmo texto, sender e tempo), remove a otimista
+                                if (sameText && sameSender && sameTime) {
+                                    // Se a mensagem prev é otimista (ID é timestamp) e a nova é do servidor, remove a otimista
+                                    if (/^\d+$/.test(String(p.id)) && !/^\d+$/.test(String(m.id))) {
+                                        return true; // É duplicata, remove a otimista
+                                    }
+                                }
+                                
+                                return false;
+                            });
+                            
+                            return !isDuplicate;
+                        });
+                        
+                        // ✅ Remove mensagens otimistas que foram substituídas por mensagens reais
+                        // Também remove duplicatas baseadas em conteúdo (texto + sender + tempo)
+                        const messagesToKeep = prev.filter((p) => {
+                            // Se é mensagem otimista (ID é apenas números/timestamp)
+                            if (/^\d+$/.test(String(p.id))) {
+                                // Verifica se há uma mensagem real correspondente nas novas mensagens
+                                const hasRealVersion = formattedMessages.some((m) => {
+                                    const sameText = p.text === m.text || 
+                                        (p.text && m.text && p.text.trim() === m.text.trim());
+                                    const sameSender = p.senderId === m.senderId;
+                                    const timeDiff = Math.abs(p.timestamp.getTime() - m.timestamp.getTime());
+                                    const sameTime = timeDiff < 5000;
+                                    return sameText && sameSender && sameTime;
+                                });
+                                // Se encontrou versão real, remove a otimista
+                                if (hasRealVersion) {
+                                    console.log(`[Chat] 🗑️ Removendo mensagem otimista (ID: ${p.id}) - versão real encontrada`);
+                                    return false;
+                                }
+                            }
+                            
+                            // ✅ Verifica se há duplicata nas novas mensagens (mesmo ID ou mesmo conteúdo)
+                            const isDuplicateInNew = formattedMessages.some((m) => {
+                                // Mesmo ID
+                                if (m.id === p.id) return true;
+                                
+                                // Mesmo conteúdo, sender e tempo
+                                const sameText = p.text === m.text || 
+                                    (p.text && m.text && p.text.trim() === m.text.trim());
+                                const sameSender = p.senderId === m.senderId;
+                                const timeDiff = Math.abs(p.timestamp.getTime() - m.timestamp.getTime());
+                                const sameTime = timeDiff < 5000;
+                                
+                                return sameText && sameSender && sameTime;
+                            });
+                            
+                            if (isDuplicateInNew) {
+                                console.log(`[Chat] 🗑️ Removendo mensagem duplicada (ID: ${p.id}) - versão mais recente encontrada`);
+                                return false;
+                            }
+                            
+                            // Mantém todas as outras mensagens
+                            return true;
+                        });
                         
                         if (onlyNew.length === 0) {
-                            if (data.cursor) {
-                                lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                            // Mesmo sem mensagens novas, pode precisar remover otimistas
+                            if (messagesToKeep.length !== prev.length) {
+                                return messagesToKeep;
+                            }
+                            if (typeof data.cursor === "number" && data.cursor > 0) {
+                                const clampedCursor = Math.min(data.cursor, Date.now() + 2000);
+                                lastCursorByChatRef.current[normalizedChatId] = clampedCursor;
                             }
                             return prev;
                         }
                         
                         console.log(`[Chat] 🔔 ${onlyNew.length} nova(s) mensagem(ns) recebida(s) em tempo real!`);
                         
-                        const merged = [...prev, ...onlyNew].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
-                        const uniqueMessages = merged.filter((msg, index, self) => index === self.findIndex((m) => m.id === msg.id));
+                        // ✅ Debug: Log detalhado das mensagens recebidas
+                        console.log(`[Chat] 🔍 Debug - Mensagens novas:`, onlyNew.map(m => ({
+                            id: m.id,
+                            text: m.text?.substring(0, 30),
+                            senderRole: m.senderRole,
+                            hasText: !!m.text,
+                            textLength: m.text?.length || 0
+                        })));
+                        console.log(`[Chat] 🔍 Debug - Contexto:`, {
+                            selectedConversation,
+                            normalizedChatId,
+                            conversationId,
+                            aiModeByChatKeys: Object.keys(aiModeByChat),
+                            aiModeForSelected: aiModeByChat[selectedConversation],
+                            aiModeForNormalized: aiModeByChat[normalizedChatId],
+                            aiModeForConversationId: aiModeByChat[conversationId]
+                        });
+                        console.log(`[Chat] 🔍 Debug - aiModeByChat completo:`, aiModeByChat);
                         
-                        if (data.cursor) {
-                            lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                        // ✅ Detecta mensagens recebidas (não enviadas pelo usuário) e dispara IA se habilitada
+                        const receivedMessages = onlyNew.filter((m) => m.senderRole === 'CLIENTE' && m.text && m.text.trim());
+                        console.log(`[Chat] 🔍 Debug - Mensagens recebidas filtradas:`, receivedMessages.length, receivedMessages.map(m => ({ id: m.id, text: m.text?.substring(0, 30) })));
+                        
+                        // ✅ Debug: Verifica condições para disparar IA
+                        const hasReceivedMessages = receivedMessages.length > 0;
+                        const isAiEnabled = aiModeByChat[selectedConversation];
+                        console.log(`[Chat] 🔍 Debug - Condições para IA:`, {
+                            hasReceivedMessages,
+                            isAiEnabled,
+                            selectedConversation,
+                            willTriggerAI: hasReceivedMessages && isAiEnabled
+                        });
+                        
+                        // ✅ Sempre tenta processar se houver mensagens recebidas
+                        // O backend vai verificar se a IA está habilitada
+                        if (hasReceivedMessages) {
+                            console.log(`[Chat] 🤖 Tentando processar ${receivedMessages.length} mensagem(ns) recebida(s)... (IA local: ${isAiEnabled ? 'habilitada' : 'desabilitada'})`);
+                            // ✅ Dispara processamento da IA em background (não bloqueia UI)
+                            // O backend vai verificar se a IA está realmente habilitada
+                            receivedMessages.forEach((msg) => {
+                                console.log(`[Chat] 📤 Disparando IA para mensagem ${msg.id}: "${msg.text?.substring(0, 50)}..."`);
+                                // Pequeno delay para garantir que a mensagem foi salva no backend
+                                setTimeout(() => {
+                                    // Chama endpoint específico para processar IA
+                                    fetch('/api/whatsapp/process-ai', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                        },
+                                        body: JSON.stringify({
+                                            chatId: normalizedChatId || conversationId || selectedConversation,
+                                            messageId: String(msg.id),
+                                            messageText: msg.text.trim(),
+                                        }),
+                                    }).then((res) => {
+                                        if (res.ok) {
+                                            const responseData = res.json();
+                                            responseData.then(data => {
+                                                if (data.processed) {
+                                                    console.log(`[Chat] ✅ IA processou mensagem ${msg.id} com sucesso`);
+                                                } else if (data.skipped) {
+                                                    console.log(`[Chat] ⏭️ IA pulou mensagem ${msg.id}: ${data.skipped}`);
+                                                }
+                                            }).catch(() => {});
+                                        } else {
+                                            console.warn(`[Chat] ⚠️ IA não processou mensagem ${msg.id}:`, res.status);
+                                            res.json().then(data => console.warn(`[Chat] ⚠️ Detalhes do erro:`, data)).catch(() => {});
+                                        }
+                                    }).catch((err) => {
+                                        console.error('[Chat] ❌ Erro ao disparar IA:', err);
+                                    });
+                                }, 500);
+                            });
+                        } else {
+                            if (isAiEnabled) {
+                                console.log(`[Chat] ⚠️ IA habilitada mas nenhuma mensagem recebida detectada`);
+                            }
+                        }
+                        
+                        // ✅ Merge: mantém mensagens existentes (removendo otimistas substituídas) + novas mensagens
+                        const merged = [...messagesToKeep, ...onlyNew].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+                        
+                        // ✅ Deduplicação final robusta: por ID e por conteúdo
+                        const seenIds = new Set<string | number>();
+                        const seenContent = new Map<string, number>(); // key: text+senderId, value: timestamp
+                        
+                        const uniqueMessages = merged.filter((msg) => {
+                            // 1) Verifica por ID (mais rápido)
+                            if (seenIds.has(msg.id)) {
+                                console.log(`[Chat] 🗑️ Removendo duplicata por ID: ${msg.id}`);
+                                return false;
+                            }
+                            seenIds.add(msg.id);
+                            
+                            // 2) Verifica por conteúdo (texto + senderId)
+                            const contentKey = `${msg.text?.trim() || ''}|${msg.senderId}`;
+                            const existingTimestamp = seenContent.get(contentKey);
+                            
+                            if (existingTimestamp !== undefined) {
+                                const timeDiff = Math.abs(existingTimestamp - msg.timestamp.getTime());
+                                // Se é a mesma mensagem (mesmo conteúdo e tempo muito próximo)
+                                if (timeDiff < 5000) {
+                                    console.log(`[Chat] 🗑️ Removendo duplicata por conteúdo: "${msg.text?.substring(0, 30)}..." (diff: ${timeDiff}ms)`);
+                                    return false;
+                                }
+                            }
+                            
+                            // Primeira ocorrência desta mensagem - mantém
+                            seenContent.set(contentKey, msg.timestamp.getTime());
+                            return true;
+                        });
+                        
+                        // ✅ Atualiza cursor SEMPRE, mesmo se não houver mensagens novas, com clamp para não avançar para o futuro
+                        // Isso garante que o cursor está sempre sincronizado
+                        if (typeof data.cursor === "number" && data.cursor > 0) {
+                            const clampedCursor = Math.min(data.cursor, Date.now() + 2000);
+                            lastCursorByChatRef.current[normalizedChatId] = clampedCursor;
                         }
                         
                         // ✅ Scroll automático quando novas mensagens chegarem (se usuário estiver no final)
@@ -1358,9 +1561,35 @@ function ChatContent() {
                         return;
                     }
                     
-                    const sortedMessages = [...formattedMessages].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+                    // ✅ Deduplicação na primeira carga também
+                    const seenIds = new Set<string | number>();
+                    const seenContent = new Map<string, number>();
                     
-                    console.log(`[Chat] ✅ Atualizando com ${sortedMessages.length} mensagens`);
+                    const deduplicatedMessages = formattedMessages.filter((msg) => {
+                        // Verifica por ID
+                        if (seenIds.has(msg.id)) {
+                            return false;
+                        }
+                        seenIds.add(msg.id);
+                        
+                        // Verifica por conteúdo
+                        const contentKey = `${msg.text?.trim() || ''}|${msg.senderId}`;
+                        const existingTimestamp = seenContent.get(contentKey);
+                        
+                        if (existingTimestamp !== undefined) {
+                            const timeDiff = Math.abs(existingTimestamp - msg.timestamp.getTime());
+                            if (timeDiff < 5000) {
+                                return false;
+                            }
+                        }
+                        
+                        seenContent.set(contentKey, msg.timestamp.getTime());
+                        return true;
+                    });
+                    
+                    const sortedMessages = [...deduplicatedMessages].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+                    
+                    console.log(`[Chat] ✅ Atualizando com ${sortedMessages.length} mensagens (${formattedMessages.length} antes da deduplicação)`);
                     
                     setMessages(sortedMessages);
                     lastMessageCountRef.current = sortedMessages.length;
@@ -1487,13 +1716,30 @@ function ChatContent() {
 
             // ✅ Adiciona mensagem localmente e recarrega imediatamente
             setMessages((prev) => {
-                // Evita duplicatas
-                const exists = prev.some(m => 
-                    m.id === newMessage.id || 
-                    (m.text === newMessage.text && 
-                     Math.abs(m.timestamp.getTime() - newMessage.timestamp.getTime()) < 1000)
-                );
-                if (exists) return prev;
+                // ✅ Evita duplicatas: verifica por ID, texto + timestamp + senderId
+                const exists = prev.some(m => {
+                    // Mesmo ID
+                    if (m.id === newMessage.id) return true;
+                    
+                    // Mesmo conteúdo, sender e tempo muito próximo (dentro de 2 segundos)
+                    const sameText = m.text === newMessage.text || 
+                        (m.text && newMessage.text && m.text.trim() === newMessage.text.trim());
+                    const sameSender = m.senderId === newMessage.senderId;
+                    const timeDiff = Math.abs(m.timestamp.getTime() - newMessage.timestamp.getTime());
+                    const sameTime = timeDiff < 2000;
+                    
+                    // Se é mensagem enviada por você (mesmo senderId do usuário logado)
+                    const isMyMessage = m.senderId === parseInt(session?.user?.id || '0');
+                    
+                    return sameText && sameSender && sameTime && isMyMessage;
+                });
+                
+                if (exists) {
+                    console.log(`[Chat] ⚠️ Mensagem otimista já existe, pulando adição`);
+                    return prev;
+                }
+                
+                console.log(`[Chat] ✅ Adicionando mensagem otimista: "${newMessage.text?.substring(0, 50)}..."`);
                 return [...prev, newMessage].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
             });
             setMessageText('');
@@ -1504,30 +1750,39 @@ function ChatContent() {
             }, 50);
 
             // ✅ Recarrega mensagens imediatamente para pegar a mensagem confirmada do servidor
+            // ✅ Usa um pequeno delay para garantir que o servidor processou a mensagem
             setTimeout(() => {
                 if (!selectedConversation) return;
               
-                // ✅ Não reseta cursor; puxa apenas as novas mensagens (after=cursor)
-                loadMessages(selectedConversation, true).catch(() => {});
-              }, 300);
+                // ✅ Força uma nova busca SEM cursor (after=0) para garantir que pega TODAS as mensagens
+                // Isso garante que a mensagem recém-enviada seja capturada, mesmo que seja muito recente
+                const chatKey = getChatKey(conversations.find((c) => getChatKey(c) === selectedConversation) || conversations[0]);
+                if (chatKey) {
+                    // ✅ Reseta cursor temporariamente para forçar busca completa
+                    lastCursorByChatRef.current[chatKey] = 0;
+                }
+                // ✅ Busca sem polling (isPolling=false) para forçar recarregamento completo
+                loadMessages(selectedConversation, false).catch(() => {});
+              }, 800);
 
             // ✅ Atualiza lista de conversas
             setTimeout(() => {
                 loadConversations(true);
             }, 500);
             
-            // ✅ Polling rápido para pegar respostas
+            // ✅ Polling adicional para garantir que pega mensagens novas (incluindo respostas da IA)
             setTimeout(() => {
                 if (selectedConversation) {
                     loadMessages(selectedConversation, true).catch(() => {});
                 }
-            }, 1000);
+            }, 1500);
             
+            // ✅ Última verificação para garantir que não perdeu nenhuma mensagem
             setTimeout(() => {
                 if (selectedConversation) {
                     loadMessages(selectedConversation, true).catch(() => {});
                 }
-            }, 2500);
+            }, 3000);
         } catch (error) {
             console.error('Erro ao enviar mensagem:', error);
             toast.error(error instanceof Error ? error.message : 'Erro ao enviar mensagem');
