@@ -740,31 +740,42 @@ function ChatContent() {
         };
     }, [selectedImage]);
 
-    const loadConversations = async (silent: boolean = false, retryCount = 0) => {
-        const MAX_RETRIES = 2;
-        let timeout: NodeJS.Timeout | null = null;
-        
+    const loadConversations = async (silent: boolean = false) => {
         try {
             // Só mostra loading na primeira carga, não nas atualizações de polling
             if (!silent) {
                 setLoading(true);
             }
             
-            // ✅ Timeout de 20 segundos no frontend (maior que o backend)
-            const controller = new AbortController();
-            timeout = setTimeout(() => controller.abort(), 20_000);
-            
+            // ✅ Removido timeout para permitir buscar todas as conversas
+            const startTime = Date.now();
             const res = await fetch('/api/whatsapp/chats', {
-                signal: controller.signal,
+                cache: 'no-store',
             });
+            const fetchDuration = Date.now() - startTime;
             
-            if (timeout) clearTimeout(timeout);
+            if (!silent) {
+                console.log(`[Chat] Resposta recebida em ${fetchDuration}ms, status: ${res.status}`);
+            }
             
             if (res.ok) {
-                
-                
                 const data = await res.json();
-                const newChats = (data.chats || []).map((chat: Conversation) => {
+                
+                if (!silent) {
+                    console.log(`[Chat] Dados recebidos:`, {
+                        chatsCount: data.chats?.length || 0,
+                        message: data.message,
+                    });
+                }
+                
+                // ✅ Garante que chats é um array
+                const chatsArray = Array.isArray(data.chats) ? data.chats : [];
+                
+                if (chatsArray.length === 0 && !silent) {
+                    console.warn(`[Chat] Nenhum chat recebido. Mensagem: ${data.message || 'N/A'}`);
+                }
+                
+                const newChats = chatsArray.map((chat: Conversation) => {
                     // Normaliza lastMessageTime para sempre ser Date ou undefined
                     if (chat.lastMessageTime) {
                         if (typeof chat.lastMessageTime === 'string') {
@@ -776,6 +787,10 @@ function ChatContent() {
                     }
                     return chat;
                 });
+                
+                if (!silent && newChats.length > 0) {
+                    console.log(`[Chat] ${newChats.length} chats processados e prontos para exibição`);
+                }
                 
                 // Preserva a conversa selecionada e atualiza inteligentemente
                 setConversations((prevConversations) => {
@@ -848,6 +863,17 @@ function ChatContent() {
                     }
                 }
             } else {
+                // ✅ Tenta obter mensagem de erro da resposta
+                let errorMessage = `Erro HTTP ${res.status}`;
+                try {
+                    const errorData = await res.json();
+                    errorMessage = errorData.message || errorData.error || errorMessage;
+                } catch {
+                    // Ignora erro ao parsear JSON
+                }
+                
+                console.error(`[Chat] Erro ao buscar conversas: ${errorMessage}`);
+                
                 // Só limpa a lista se não for modo silencioso
                 if (!silent) {
                     setConversations([]);
@@ -855,26 +881,12 @@ function ChatContent() {
                 handlePollingError();
             }
         } catch (error: any) {
-            if (timeout) clearTimeout(timeout);
+            console.error('[Chat] Erro ao carregar conversas:', {
+                message: error?.message,
+                name: error?.name,
+                stack: error?.stack?.substring(0, 200),
+            });
             
-            // ✅ Retry logic para timeouts
-            const isTimeout = 
-                error?.name === "AbortError" ||
-                error?.message?.includes("timeout") ||
-                error?.message?.includes("Timeout") ||
-                error?.message?.includes("504");
-            
-            if (isTimeout && retryCount < MAX_RETRIES) {
-                console.warn(`[Chat] Timeout ao buscar chats. Tentativa ${retryCount + 1}/${MAX_RETRIES}. Tentando novamente...`);
-                // Aguarda progressivamente: 1s, 2s
-                await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
-                return loadConversations(silent, retryCount + 1);
-            }
-            
-            // Só loga erros em modo silencioso se for timeout (evita spam)
-            if (!silent || !(error instanceof Error && error.message.includes('timeout'))) {
-                console.error('Erro ao carregar conversas:', error);
-            }
             // Só limpa a lista se não for modo silencioso
             if (!silent) {
                 setConversations([]);

@@ -4,18 +4,13 @@ import { getServerSession } from "next-auth";
 import { wppConnectClient } from "@/lib/wppconnect-client";
 import { getCurrentUserSessionName } from "@/lib/whatsapp-session-helper";
 
-export const maxDuration = 15; // ✅ Aumenta timeout para 15 segundos (Vercel padrão é 10s)
+export const maxDuration = 60; // ✅ Aumenta timeout para 60 segundos para permitir buscar todas as conversas
 
 export async function GET() {
-  // ✅ Timeout de 12 segundos para evitar que o Vercel dê timeout (que é 10s)
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-
   try {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.email) {
-      clearTimeout(timeout);
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
 
@@ -23,7 +18,6 @@ export async function GET() {
     const sessionName = await getCurrentUserSessionName();
 
     if (!sessionName) {
-      clearTimeout(timeout);
       return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
     }
 
@@ -34,7 +28,6 @@ export async function GET() {
      */
     const conn = await wppConnectClient.getConnectionStatus(sessionName);
     if (!conn?.status || conn.connectionState !== "CONNECTED") {
-      clearTimeout(timeout);
       return NextResponse.json(
         {
           chats: [],
@@ -45,14 +38,34 @@ export async function GET() {
       );
     }
 
-    // Busca chats do wppconnect usando a sessão do usuário
+    // ✅ Busca chats do wppconnect usando a sessão do usuário
+    console.log(`[WhatsApp Chats] Buscando chats para sessão: ${sessionName}`);
     const chatsResponse = await wppConnectClient.listChats(sessionName);
+    
+    console.log(`[WhatsApp Chats] Resposta recebida:`, {
+      status: chatsResponse.status,
+      chatsCount: chatsResponse.chats?.length || 0,
+      message: chatsResponse.message,
+    });
 
-    if (!chatsResponse.status || !chatsResponse.chats) {
+    // ✅ Valida resposta
+    if (!chatsResponse || chatsResponse.status === false) {
+      console.warn(`[WhatsApp Chats] Resposta inválida ou status false:`, chatsResponse);
       return NextResponse.json({
         chats: [],
-        message: chatsResponse.message || "Nenhuma conversa encontrada",
-      });
+        message: chatsResponse?.message || "Nenhuma conversa encontrada",
+      }, { status: 200 });
+    }
+
+    // ✅ Garante que chats é um array
+    const rawChats = Array.isArray(chatsResponse.chats) ? chatsResponse.chats : [];
+    
+    if (rawChats.length === 0) {
+      console.log(`[WhatsApp Chats] Nenhum chat encontrado para sessão: ${sessionName}`);
+      return NextResponse.json({
+        chats: [],
+        message: "Nenhuma conversa encontrada",
+      }, { status: 200 });
     }
 
     /**
@@ -62,16 +75,37 @@ export async function GET() {
      *
      * Aqui só formata a lista com o que o listChats já devolve.
      */
-    const formattedChats = chatsResponse.chats.map((chat: any, index: number) => {
-      // Extrai o ID do chat
-      let chatId = "";
-      if (typeof chat.id === "object" && chat.id !== null) {
-        chatId = chat.id._serialized || chat.id.id || "";
-      } else if (typeof chat.id === "string") {
-        chatId = chat.id;
-      } else {
-        chatId = `chat-${index}`;
-      }
+    console.log(`[WhatsApp Chats] Formatando ${rawChats.length} chats...`);
+    
+    // ✅ Log do primeiro chat para debug
+    if (rawChats.length > 0) {
+      console.log(`[WhatsApp Chats] Exemplo de chat recebido:`, JSON.stringify(rawChats[0], null, 2).substring(0, 500));
+    }
+    
+    const formattedChats = rawChats
+      .filter((chat: any) => {
+        // ✅ Filtra chats inválidos
+        if (!chat) return false;
+        // Garante que tem pelo menos um ID
+        const hasId = chat.id || (chat.id && (chat.id._serialized || chat.id.id));
+        return hasId;
+      })
+      .map((chat: any, index: number) => {
+        // Extrai o ID do chat
+        let chatId = "";
+        if (typeof chat.id === "object" && chat.id !== null) {
+          chatId = chat.id._serialized || chat.id.id || "";
+        } else if (typeof chat.id === "string") {
+          chatId = chat.id;
+        } else {
+          // ✅ Tenta outras propriedades como fallback
+          chatId = chat.chatId || chat.contact?.id?._serialized || `chat-${index}`;
+        }
+        
+        // ✅ Valida se conseguiu extrair um ID válido
+        if (!chatId || chatId === `chat-${index}`) {
+          console.warn(`[WhatsApp Chats] Chat ${index} sem ID válido:`, chat);
+        }
 
       // Extrai o nome do chat
       const chatName =
@@ -199,40 +233,17 @@ export async function GET() {
         lastMessageFilename,
         lastMessageAudioDuration,
         lastMessageTime,
-        unreadCount: chat.unreadCount || 0,
+        unreadCount: chat.unreadCount || chat.unreadCount === 0 ? chat.unreadCount : 0,
         avatar,
         archived: chat.archive || chat.archived || false,
       };
     });
 
-    clearTimeout(timeout);
+    console.log(`[WhatsApp Chats] Retornando ${formattedChats.length} chats formatados`);
     return NextResponse.json({ chats: formattedChats }, { status: 200 });
   } catch (error: any) {
-    clearTimeout(timeout);
-    
     const errorMessage = error instanceof Error ? error.message : "Erro ao buscar conversas";
     const errorBody = error?.body || error?.message || "";
-    
-    // ✅ Detecta timeout especificamente
-    const isTimeout = 
-      error?.name === "AbortError" ||
-      errorMessage.includes("timeout") ||
-      errorMessage.includes("Timeout") ||
-      errorMessage.includes("504") ||
-      errorBody.includes("timeout") ||
-      errorBody.includes("Timeout") ||
-      errorBody.includes("504");
-    
-    if (isTimeout) {
-      console.warn("[WhatsApp Chats] Timeout ao buscar chats. Retornando lista vazia.");
-      return NextResponse.json(
-        {
-          chats: [],
-          message: "Timeout ao buscar chats. O servidor pode estar sobrecarregado. Tente novamente em alguns segundos.",
-        },
-        { status: 200 }
-      );
-    }
 
     // Detecta erro de frame desconectado
     const isDetachedFrame = 

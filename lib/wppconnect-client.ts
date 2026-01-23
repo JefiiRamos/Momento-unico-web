@@ -392,16 +392,12 @@ function sanitizeSessionName(session: string) {
         // ✅ Adiciona parâmetro hoursAgo para otimizar busca
         const url = `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}&hoursAgo=${hoursAgo}`;
       
-        const controller = new AbortController();
-        // ✅ Reduzido para 6 segundos para polling mais rápido e evitar esperas longas
-        const timeout = setTimeout(() => controller.abort(), 6_000);
-      
+        // ✅ Removido timeout para permitir buscar todas as mensagens
         try {
           const response = await fetch(url, {
             method: "GET",
             headers: { "Content-Type": "application/json" },
             cache: "no-store",
-            signal: controller.signal,
           });
       
           if (!response.ok) {
@@ -419,20 +415,8 @@ function sanitizeSessionName(session: string) {
       
           return await response.json();
         } catch (error: any) {
-          if (error?.name === "AbortError") {
-            // ✅ Retorna resposta vazia em vez de erro para não quebrar o polling
-            console.warn(`[WPPConnect] Timeout ao buscar histórico para ${chatId}. Retornando vazio.`);
-            return {
-              status: false,
-              message: "Timeout ao buscar histórico. Tentando novamente...",
-              messages: [],
-              data: []
-            };
-          }
           console.error("Erro ao obter histórico:", error);
           throw error;
-        } finally {
-          clearTimeout(timeout);
         }
       }
       
@@ -530,17 +514,19 @@ function sanitizeSessionName(session: string) {
       const session = sanitizeSessionName(sessionName || this.session);
       const url = `${this.baseUrl}/${session}/getallchats`;
   
-      // ✅ Timeout de 15 segundos para produção (Vercel tem timeout de 10s, mas precisamos de margem)
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15_000);
-  
+      console.log(`[WPPConnect] Buscando chats de: ${url}`);
+      
+      // ✅ Removido timeout para permitir buscar todas as conversas
       try {
+        const startTime = Date.now();
         const response = await fetch(url, {
           method: "GET",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
-          signal: controller.signal,
         });
+        
+        const duration = Date.now() - startTime;
+        console.log(`[WPPConnect] Resposta recebida em ${duration}ms, status: ${response.status}`);
   
         if (!response.ok) {
           const body = await response.text().catch(() => "");
@@ -558,7 +544,7 @@ function sanitizeSessionName(session: string) {
           console.error("[WPPConnect listChats] Failed", {
             url,
             status: response.status,
-            body,
+            body: body.substring(0, 500), // Limita tamanho do log
           });
 
           return {
@@ -569,21 +555,19 @@ function sanitizeSessionName(session: string) {
         }
   
         const data = await response.json();
+        const chatsCount = Array.isArray(data.chats) ? data.chats.length : 0;
+        console.log(`[WPPConnect] Chats recebidos: ${chatsCount}, status: ${data.status}`);
+        
+        // ✅ Garante que sempre retorna um array
+        const chats = Array.isArray(data.chats) ? data.chats : [];
+        
         return {
-          status: data.status || false,
-          chats: data.chats || [],
+          status: data.status !== false, // Converte para boolean explícito
+          chats: chats,
           message: data.message,
         };
       } catch (error: any) {
-        // ✅ Trata timeout especificamente
-        if (error?.name === "AbortError") {
-          console.warn("[WPPConnect] Timeout ao buscar chats. Retornando lista vazia.");
-          return {
-            status: false,
-            chats: [],
-            message: "Timeout ao buscar chats. O servidor pode estar sobrecarregado.",
-          };
-        }
+        console.error("[WPPConnect listChats] Erro na requisição:", error);
         // Detecta erro de frame desconectado no catch também
         if (this.isDetachedFrameError(error)) {
           console.warn("[WPPConnect] Frame desconectado detectado no catch. Sessão precisa ser recriada.");
@@ -611,8 +595,6 @@ function sanitizeSessionName(session: string) {
           chats: [],
           message: error?.message || "Erro ao buscar chats",
         };
-      } finally {
-        clearTimeout(timeout);
       }
     }
 

@@ -6,6 +6,8 @@ import { getCurrentUserSessionName, getCurrentUserId } from "@/lib/whatsapp-sess
 import { bucket } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/prisma";
 
+export const maxDuration = 60; // ✅ Aumenta timeout para 60 segundos para permitir buscar todas as mensagens
+
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -48,7 +50,7 @@ export async function GET(req: Request) {
     // ✅ Normaliza o chatId para garantir formato consistente
     const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
     
-    // Busca histórico com timeout próprio para evitar esperas longas
+    // ✅ Busca histórico sem timeout para permitir buscar todas as mensagens
     let history: any;
     let msgs: any[] = [];
     
@@ -57,24 +59,11 @@ export async function GET(req: Request) {
       // Se for primeira carga (after = 0), busca 24h. Se for polling, busca apenas novas
       const hoursAgo = after > 0 ? 1 : 24; // Polling: 1h, primeira carga: 24h
       
-      // ✅ Usa Promise.race para timeout de 6 segundos (mais rápido que o do cliente)
-      history = await Promise.race([
-        wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName, hoursAgo),
-        new Promise<any>((_, reject) =>
-          setTimeout(() => reject(new Error("API_TIMEOUT")), 6_000)
-        )
-      ]);
+      // ✅ Removido timeout para permitir buscar todas as mensagens
+      history = await wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName, hoursAgo);
       msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
     } catch (error: any) {
-      // ✅ Se timeout, retorna vazio em vez de erro para não quebrar o polling
-      if (error?.message === "API_TIMEOUT" || error?.message?.includes("Timeout")) {
-        console.warn(`[API Messages] Timeout ao buscar histórico para ${normalizedChatId}. Retornando vazio.`);
-        return NextResponse.json({ 
-          messages: [], 
-          cursor: after || Date.now(), 
-          message: "Timeout ao buscar mensagens. Tentando novamente..." 
-        }, { status: 200 });
-      }
+      console.error(`[API Messages] Erro ao buscar histórico para ${normalizedChatId}:`, error);
       throw error;
     }
 
@@ -89,14 +78,6 @@ export async function GET(req: Request) {
         return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "WhatsApp ainda iniciando" }, { status: 200 });
       }
 
-      // ✅ Se for timeout, retorna vazio em vez de erro
-      if (historyMessage.includes("Timeout") || historyMessage.includes("timeout")) {
-        return NextResponse.json({ 
-          messages: [], 
-          cursor: after || Date.now(), 
-          message: "Timeout ao buscar mensagens. Tentando novamente..." 
-        }, { status: 200 });
-      }
 
       return NextResponse.json({ messages: [], cursor: after || Date.now(), message: historyMessage }, { status: 200 });
     }
