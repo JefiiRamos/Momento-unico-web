@@ -15,6 +15,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AddressInput } from '@/components/address-input';
 import { useEffect, useState } from 'react';
 
 interface Freelancer {
@@ -217,11 +218,11 @@ export default function ModalAddWork({
                         <Label htmlFor="location" className="text-sm font-medium">
                             Localização <span className="text-red-500">*</span>
                         </Label>
-                        <Input
+                        <AddressInput
                             id="location"
-                            placeholder="Endereço completo onde ocorrerá o trabalho"
                             value={form.location || ''}
-                            onChange={(e) => handleChange('location', e.target.value)}
+                            onChange={(value) => handleChange('location', value)}
+                            placeholder="Endereço completo onde ocorrerá o trabalho"
                             required
                         />
                     </div>
