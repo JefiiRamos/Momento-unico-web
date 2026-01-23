@@ -35,7 +35,29 @@ export async function POST() {
     let currentStatus: any = null;
     try {
       currentStatus = await wppConnectClient.getConnectionStatus(sessionName);
-    } catch {
+      
+      // Se detectar frame desconectado, limpa a sessão para permitir reconexão
+      if (currentStatus?.message?.includes('desconectado') || 
+          currentStatus?.message?.includes('foi desconectado')) {
+        console.warn('[WhatsApp Connect] Frame desconectado detectado. Limpando sessão para reconexão.');
+        try {
+          await wppConnectClient.disconnectSession(sessionName);
+        } catch {
+          // Ignora erro ao limpar sessão, continuamos para criar nova
+        }
+        currentStatus = null; // Força criação de nova sessão
+      }
+    } catch (error: any) {
+      const errorMessage = error?.message || '';
+      // Se for erro de frame desconectado, limpa a sessão
+      if (errorMessage.includes('detached Frame') || errorMessage.includes('desconectado')) {
+        console.warn('[WhatsApp Connect] Erro de frame desconectado detectado. Limpando sessão.');
+        try {
+          await wppConnectClient.disconnectSession(sessionName);
+        } catch {
+          // Ignora erro ao limpar sessão
+        }
+      }
       // se falhar a checagem, seguimos para tentar criar sessão
     }
 
@@ -128,12 +150,38 @@ export async function POST() {
       { ok: true, creating: true, message: "Sessão sendo criada; o QR Code aparecerá em breve." },
       { status: 200 }
     );
-  } catch (error) {
+  } catch (error: any) {
+    const errorMessage = error instanceof Error ? error.message : "Erro ao iniciar conexão com WhatsApp";
+    const errorBody = error?.body || error?.message || "";
+
+    // Detecta erro de frame desconectado
+    const isDetachedFrame = 
+      errorMessage.includes("Attempted to use detached Frame") ||
+      errorMessage.includes("detached Frame") ||
+      errorBody.includes("Attempted to use detached Frame") ||
+      errorBody.includes("detached Frame");
+
+    if (isDetachedFrame) {
+      console.warn("[WhatsApp Connect] Frame desconectado detectado. Tentando limpar sessão e reconectar.");
+      try {
+        const sessionNameRaw = await getCurrentUserSessionName();
+        if (sessionNameRaw) {
+          await wppConnectClient.disconnectSession(sessionNameRaw.trim());
+        }
+      } catch {
+        // Ignora erro ao limpar sessão
+      }
+      
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: false, message: "WhatsApp foi desconectado. Por favor, tente conectar novamente." },
+        { status: 200 }
+      );
+    }
     console.error("Erro ao conectar:", error);
 
     // Não retornar 500 para estados transitórios do WPPConnect; mas aqui é erro “real”
     return NextResponse.json<ApiConnectResponse>(
-      { ok: false, message: error instanceof Error ? error.message : "Erro ao iniciar conexão com WhatsApp" },
+      { ok: false, message: errorMessage },
       { status: 500 }
     );
   }

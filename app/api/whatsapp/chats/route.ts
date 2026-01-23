@@ -199,6 +199,25 @@ export async function GET() {
     return NextResponse.json({ chats: formattedChats }, { status: 200 });
   } catch (error: any) {
     const errorMessage = error instanceof Error ? error.message : "Erro ao buscar conversas";
+    const errorBody = error?.body || error?.message || "";
+
+    // Detecta erro de frame desconectado
+    const isDetachedFrame = 
+      errorMessage.includes("Attempted to use detached Frame") ||
+      errorMessage.includes("detached Frame") ||
+      errorBody.includes("Attempted to use detached Frame") ||
+      errorBody.includes("detached Frame");
+
+    if (isDetachedFrame) {
+      console.warn("[WhatsApp Chats] Frame desconectado detectado. Retornando lista vazia.");
+      return NextResponse.json(
+        {
+          chats: [],
+          message: "WhatsApp foi desconectado. Por favor, reconecte o WhatsApp para continuar.",
+        },
+        { status: 200 }
+      );
+    }
 
     // Se for erro de timeout/conexão com WPPConnect, devolve vazio (200) pra não quebrar UI
     if (

@@ -24,12 +24,19 @@ export async function GET() {
         const connectionState = status.connectionState || 'UNKNOWN';
         const isConnected = connectionState === 'CONNECTED';
 
-        // Se o servidor não está disponível, retorna status desconectado amigável
-        if (status.message?.includes('não está disponível') || status.connectionState === 'DISCONNECTED') {
+        // Detecta se foi desconectado (incluindo frame desconectado)
+        const isDisconnected = 
+            status.message?.includes('não está disponível') || 
+            status.message?.includes('desconectado') ||
+            status.message?.includes('foi desconectado') ||
+            status.connectionState === 'DISCONNECTED';
+
+        // Se o servidor não está disponível ou foi desconectado, retorna status desconectado amigável
+        if (isDisconnected) {
             return NextResponse.json({
                 connected: false,
                 status: 'disconnected',
-                message: status.message || 'Servidor WPPConnect não está disponível',
+                message: status.message || 'WhatsApp foi desconectado. Reconecte para continuar.',
             });
         }
 
@@ -68,13 +75,32 @@ export async function GET() {
                 : undefined,
             message: status.message,
         });
-    } catch (error) {
+    } catch (error: any) {
+        const errorMessage = error instanceof Error ? error.message : 'Erro ao verificar status';
+        const errorBody = error?.body || error?.message || '';
+        
+        // Detecta erro de frame desconectado
+        const isDetachedFrame = 
+            errorMessage.includes('Attempted to use detached Frame') ||
+            errorMessage.includes('detached Frame') ||
+            errorBody.includes('Attempted to use detached Frame') ||
+            errorBody.includes('detached Frame');
+
+        if (isDetachedFrame) {
+            console.warn('[WhatsApp Status] Frame desconectado detectado. Retornando status desconectado.');
+            return NextResponse.json({
+                connected: false,
+                status: 'disconnected',
+                message: 'WhatsApp foi desconectado. Por favor, reconecte o WhatsApp para continuar.',
+            });
+        }
+
         console.error('Erro ao verificar status:', error);
         return NextResponse.json(
             {
                 connected: false,
                 status: 'error',
-                message: error instanceof Error ? error.message : 'Erro ao verificar status',
+                message: errorMessage,
             },
             { status: 500 }
         );

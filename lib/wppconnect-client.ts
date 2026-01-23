@@ -108,6 +108,22 @@ function sanitizeSessionName(session: string) {
         (error?.name === "AggregateError" && error?.errors?.some((e: any) => e.code === "ECONNREFUSED"))
       );
     }
+
+    /**
+     * Detecta se o erro é relacionado a frame desconectado do Puppeteer
+     * Isso acontece quando o WhatsApp é desconectado pelo aplicativo
+     */
+    private isDetachedFrameError(error: any): boolean {
+      const errorMessage = error?.message || error?.error || "";
+      const errorBody = typeof error === "string" ? error : "";
+      
+      return (
+        errorMessage.includes("Attempted to use detached Frame") ||
+        errorMessage.includes("detached Frame") ||
+        errorBody.includes("Attempted to use detached Frame") ||
+        errorBody.includes("detached Frame")
+      );
+    }
   
     private connectionErrorMessage() {
       const baseUrl = this.baseUrl || WPPCONNECT_BASE_URL;
@@ -148,6 +164,18 @@ function sanitizeSessionName(session: string) {
   
         if (!response.ok) {
           const body = await response.text().catch(() => "");
+          
+          // Detecta erro de frame desconectado
+          if (this.isDetachedFrameError(body)) {
+            console.warn("[WPPConnect] Frame desconectado detectado. Sessão precisa ser recriada.");
+            return {
+              status: false,
+              connectionState: "DISCONNECTED",
+              message: "WhatsApp foi desconectado. Reconecte para continuar.",
+              session,
+            };
+          }
+          
           console.error("[WPPConnect getConnectionStatus] Failed", {
             url,
             status: response.status,
@@ -324,6 +352,13 @@ function sanitizeSessionName(session: string) {
   
         if (!response.ok) {
           const body = await response.text().catch(() => "");
+          
+          // Detecta erro de frame desconectado
+          if (this.isDetachedFrameError(body)) {
+            console.warn("[WPPConnect] Frame desconectado ao enviar mensagem. Sessão precisa ser recriada.");
+            throw new Error("WhatsApp foi desconectado. Por favor, reconecte o WhatsApp para continuar enviando mensagens.");
+          }
+          
           console.error("[WPPConnect sendMessage] Failed", {
             url,
             status: response.status,
@@ -364,6 +399,13 @@ function sanitizeSessionName(session: string) {
       
           if (!response.ok) {
             const body = await response.text().catch(() => "");
+            
+            // Detecta erro de frame desconectado
+            if (this.isDetachedFrameError(body)) {
+              console.warn("[WPPConnect] Frame desconectado ao buscar histórico. Sessão precisa ser recriada.");
+              throw new Error("WhatsApp foi desconectado. Por favor, reconecte o WhatsApp.");
+            }
+            
             console.error("[WPPConnect getChatHistory] Failed", { url, status: response.status, body });
             throw new Error(`HTTP error! status: ${response.status} body: ${body}`);
           }
@@ -483,12 +525,23 @@ function sanitizeSessionName(session: string) {
   
         if (!response.ok) {
           const body = await response.text().catch(() => "");
+          
+          // Detecta erro de frame desconectado
+          if (this.isDetachedFrameError(body)) {
+            console.warn("[WPPConnect] Frame desconectado ao buscar chats. Sessão precisa ser recriada.");
+            return {
+              status: false,
+              chats: [],
+              message: "WhatsApp foi desconectado. Por favor, reconecte o WhatsApp.",
+            };
+          }
+          
           console.error("[WPPConnect getAllChats] Failed", {
             url,
             status: response.status,
             body,
           });
-  
+
           return {
             status: false,
             chats: [],
@@ -503,10 +556,20 @@ function sanitizeSessionName(session: string) {
           message: data.message,
         };
       } catch (error: any) {
+        // Detecta erro de frame desconectado no catch também
+        if (this.isDetachedFrameError(error)) {
+          console.warn("[WPPConnect] Frame desconectado detectado no catch. Sessão precisa ser recriada.");
+          return {
+            status: false,
+            chats: [],
+            message: "WhatsApp foi desconectado. Por favor, reconecte o WhatsApp.",
+          };
+        }
+
         if (!this.isConnectionError(error)) {
           console.error("Erro ao obter chats:", error);
         }
-  
+
         if (this.isConnectionError(error)) {
           return {
             status: false,
@@ -514,7 +577,7 @@ function sanitizeSessionName(session: string) {
             message: this.connectionErrorMessage(),
           };
         }
-  
+
         return {
           status: false,
           chats: [],
