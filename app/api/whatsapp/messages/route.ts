@@ -45,9 +45,34 @@ export async function GET(req: Request) {
       );
     }
 
-    // Busca histórico
-    const history = await wppConnectClient.getChatHistory(chatId, amount, sessionName);
-    const msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
+    // ✅ Normaliza o chatId para garantir formato consistente
+    const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+    
+    // Busca histórico com timeout próprio para evitar esperas longas
+    let history: any;
+    let msgs: any[] = [];
+    
+    try {
+      // ✅ Usa Promise.race para timeout de 6 segundos (mais rápido que o do cliente)
+      history = await Promise.race([
+        wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName),
+        new Promise<any>((_, reject) =>
+          setTimeout(() => reject(new Error("API_TIMEOUT")), 6_000)
+        )
+      ]);
+      msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
+    } catch (error: any) {
+      // ✅ Se timeout, retorna vazio em vez de erro para não quebrar o polling
+      if (error?.message === "API_TIMEOUT" || error?.message?.includes("Timeout")) {
+        console.warn(`[API Messages] Timeout ao buscar histórico para ${normalizedChatId}. Retornando vazio.`);
+        return NextResponse.json({ 
+          messages: [], 
+          cursor: after || Date.now(), 
+          message: "Timeout ao buscar mensagens. Tentando novamente..." 
+        }, { status: 200 });
+      }
+      throw error;
+    }
 
     // Se backend retornar status=false, não quebra UI
     if ((history as any)?.status !== true || !Array.isArray(msgs)) {
@@ -60,7 +85,54 @@ export async function GET(req: Request) {
         return NextResponse.json({ messages: [], cursor: after || Date.now(), message: "WhatsApp ainda iniciando" }, { status: 200 });
       }
 
+      // ✅ Se for timeout, retorna vazio em vez de erro
+      if (historyMessage.includes("Timeout") || historyMessage.includes("timeout")) {
+        return NextResponse.json({ 
+          messages: [], 
+          cursor: after || Date.now(), 
+          message: "Timeout ao buscar mensagens. Tentando novamente..." 
+        }, { status: 200 });
+      }
+
       return NextResponse.json({ messages: [], cursor: after || Date.now(), message: historyMessage }, { status: 200 });
+    }
+
+    // ✅ IMPORTANTE: Filtra mensagens que pertencem ao chatId correto
+    // O WPPConnect pode retornar mensagens de outros chats, então filtramos aqui
+    const messagesForThisChat = msgs.filter((msg: any) => {
+      // Extrai o chatId da mensagem
+      const msgChatId = msg.chatId || msg.from || msg.to || '';
+      const msgChatIdStr = typeof msgChatId === 'string' 
+        ? msgChatId 
+        : (msgChatId?._serialized || msgChatId?.id || String(msgChatId));
+      
+      // Normaliza para comparação
+      const normalizedMsgChatId = msgChatIdStr.includes('@') 
+        ? msgChatIdStr 
+        : `${msgChatIdStr}@c.us`;
+      
+      // Se a mensagem não tem chatId explícito, tenta inferir de from/to
+      if (!msgChatIdStr || !msgChatIdStr.includes('@')) {
+        // Para mensagens recebidas, o chatId é o remetente (from)
+        // Para mensagens enviadas, o chatId é o destinatário (to)
+        const inferred = msg.fromMe ? msg.to : msg.from;
+        if (inferred) {
+          const inferredStr = String(inferred);
+          const normalizedInferred = inferredStr.includes('@') 
+            ? inferredStr 
+            : `${inferredStr}@c.us`;
+          return normalizedInferred === normalizedChatId;
+        }
+        // Se não conseguiu inferir e não tem chatId, assume que não pertence
+        return false;
+      }
+      
+      return normalizedMsgChatId === normalizedChatId;
+    });
+
+    // ✅ Log para debug (apenas em desenvolvimento)
+    if (process.env.NODE_ENV === 'development' && messagesForThisChat.length !== msgs.length) {
+      console.warn(`⚠️ [API Messages] Filtradas ${msgs.length - messagesForThisChat.length} mensagens que não pertencem ao chat ${normalizedChatId}`);
     }
 
     // ✅ Normaliza timestamp em ms (WPP costuma vir em segundos)
@@ -70,17 +142,42 @@ export async function GET(req: Request) {
     };
 
     // Ordena do mais antigo → mais novo (melhor para mesclar no front)
-    const sorted = [...msgs].sort((a, b) => toMs(a) - toMs(b));
+    const sorted = [...messagesForThisChat].sort((a, b) => toMs(a) - toMs(b));
 
-    // ✅ Filtra só o que veio depois do cursor
-    const filtered = after > 0 ? sorted.filter((m) => toMs(m) > after) : sorted;
+    // ✅ IMPORTANTE: Filtra apenas mensagens novas (depois do cursor)
+    // Se after > 0, significa que é polling e só queremos mensagens novas
+    // Se after = 0, é primeira carga e retorna todas
+    const filtered = after > 0 
+      ? sorted.filter((m) => {
+          const msgTime = toMs(m);
+          // Retorna apenas mensagens que são mais recentes que o cursor
+          return msgTime > after;
+        })
+      : sorted;
 
     // ✅ Cursor novo: timestamp (ms) da última mensagem que estamos retornando
+    // Se não há mensagens novas, mantém o cursor anterior
     const nextCursor =
-      filtered.length > 0 ? toMs(filtered[filtered.length - 1]) : (after || Date.now());
+      filtered.length > 0 
+        ? toMs(filtered[filtered.length - 1]) 
+        : (after || Date.now());
+
+    // ✅ Log para debug (apenas em desenvolvimento)
+    if (process.env.NODE_ENV === 'development' && after > 0) {
+      console.log(`[API Messages] Polling para ${normalizedChatId}:`, {
+        totalMessages: messagesForThisChat.length,
+        newMessages: filtered.length,
+        cursor: after,
+        nextCursor
+      });
+    }
 
     return NextResponse.json(
-      { messages: filtered, cursor: nextCursor },
+      { 
+        messages: filtered, 
+        cursor: nextCursor,
+        hasNewMessages: filtered.length > 0 // ✅ Flag para indicar se há mensagens novas
+      },
       { status: 200 }
     );
   } catch (error: any) {
@@ -173,9 +270,15 @@ export async function POST(req: Request) {
           return NextResponse.json({ error: "Erro ao processar imagem" }, { status: 500 });
         }
       } else if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
-        // Se já é uma URL HTTP, faz download e upload para Firebase Storage
+        // Se já é uma URL HTTP, faz download e upload para Firebase Storage (com timeout)
         try {
-          const response = await fetch(fileUrl);
+          const response = await Promise.race([
+            fetch(fileUrl),
+            new Promise<Response>((_, reject) =>
+              setTimeout(() => reject(new Error("FETCH_TIMEOUT")), 10000)
+            ),
+          ]);
+          
           if (!response.ok) {
             throw new Error(`Erro ao fazer download: ${response.statusText}`);
           }
@@ -191,19 +294,28 @@ export async function POST(req: Request) {
           const storagePath = `whatsapp-images/${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
 
           const gcsFile = bucket.file(storagePath);
-          await gcsFile.save(buffer, {
-            contentType,
-            public: true,
-            resumable: false,
-          });
+          await Promise.race([
+            gcsFile.save(buffer, {
+              contentType,
+              public: true,
+              resumable: false,
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("UPLOAD_TIMEOUT")), 10000)
+            ),
+          ]);
 
           const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
           imagePath = publicUrl;
           uploadedImageUrl = publicUrl;
           finalFileUrl = publicUrl;
           finalMimeType = contentType;
-        } catch (uploadError) {
+        } catch (uploadError: any) {
           console.error("Erro ao fazer upload da imagem HTTP para Firebase:", uploadError);
+          // Se timeout, usa URL original
+          if (uploadError.message?.includes("TIMEOUT")) {
+            console.warn("Timeout no upload, usando URL original");
+          }
           finalFileUrl = fileUrl;
           finalMimeType = "image/jpeg";
         }
@@ -304,11 +416,27 @@ export async function POST(req: Request) {
         sessionName
       );
     } else {
-      // Envia texto simples
+      // Envia texto simples (com timeout)
       if (!message) {
         return NextResponse.json({ error: "message é obrigatório para envio de texto" }, { status: 400 });
       }
-      result = await wppConnectClient.sendMessage(targetId, message, sessionName);
+      
+      try {
+        result = await Promise.race([
+          wppConnectClient.sendMessage(targetId, message, sessionName),
+          new Promise<any>((_, reject) =>
+            setTimeout(() => reject(new Error("SEND_TIMEOUT")), 15000)
+          ),
+        ]);
+      } catch (sendError: any) {
+        if (sendError.message === "SEND_TIMEOUT") {
+          return NextResponse.json(
+            { error: "Timeout ao enviar mensagem. Tente novamente." },
+            { status: 504 }
+          );
+        }
+        throw sendError;
+      }
     }
 
     if (result?.status) {
@@ -318,37 +446,46 @@ export async function POST(req: Request) {
         typeof messageId === "string" &&
         (messageId.includes("not found") || messageId.includes("não encontrada"));
 
-      // Salva no banco se tiver arquivo/imagem
+      // Salva no banco se tiver arquivo/imagem (em background para não bloquear resposta)
       const userId = await getCurrentUserId();
       const fileUrlToSave = finalFileUrl || uploadedFileUrl || uploadedImageUrl;
 
       if (userId && fileUrlToSave && (type === "file" || type === "image")) {
-        try {
-          const finalFilename = filename || (type === "image" ? "imagem.jpg" : "arquivo");
-          const mimeTypeToSave =
-            finalMimeType ||
-            (type === "image"
-              ? "image/jpeg"
-              : filename?.endsWith(".pdf")
-              ? "application/pdf"
-              : "application/octet-stream");
+        // Processa salvamento em background (não bloqueia resposta)
+        (async () => {
+          try {
+            const finalFilename = filename || (type === "image" ? "imagem.jpg" : "arquivo");
+            const mimeTypeToSave =
+              finalMimeType ||
+              (type === "image"
+                ? "image/jpeg"
+                : filename?.endsWith(".pdf")
+                ? "application/pdf"
+                : "application/octet-stream");
 
-          const messageIdToSave = isMessageNotFoundError || typeof messageId !== "string" ? null : messageId;
+            const messageIdToSave = isMessageNotFoundError || typeof messageId !== "string" ? null : messageId;
 
-          await prisma.chatFile.create({
-            data: {
-              userId,
-              chatId: targetId,
-              messageId: messageIdToSave,
-              fileUrl: fileUrlToSave,
-              filename: finalFilename,
-              mimeType: mimeTypeToSave,
-              fileSize: null,
-            },
-          });
-        } catch (dbError) {
-          console.error("❌ Erro ao salvar arquivo no banco:", dbError);
-        }
+            await Promise.race([
+              prisma.chatFile.create({
+                data: {
+                  userId,
+                  chatId: targetId,
+                  messageId: messageIdToSave,
+                  fileUrl: fileUrlToSave,
+                  filename: finalFilename,
+                  mimeType: mimeTypeToSave,
+                  fileSize: null,
+                },
+              }),
+              new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("DB_TIMEOUT")), 3000)
+              ),
+            ]);
+          } catch (dbError) {
+            console.error("❌ Erro ao salvar arquivo no banco:", dbError);
+            // Não bloqueia a resposta mesmo se falhar
+          }
+        })();
       }
 
       if (isMessageNotFoundError) {

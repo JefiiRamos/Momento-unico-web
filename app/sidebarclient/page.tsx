@@ -76,6 +76,13 @@ export default function Sidebarclient() {
                     <Download size={18} /> Arquivos Finais
                 </Link>
 
+                <Link
+                    href="/solicitacoes"
+                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
+                >
+                    <FileText size={18} /> Solicitações
+                </Link>
+
                 <NotificationLink />
 
                 {/* <Link

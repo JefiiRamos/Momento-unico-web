@@ -165,155 +165,205 @@ export async function POST(req: Request) {
     
     console.log(`💬 Processando mensagem de ${chatId}: "${text.substring(0, 50)}..."`);
 
-    // 3) Checar se IA está habilitada para esse chat
-    // Normaliza o chatId para garantir formato consistente
-    const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
-    
-    console.log(`🔍 Buscando configuração IA para chatId: ${normalizedChatId} (original: ${chatId})`);
-    
-    // Tenta buscar com o chatId normalizado primeiro
-    let settings = await prisma.whatsAppChatSettings.findUnique({
-      where: { chatId: normalizedChatId },
-    });
-    
-    // Se não encontrou, tenta com o formato original
-    if (!settings && chatId !== normalizedChatId) {
-      settings = await prisma.whatsAppChatSettings.findUnique({
-        where: { chatId },
-      });
-    }
-    
-    // Se ainda não encontrou, tenta variações
-    if (!settings) {
-      const variations = [
-        chatId.replace(/@[^@]+$/, ''), // Sem sufixo
-        chatId.includes('@c.us') ? chatId : `${chatId}@c.us`, // Com @c.us
-      ];
-      
-      for (const variant of variations) {
-        if (variant && variant !== chatId && variant !== normalizedChatId) {
-          settings = await prisma.whatsAppChatSettings.findUnique({
-            where: { chatId: variant },
-          });
-          if (settings) {
-            console.log(`✅ Encontrado com variação: ${variant}`);
-            // Atualiza para o formato normalizado
-            await prisma.whatsAppChatSettings.update({
-              where: { chatId: variant },
-              data: { chatId: normalizedChatId },
-            });
-            settings.chatId = normalizedChatId;
-            break;
-          }
+    // ✅ IMPORTANTE: Responde imediatamente para evitar timeout do webhook
+    // O processamento continua em background
+    const processMessage = async () => {
+      try {
+        // 3) Checar se IA está habilitada para esse chat
+        // Normaliza o chatId para garantir formato consistente
+        const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+        
+        console.log(`🔍 Buscando configuração IA para chatId: ${normalizedChatId} (original: ${chatId})`);
+        
+        // Tenta buscar com o chatId normalizado primeiro (com timeout)
+        let settings = await Promise.race([
+          prisma.whatsAppChatSettings.findUnique({
+            where: { chatId: normalizedChatId },
+          }),
+          new Promise<any>((_, reject) =>
+            setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
+          ),
+        ]).catch(() => null);
+        
+        // Se não encontrou, tenta com o formato original (com timeout)
+        if (!settings && chatId !== normalizedChatId) {
+          settings = await Promise.race([
+            prisma.whatsAppChatSettings.findUnique({
+              where: { chatId },
+            }),
+            new Promise<any>((_, reject) =>
+              setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
+            ),
+          ]).catch(() => null);
         }
-      }
-    }
-    
-    if (!settings) {
-      console.log(`⚠️ Nenhuma configuração encontrada para chatId: ${chatId} (normalizado: ${normalizedChatId})`);
-      console.log(`💡 Dica: Ative a IA para este chat usando o botão IA:ON`);
-      return NextResponse.json({ ok: true, skipped: "ai_off", chatId: normalizedChatId });
-    }
-    
-    if (!settings.aiEnabled) {
-      console.log(`⚠️ IA desabilitada para chatId: ${normalizedChatId}`);
-      return NextResponse.json({ ok: true, skipped: "ai_off", chatId: normalizedChatId });
-    }
-    
-    console.log(`✅ IA habilitada para chatId: ${normalizedChatId}, gerando resposta...`);
-
-    // 4) Idempotência
-    const already = await prisma.whatsAppAiReplyLog.findUnique({
-      where: { messageId },
-    });
-    if (already) {
-      console.log(`⏭️ Mensagem ${messageId} já foi respondida anteriormente`);
-      return NextResponse.json({ ok: true, skipped: "already_replied" });
-    }
-    
-    console.log(`🤖 Gerando resposta da IA para: "${text.substring(0, 50)}..."`);
-
-    // 5) Buscar histórico recente para dar contexto à IA
-    // Usa o chatId normalizado para buscar histórico
-    const chatIdForHistory = normalizedChatId || chatId;
-    let messageHistory: Array<{ role: "user" | "assistant"; content: string; timestamp?: number }> = [];
-    try {
-      const history = await wppConnectClient.getChatHistory(chatIdForHistory, 20, sessionName);
-      const msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
-      
-      if (Array.isArray(msgs) && msgs.length > 0) {
-        // Processa mensagens do histórico (últimas 15 para contexto)
-        const recentMsgs = msgs.slice(-15);
-        for (const msg of recentMsgs) {
-          const msgText = (msg?.body || msg?.text || msg?.caption || "").toString().trim();
-          const msgTimestamp = msg?.timestamp || msg?.t || 0;
-          const isFromMe = msg?.fromMe || msg?.isFromMe || false;
-          
-          if (msgText && msgTimestamp) {
-            messageHistory.push({
-              role: isFromMe ? "assistant" : "user",
-              content: msgText,
-              timestamp: typeof msgTimestamp === "number" ? msgTimestamp * 1000 : msgTimestamp,
-            });
+        
+        // Se ainda não encontrou, tenta apenas uma variação (otimizado)
+        if (!settings) {
+          const variant = chatId.includes('@c.us') ? chatId : `${chatId}@c.us`;
+          if (variant !== chatId && variant !== normalizedChatId) {
+            settings = await Promise.race([
+              prisma.whatsAppChatSettings.findUnique({
+                where: { chatId: variant },
+              }),
+              new Promise<any>((_, reject) =>
+                setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
+              ),
+            ]).catch(() => null);
+            
+            if (settings) {
+              console.log(`✅ Encontrado com variação: ${variant}`);
+              // Atualiza para o formato normalizado (sem await para não bloquear)
+              prisma.whatsAppChatSettings.update({
+                where: { chatId: variant },
+                data: { chatId: normalizedChatId },
+              }).catch(() => {}); // Ignora erro de atualização
+              settings.chatId = normalizedChatId;
+            }
           }
         }
         
-        console.log(`📚 Histórico carregado: ${messageHistory.length} mensagens para contexto`);
-      }
-    } catch (error: any) {
-      console.warn("⚠️ Erro ao buscar histórico (continuando sem contexto):", error.message);
-      // Continua sem histórico se houver erro
-    }
+        if (!settings) {
+          console.log(`⚠️ Nenhuma configuração encontrada para chatId: ${chatId} (normalizado: ${normalizedChatId})`);
+          console.log(`💡 Dica: Ative a IA para este chat usando o botão IA:ON`);
+          return; // Retorna do processamento
+        }
+        
+        if (!settings.aiEnabled) {
+          console.log(`⚠️ IA desabilitada para chatId: ${normalizedChatId}`);
+          return; // Retorna do processamento
+        }
 
-    // 6) Gerar resposta via IA (com timeout para resposta rápida)
-    const startTime = Date.now();
-    const { generateAiReply } = await import("@/lib/ai");
+        console.log(`✅ IA habilitada para chatId: ${normalizedChatId}, gerando resposta...`);
+
+        // 4) Idempotência (com timeout)
+        const already = await Promise.race([
+          prisma.whatsAppAiReplyLog.findUnique({
+            where: { messageId },
+          }),
+          new Promise<any>((_, reject) =>
+            setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
+          ),
+        ]).catch(() => null);
+        
+        if (already) {
+          console.log(`⏭️ Mensagem ${messageId} já foi respondida anteriormente`);
+          return; // Retorna do processamento, não da função principal
+        }
     
-    let replyRaw: string;
-    try {
-      // Timeout de 10 segundos para gerar resposta (aumentado para respostas mais completas)
-      replyRaw = await Promise.race([
-        generateAiReply({
-          chatId,
-          userMessage: text,
-          messageHistory,
-        }),
-        new Promise<string>((_, reject) =>
-          setTimeout(() => reject(new Error("TIMEOUT")), 10000)
-        ),
-      ]);
-    } catch (error: any) {
-      // Se timeout ou erro, usa resposta padrão rápida
-      console.warn("IA timeout ou erro, usando resposta padrão:", error.message);
-      replyRaw = "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
-    }
+        console.log(`🤖 Gerando resposta da IA para: "${text.substring(0, 50)}..."`);
 
-    const reply =
-      (replyRaw || "").trim() ||
-      "Entendi. Você pode me passar mais detalhes para eu te ajudar?";
+        // 5) Buscar histórico recente para dar contexto à IA
+        // Usa o chatId normalizado para buscar histórico
+        const chatIdForHistory = normalizedChatId || chatId;
+        let messageHistory: Array<{ role: "user" | "assistant"; content: string; timestamp?: number }> = [];
+        try {
+          // Timeout reduzido para histórico (5 segundos)
+          const history = await Promise.race([
+            wppConnectClient.getChatHistory(chatIdForHistory, 20, sessionName),
+            new Promise<any>((_, reject) =>
+              setTimeout(() => reject(new Error("HISTORY_TIMEOUT")), 5000)
+            ),
+          ]);
+          const msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
+          
+          if (Array.isArray(msgs) && msgs.length > 0) {
+            // Processa mensagens do histórico (últimas 15 para contexto)
+            const recentMsgs = msgs.slice(-15);
+            for (const msg of recentMsgs) {
+              const msgText = (msg?.body || msg?.text || msg?.caption || "").toString().trim();
+              const msgTimestamp = msg?.timestamp || msg?.t || 0;
+              const isFromMe = msg?.fromMe || msg?.isFromMe || false;
+              
+              if (msgText && msgTimestamp) {
+                messageHistory.push({
+                  role: isFromMe ? "assistant" : "user",
+                  content: msgText,
+                  timestamp: typeof msgTimestamp === "number" ? msgTimestamp * 1000 : msgTimestamp,
+                });
+              }
+            }
+            
+            console.log(`📚 Histórico carregado: ${messageHistory.length} mensagens para contexto`);
+          }
+        } catch (error: any) {
+          console.warn("⚠️ Erro ao buscar histórico (continuando sem contexto):", error.message);
+          // Continua sem histórico se houver erro
+        }
 
-    const aiResponseTime = Date.now() - startTime;
-    console.log(`⏱️ Tempo de resposta da IA: ${aiResponseTime}ms`);
+        // 6) Gerar resposta via IA (com timeout reduzido para resposta mais rápida)
+        const startTime = Date.now();
+        const { generateAiReply } = await import("@/lib/ai");
+        
+        let replyRaw: string;
+        try {
+          // Timeout reduzido para 5 segundos (antes era 10)
+          replyRaw = await Promise.race([
+            generateAiReply({
+              chatId,
+              userMessage: text,
+              messageHistory,
+            }),
+            new Promise<string>((_, reject) =>
+              setTimeout(() => reject(new Error("TIMEOUT")), 5000)
+            ),
+          ]);
+        } catch (error: any) {
+          // Se timeout ou erro, usa resposta padrão rápida
+          console.warn("IA timeout ou erro, usando resposta padrão:", error.message);
+          replyRaw = "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+        }
 
-    // 7) Enviar resposta
-    // ✅ IMPORTANTE: manda o chatId completo. Seu WPPConnect aceita telnumber com '@'
-    // Usa o chatId normalizado para garantir consistência
-    const chatIdToSend = normalizedChatId || chatId;
-    console.log(`📤 Enviando resposta para ${chatIdToSend}: "${reply.substring(0, 50)}..."`);
-    await wppConnectClient.sendMessage(chatIdToSend, reply, sessionName);
-    console.log(`✅ Resposta enviada com sucesso para ${chatIdToSend}!`);
+        const reply =
+          (replyRaw || "").trim() ||
+          "Entendi. Você pode me passar mais detalhes para eu te ajudar?";
 
-    // 8) Registrar log (usa chatId normalizado)
-    await prisma.whatsAppAiReplyLog.create({
-      data: { messageId, chatId: chatIdToSend, repliedAt: new Date() },
+        const aiResponseTime = Date.now() - startTime;
+        console.log(`⏱️ Tempo de resposta da IA: ${aiResponseTime}ms`);
+
+        // 7) Enviar resposta (com timeout)
+        // ✅ IMPORTANTE: manda o chatId completo. Seu WPPConnect aceita telnumber com '@'
+        // Usa o chatId normalizado para garantir consistência
+        const chatIdToSend = normalizedChatId || chatId;
+        console.log(`📤 Enviando resposta para ${chatIdToSend}: "${reply.substring(0, 50)}..."`);
+        
+        try {
+          await Promise.race([
+            wppConnectClient.sendMessage(chatIdToSend, reply, sessionName),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("SEND_TIMEOUT")), 8000)
+            ),
+          ]);
+          console.log(`✅ Resposta enviada com sucesso para ${chatIdToSend}!`);
+        } catch (sendError: any) {
+          console.error(`❌ Erro ao enviar mensagem:`, sendError.message);
+          // Não bloqueia o log mesmo se falhar o envio
+        }
+
+        // 8) Registrar log (usa chatId normalizado) - sem await para não bloquear
+        prisma.whatsAppAiReplyLog.create({
+          data: { messageId, chatId: chatIdToSend, repliedAt: new Date() },
+        }).catch((err) => {
+          console.error("Erro ao salvar log (não crítico):", err);
+        });
+
+        console.log(`✅ Processamento completo para mensagem ${messageId}`);
+      } catch (processError: any) {
+        console.error("❌ Erro no processamento em background:", processError);
+        // Não re-lança o erro, apenas loga
+      }
+    };
+
+    // Inicia processamento em background (não espera)
+    processMessage().catch((err) => {
+      console.error("Erro ao iniciar processamento em background:", err);
     });
 
+    // Responde imediatamente (202 Accepted)
     return NextResponse.json({ 
       ok: true, 
-      chatId,
-      messageId,
-      replyLength: reply.length 
-    });
+      accepted: true,
+      message: "Mensagem recebida e sendo processada"
+    }, { status: 202 });
   } catch (e: any) {
     if (e?.message === "UNAUTHORIZED") {
       return NextResponse.json({ ok: false, error: "Não autorizado" }, { status: 401 });

@@ -546,6 +546,8 @@ function ChatContent() {
     const isLoadingMessagesRef = useRef<boolean>(false);
     const consecutiveErrorsRef = useRef<number>(0); // Contador de erros consecutivos
     const currentPollingIntervalRef = useRef<number>(2000); // Intervalo dinâmico de polling
+    const lastInboundMessageTimeRef = useRef<number>(0); // Timestamp da última mensagem recebida (não enviada por você)
+    const fastPollingTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timeout para polling rápido após mensagem recebida
 
     useEffect(() => {
         if (status === 'loading') return;
@@ -586,24 +588,78 @@ function ChatContent() {
                 clearInterval(messagesPollingIntervalRef.current);
             }
 
+            // ✅ IMPORTANTE: Limpa as mensagens imediatamente ao trocar de chat
+            // Isso evita que mensagens do chat anterior apareçam enquanto carrega o novo
+            setMessages([]);
+
             // Reset das referências quando muda de conversa
             lastMessageCountRef.current = 0;
             lastMessageTimestampRef.current = null;
+            
+            // Limpa o cursor do chat anterior
+            const prevChatId = Object.keys(lastCursorByChatRef.current)[0];
+            if (prevChatId) {
+                delete lastCursorByChatRef.current[prevChatId];
+            }
 
             // Carrega mensagens inicialmente
             loadMessages(selectedConversation);
 
-            // Polling mais frequente para atualizar mensagens em tempo real (2 segundos)
-            messagesPollingIntervalRef.current = setInterval(() => {
-                if (!isLoadingMessagesRef.current && selectedConversation) {
-                    loadMessages(selectedConversation, true); // true = polling mode
+            // ✅ Polling ULTRA-RÁPIDO para atualização em tempo real (400ms)
+            // Similar ao WhatsApp, verifica novas mensagens constantemente
+            let lastPollTime = 0;
+            const pollMessages = () => {
+                const now = Date.now();
+                // ✅ Evita polling muito frequente (mínimo 200ms entre requisições)
+                if (now - lastPollTime < 200) {
+                    return;
                 }
-            }, 1000);
+                lastPollTime = now;
+                
+                if (selectedConversation) {
+                    const currentChat = selectedConversation;
+                    // ✅ Não bloqueia - permite polling contínuo mesmo se houver requisição em andamento
+                    loadMessages(currentChat, true).catch((err) => {
+                        // Log silencioso para não poluir o console
+                        if (process.env.NODE_ENV === 'development') {
+                            console.warn('Erro no polling de mensagens (continuando):', err);
+                        }
+                    });
+                }
+            };
+
+            // ✅ Polling base: 400ms para verificação constante e em tempo real
+            messagesPollingIntervalRef.current = setInterval(pollMessages, 400);
+            
+            // ✅ Polling adicional ULTRA-RÁPIDO quando há atividade recente
+            // Verifica a cada 200ms se houve mensagem recebida nos últimos 20 segundos
+            const fastPollingCheck = setInterval(() => {
+                const now = Date.now();
+                const timeSinceLastInbound = now - lastInboundMessageTimeRef.current;
+                
+                // Se houve mensagem recebida nos últimos 20 segundos, faz polling extra
+                if (timeSinceLastInbound < 20000 && selectedConversation) {
+                    pollMessages();
+                }
+            }, 200);
+            
+            // Armazena referência para limpeza
+            (messagesPollingIntervalRef as any).fastCheck = fastPollingCheck;
+        } else {
+            // Se não há conversa selecionada, limpa as mensagens
+            setMessages([]);
         }
 
         return () => {
             if (messagesPollingIntervalRef.current) {
                 clearInterval(messagesPollingIntervalRef.current);
+            }
+            // Limpa polling rápido adicional
+            if ((messagesPollingIntervalRef as any).fastCheck) {
+                clearInterval((messagesPollingIntervalRef as any).fastCheck);
+            }
+            if (fastPollingTimeoutRef.current) {
+                clearTimeout(fastPollingTimeoutRef.current);
             }
         };
     }, [selectedConversation]);
@@ -841,34 +897,99 @@ function ChatContent() {
     };
 
     const loadMessages = async (conversationId: string, isPolling: boolean = false) => {
-        // Evita múltiplas requisições simultâneas
-        if (isLoadingMessagesRef.current) return;
+        // ✅ Em modo polling, permite requisições mais frequentes
+        // Apenas bloqueia primeira carga se já estiver carregando
+        if (isLoadingMessagesRef.current && !isPolling) return;
+        
+        // ✅ Em polling, permite requisições paralelas para atualização mais rápida
+        // Não bloqueia completamente - permite que múltiplas requisições aconteçam
+        // Isso garante que mesmo se uma estiver lenta, a próxima já começa
+        if (isPolling) {
+            // Em polling, não bloqueia - permite verificação constante
+            // O servidor e a API lidam com requisições concorrentes
+        } else {
+            // Apenas em primeira carga bloqueia completamente
+            if (isLoadingMessagesRef.current) return;
+        }
         
         try {
-            isLoadingMessagesRef.current = true;
+            // ✅ Marca como carregando apenas em primeira carga ou se não estiver carregando
+            if (!isPolling || !isLoadingMessagesRef.current) {
+                isLoadingMessagesRef.current = true;
+            }
+            
+            // ✅ IMPORTANTE: Verifica se o chat ainda está selecionado antes de processar
+            // Isso evita que mensagens de um chat antigo sobrescrevam as do chat atual
+            if (selectedConversation !== conversationId && !isPolling) {
+                console.log(`⚠️ Chat mudou durante o carregamento. Ignorando resposta para ${conversationId}`);
+                return;
+            }
             
             // Busca mensagens do chat via API
             const conv = conversations.find((c) => c.id === conversationId);
-            if (!conv) return;
+            if (!conv) {
+                // Se não encontrou a conversa, limpa mensagens
+                if (!isPolling) {
+                    setMessages([]);
+                }
+                return;
+            }
 
             // O conversationId já é o chatId (ex: 5511999999999@c.us)
             const chatId = conv.participantId;
             
-            const cursor = lastCursorByChatRef.current[chatId] || 0;
+            // ✅ IMPORTANTE: Normaliza o chatId para garantir formato consistente
+            // Garante que sempre tenha @c.us, @g.us ou @lid no final
+            const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+            
+            // ✅ IMPORTANTE: Se não está em polling, reseta o cursor para garantir carga completa
+            if (!isPolling) {
+                lastCursorByChatRef.current[normalizedChatId] = 0;
+                // Limpa cursor do chat antigo se houver
+                Object.keys(lastCursorByChatRef.current).forEach(key => {
+                    if (key !== normalizedChatId) {
+                        delete lastCursorByChatRef.current[key];
+                    }
+                });
+            }
+            
+            const cursor = lastCursorByChatRef.current[normalizedChatId] || 0;
+            // ✅ IMPORTANTE: Em modo polling, usa cursor para buscar APENAS mensagens novas
+            // Isso é muito mais eficiente e reduz carga no servidor
             const afterParam = isPolling && cursor > 0 ? `&after=${cursor}` : "";
+            
+            // ✅ Log para debug (apenas em desenvolvimento)
+            if (process.env.NODE_ENV === 'development' && isPolling) {
+                console.log(`📨 Polling mensagens para chat:`, {
+                    conversationId,
+                    normalizedChatId,
+                    cursor,
+                    willFetchNewOnly: cursor > 0
+                });
+            }
+            
             const res = await fetch(
-              `/api/whatsapp/messages?chatId=${encodeURIComponent(chatId)}&amount=50${afterParam}`
+              `/api/whatsapp/messages?chatId=${encodeURIComponent(normalizedChatId)}&amount=50${afterParam}`
             );
             if (res.ok) {
                 const data = await res.json();
+                
+                // ✅ IMPORTANTE: Verifica novamente se o chat ainda está selecionado após a requisição
+                // Isso evita que mensagens de um chat antigo sejam exibidas após trocar de chat
+                if (selectedConversation !== conversationId && !isPolling) {
+                    console.log(`⚠️ Chat mudou durante o processamento. Ignorando mensagens para ${conversationId}`);
+                    return;
+                }
 
                 if (isPolling && (!data.messages || data.messages.length === 0)) {
                     return new Map(); // nada novo
                 }
 
+                // ✅ IMPORTANTE: Atualiza cursor sempre que receber resposta da API
+                // Isso garante que a próxima verificação busque apenas mensagens novas
                 if (data?.cursor && typeof data.cursor === "number") {
-                    lastCursorByChatRef.current[chatId] = data.cursor;
-                  }
+                    lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                }
                 
                 // Primeiro, coleta todos os messageIds de imagens
                 const imageMessageIds: string[] = [];
@@ -906,8 +1027,44 @@ function ChatContent() {
                 // Busca imagens do banco de dados
                 const dbImages = await fetchImagesFromDatabase(imageMessageIds);
                 
+                // ✅ IMPORTANTE: Filtra mensagens que pertencem ao chat correto
+                // Verifica se a mensagem pertence ao chatId correto (pode haver mensagens de outros chats)
+                const messagesForThisChat = (data.messages || []).filter((msg: any) => {
+                    // Extrai o chatId da mensagem
+                    const msgChatId = msg.chatId || msg.from || msg.to || '';
+                    const msgChatIdStr = typeof msgChatId === 'string' 
+                        ? msgChatId 
+                        : (msgChatId?._serialized || msgChatId?.id || String(msgChatId));
+                    
+                    // Normaliza para comparação
+                    const normalizedMsgChatId = msgChatIdStr.includes('@') 
+                        ? msgChatIdStr 
+                        : `${msgChatIdStr}@c.us`;
+                    
+                    // Se a mensagem não tem chatId explícito, tenta inferir de from/to
+                    if (!msgChatIdStr || !msgChatIdStr.includes('@')) {
+                        // Para mensagens recebidas, o chatId é o remetente (from)
+                        // Para mensagens enviadas, o chatId é o destinatário (to)
+                        const inferred = msg.fromMe ? msg.to : msg.from;
+                        if (inferred) {
+                            const inferredStr = String(inferred);
+                            const normalizedInferred = inferredStr.includes('@') 
+                                ? inferredStr 
+                                : `${inferredStr}@c.us`;
+                            return normalizedInferred === normalizedChatId;
+                        }
+                    }
+                    
+                    return normalizedMsgChatId === normalizedChatId;
+                });
+                
+                // ✅ Log para debug (apenas em desenvolvimento)
+                if (process.env.NODE_ENV === 'development' && messagesForThisChat.length !== (data.messages || []).length) {
+                    console.warn(`⚠️ Filtradas ${(data.messages || []).length - messagesForThisChat.length} mensagens que não pertencem ao chat ${normalizedChatId}`);
+                }
+                
                 // Transforma as mensagens do formato wppconnect para o formato esperado
-                const formattedMessages: Message[] = (data.messages || []).map((msg: any) => {
+                const formattedMessages: Message[] = messagesForThisChat.map((msg: any) => {
                     const body = msg.body || '';
                     const caption = msg.caption || '';
                     
@@ -1070,32 +1227,143 @@ function ChatContent() {
                 
                 // Se estiver em modo polling, só atualiza se houver novas mensagens
                 if (isPolling) {
+                    // ✅ Verifica se o chat ainda está selecionado antes de atualizar
+                    if (selectedConversation !== conversationId) {
+                        if (process.env.NODE_ENV === 'development') {
+                            console.log(`⚠️ Chat mudou durante polling. Ignorando atualização para ${conversationId}`);
+                        }
+                        return;
+                    }
+                    
+                    // ✅ VERIFICAÇÃO RÁPIDA: Se a API indicou que não há mensagens novas, retorna imediatamente
+                    // Isso evita processamento desnecessário
+                    if (data.hasNewMessages === false || (formattedMessages.length === 0 && data.cursor)) {
+                        // Atualiza apenas o cursor para próxima verificação
+                        if (data.cursor) {
+                            lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                        }
+                        return; // Não há mensagens novas, não atualiza o estado
+                    }
+                    
                     setMessages((prev) => {
+                      // ✅ Verifica novamente antes de fazer merge
+                      if (selectedConversation !== conversationId) {
+                          return prev;
+                      }
+                      
+                      // ✅ Detecção otimizada de novas mensagens
+                      // Cria um Set com IDs e timestamps das mensagens existentes para busca O(1)
                       const prevIds = new Set(prev.map((m) => m.id));
-                      const onlyNew = formattedMessages.filter((m) => !prevIds.has(m.id));
+                      const prevTimestamps = new Set(prev.map((m) => m.timestamp.getTime()));
+                      
+                      // Filtra mensagens que são realmente novas
+                      // Uma mensagem é nova se:
+                      // 1. Não tem o ID nas mensagens anteriores
+                      // 2. E não tem o timestamp nas mensagens anteriores (evita duplicatas)
+                      const onlyNew = formattedMessages.filter((m) => {
+                          const msgId = m.id;
+                          const msgTimestamp = m.timestamp.getTime();
+                          return !prevIds.has(msgId) && !prevTimestamps.has(msgTimestamp);
+                      });
                   
-                      if (onlyNew.length === 0) return prev;
+                      // ✅ Se não há mensagens novas, retorna o estado anterior SEM fazer merge
+                      // Isso é crucial para performance e evita re-renders desnecessários
+                      if (onlyNew.length === 0) {
+                          // Atualiza cursor mesmo sem mensagens novas para próxima verificação
+                          if (data.cursor) {
+                              lastCursorByChatRef.current[normalizedChatId] = data.cursor;
+                          }
+                          return prev;
+                      }
                   
+                      // ✅ IMPORTANTE: Detecta mensagens recebidas (não enviadas por você) para ativar polling rápido
+                      // Isso é crucial para pegar respostas da IA em tempo real
+                      const receivedMessages = onlyNew.filter((m) => {
+                          // Mensagem recebida = não foi enviada por você (senderId diferente do seu)
+                          const currentUserId = parseInt(session?.user?.id || '0');
+                          return m.senderId !== currentUserId;
+                      });
+                      
+                      if (receivedMessages.length > 0) {
+                          // ✅ Ativa polling rápido quando detecta mensagem recebida
+                          // Isso garante que a resposta da IA apareça rapidamente
+                          const now = Date.now();
+                          lastInboundMessageTimeRef.current = now;
+                          
+                          // Força uma atualização rápida após 500ms para pegar resposta da IA
+                          if (fastPollingTimeoutRef.current) {
+                              clearTimeout(fastPollingTimeoutRef.current);
+                          }
+                          
+                          // ✅ Polling ULTRA-AGESSIVO após mensagem recebida: 200ms, 400ms, 600ms, 1s, 2s
+                          // Isso garante que a resposta da IA apareça quase instantaneamente
+                          const fastPollingTimes = [200, 400, 600, 1000, 2000];
+                          fastPollingTimes.forEach((delay) => {
+                              setTimeout(() => {
+                                  if (selectedConversation === conversationId) {
+                                      // Não verifica isLoadingMessagesRef aqui - força atualização
+                                      loadMessages(selectedConversation, true).catch(() => {
+                                          // Ignora erros silenciosamente
+                                      });
+                                  }
+                              }, delay);
+                          });
+                      }
+                  
+                      // ✅ Merge inteligente: combina mensagens antigas e novas, ordena por timestamp
                       const merged = [...prev, ...onlyNew].sort(
                         (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
                       );
                   
-                      // scroll automático se o usuário estiver no final
-                      if (isUserAtBottomRef.current) {
-                        setTimeout(() => scrollToBottom(), 50);
+                      // ✅ Remove duplicatas por ID (caso haja alguma)
+                      const uniqueMessages = merged.filter((msg, index, self) => 
+                          index === self.findIndex((m) => m.id === msg.id)
+                      );
+                  
+                      // ✅ Atualiza cursor para próxima verificação
+                      if (data.cursor) {
+                          lastCursorByChatRef.current[normalizedChatId] = data.cursor;
                       }
                   
-                      return merged;
+                      // ✅ Scroll automático se o usuário estiver no final E houver novas mensagens
+                      if (isUserAtBottomRef.current && onlyNew.length > 0) {
+                        // Usa requestAnimationFrame para scroll mais suave e imediato
+                        requestAnimationFrame(() => {
+                            setTimeout(() => scrollToBottom(), 50); // Reduzido para 50ms para resposta mais rápida
+                        });
+                      }
+                  
+                      // ✅ Log para debug (apenas em desenvolvimento)
+                      if (process.env.NODE_ENV === 'development') {
+                          console.log(`✅ ${onlyNew.length} nova(s) mensagem(ns) adicionada(s) ao chat ${conversationId}`);
+                      }
+                  
+                      return uniqueMessages;
                     });
                   
                     return;
                   }
                    else {
                     // Primeira carga ou recarga manual - sempre atualiza
-                    setMessages(formattedMessages);
-                    lastMessageCountRef.current = formattedMessages.length;
-                    if (formattedMessages.length > 0) {
-                        lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
+                    // ✅ Verifica novamente se o chat ainda está selecionado antes de atualizar
+                    if (selectedConversation === conversationId) {
+                        // ✅ Detecta mensagens recebidas na primeira carga também
+                        const currentUserId = parseInt(session?.user?.id || '0');
+                        const receivedMessages = formattedMessages.filter((m) => m.senderId !== currentUserId);
+                        if (receivedMessages.length > 0) {
+                            const now = Date.now();
+                            lastInboundMessageTimeRef.current = now;
+                        }
+                        
+                        setMessages(formattedMessages);
+                        lastMessageCountRef.current = formattedMessages.length;
+                        if (formattedMessages.length > 0) {
+                            lastMessageTimestampRef.current = formattedMessages[formattedMessages.length - 1].timestamp;
+                        }
+                    } else {
+                        if (process.env.NODE_ENV === 'development') {
+                            console.log(`⚠️ Chat mudou antes de atualizar mensagens. Ignorando para ${conversationId}`);
+                        }
                     }
                 }
             } else {
@@ -1103,13 +1371,33 @@ function ChatContent() {
                     setMessages([]);
                 }
             }
-        } catch (error) {
-            console.error('Erro ao carregar mensagens:', error);
-            if (!isPolling) {
-                setMessages([]);
+        } catch (error: any) {
+            // ✅ Tratamento de erro melhorado - não quebra o polling
+            const errorMessage = error?.message || String(error);
+            
+            // Se for timeout, apenas loga e continua (não quebra o polling)
+            if (errorMessage.includes('Timeout') || errorMessage.includes('timeout')) {
+                if (process.env.NODE_ENV === 'development') {
+                    console.warn(`⚠️ Timeout ao carregar mensagens para ${conversationId}. Continuando polling...`);
+                }
+                // Não limpa mensagens em caso de timeout durante polling
+                if (!isPolling) {
+                    // Apenas limpa se não estiver em polling e for primeira carga
+                    setMessages([]);
+                }
+            } else {
+                // Para outros erros, loga normalmente
+                console.error('Erro ao carregar mensagens:', error);
+                if (!isPolling) {
+                    setMessages([]);
+                }
             }
         } finally {
-            isLoadingMessagesRef.current = false;
+            // ✅ Libera o bloqueio rapidamente para permitir próximo polling
+            // Usa timeout mínimo para garantir que a requisição terminou
+            setTimeout(() => {
+                isLoadingMessagesRef.current = false;
+            }, isPolling ? 50 : 0); // Em polling, libera mais rápido
         }
     };
 
@@ -1195,15 +1483,29 @@ function ChatContent() {
             setMessages([...messages, newMessage]);
             setMessageText('');
 
-            // Atualiza a lista de conversas para refletir a nova última mensagem
+            // ✅ Atualiza imediatamente a lista de conversas
             setTimeout(() => {
                 loadConversations(true); // Atualização silenciosa
-            }, 500);
+            }, 300);
 
-            // Recarrega as mensagens para garantir sincronização (sem polling para evitar conflito)
+            // ✅ Recarrega as mensagens mais rapidamente para ver a resposta (se houver)
+            // Usa um delay menor para atualização mais rápida
             setTimeout(() => {
-                loadMessages(selectedConversation, false);
-            }, 1000);
+                if (selectedConversation) {
+                    loadMessages(selectedConversation, false).catch(() => {
+                        // Ignora erros silenciosamente - o polling vai pegar depois
+                    });
+                }
+            }, 500);
+            
+            // ✅ Força uma atualização adicional após 2 segundos para pegar respostas rápidas
+            setTimeout(() => {
+                if (selectedConversation) {
+                    loadMessages(selectedConversation, true).catch(() => {
+                        // Ignora erros silenciosamente
+                    });
+                }
+            }, 2000);
         } catch (error) {
             console.error('Erro ao enviar mensagem:', error);
             toast.error(error instanceof Error ? error.message : 'Erro ao enviar mensagem');

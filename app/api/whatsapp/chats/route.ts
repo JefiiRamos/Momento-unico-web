@@ -37,7 +37,7 @@ export async function GET() {
     }
 
     // Busca chats do wppconnect usando a sessão do usuário
-    const chatsResponse = await wppConnectClient.getAllChats(sessionName);
+    const chatsResponse = await wppConnectClient.listChats(sessionName);
 
     if (!chatsResponse.status || !chatsResponse.chats) {
       return NextResponse.json({
@@ -51,7 +51,7 @@ export async function GET() {
      * NÃO buscar history aqui. O history deve ser buscado apenas quando abrir a conversa
      * (endpoint /api/whatsapp/messages).
      *
-     * Aqui só formata a lista com o que o getAllChats já devolve.
+     * Aqui só formata a lista com o que o listChats já devolve.
      */
     const formattedChats = chatsResponse.chats.map((chat: any, index: number) => {
       // Extrai o ID do chat

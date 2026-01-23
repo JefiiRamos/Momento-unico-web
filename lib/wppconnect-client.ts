@@ -387,7 +387,8 @@ function sanitizeSessionName(session: string) {
         const url = `${this.baseUrl}/${session}/history?chatId=${encodeURIComponent(chatId)}&amount=${amount}`;
       
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 12_000);
+        // ✅ Reduzido para 8 segundos para polling mais rápido e evitar esperas longas
+        const timeout = setTimeout(() => controller.abort(), 8_000);
       
         try {
           const response = await fetch(url, {
@@ -413,7 +414,14 @@ function sanitizeSessionName(session: string) {
           return await response.json();
         } catch (error: any) {
           if (error?.name === "AbortError") {
-            throw new Error("Timeout ao buscar histórico no WPPConnect (demorou demais).");
+            // ✅ Retorna resposta vazia em vez de erro para não quebrar o polling
+            console.warn(`[WPPConnect] Timeout ao buscar histórico para ${chatId}. Retornando vazio.`);
+            return {
+              status: false,
+              message: "Timeout ao buscar histórico. Tentando novamente...",
+              messages: [],
+              data: []
+            };
           }
           console.error("Erro ao obter histórico:", error);
           throw error;
@@ -510,9 +518,9 @@ function sanitizeSessionName(session: string) {
     }
   
     /**
-     * Obtém todos os chats
+     * Lista todos os chats (substitui getAllChats que está deprecated)
      */
-    async getAllChats(sessionName?: string): Promise<WppConnectResponse<Chat[]>> {
+    async listChats(sessionName?: string): Promise<WppConnectResponse<Chat[]>> {
       const session = sanitizeSessionName(sessionName || this.session);
       const url = `${this.baseUrl}/${session}/getallchats`;
   
@@ -536,7 +544,7 @@ function sanitizeSessionName(session: string) {
             };
           }
           
-          console.error("[WPPConnect getAllChats] Failed", {
+          console.error("[WPPConnect listChats] Failed", {
             url,
             status: response.status,
             body,
@@ -584,6 +592,13 @@ function sanitizeSessionName(session: string) {
           message: error?.message || "Erro ao buscar chats",
         };
       }
+    }
+
+    /**
+     * @deprecated Use listChats() instead. Este método será removido em versões futuras.
+     */
+    async getAllChats(sessionName?: string): Promise<WppConnectResponse<Chat[]>> {
+      return this.listChats(sessionName);
     }
   }
   

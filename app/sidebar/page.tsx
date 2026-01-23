@@ -63,6 +63,10 @@ function SidebarContent() {
           <ClipboardList size={18} /> Trabalhos
         </Link>
 
+        <Link href="/solicitacoes-admin" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
+          <StickyNote size={18} /> Solicitações
+        </Link>
+
         <Link href="/agendas" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap">
           <Calendar size={18} /> Agenda e Eventos
         </Link>

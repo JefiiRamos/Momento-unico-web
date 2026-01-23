@@ -36,6 +36,7 @@ model User {
   portfolios Portfolio[] // Portfólio do freelancer
   chatFiles  ChatFile[] // Arquivos do chat
   supportTickets SupportTicket[] // Tickets de suporte criados pelo cliente
+  serviceRequests ServiceRequest[] // Solicitações de serviço criadas pelo cliente
 }
 
 model Agenda {
@@ -62,6 +63,7 @@ model Prestador {
 
   // trabalhos em que este Prestador é o freelancer
   works Work[] @relation("PrestadorWorks")
+  serviceRequests ServiceRequest[] // Solicitações atribuídas a este prestador
 }
 
 model ServiceAgendado {
@@ -132,6 +134,9 @@ model Work {
 
   // 👇 relação com anexos
   attachments WorkAttachment[]
+  
+  // 👇 relação com solicitação (quando criado a partir de uma solicitação)
+  serviceRequest ServiceRequest?
 
   createdAt DateTime @default(now())
 
@@ -286,4 +291,48 @@ enum SupportTicketStatus {
   EM_ANDAMENTO // Ticket sendo analisado
   RESPONDIDO  // Ticket respondido pelo admin
   FECHADO     // Ticket fechado/resolvido
+}
+
+model ServiceRequest {
+  id          Int                  @id @default(autoincrement())
+  userId      Int // Cliente que criou a solicitação
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Informações básicas da solicitação
+  title       String // Título do serviço solicitado
+  description String? @db.Text // Descrição do que o cliente precisa
+  location    String? // Localização onde o serviço será realizado
+  
+  // Status da solicitação
+  status      ServiceRequestStatus @default(PENDENTE)
+  
+  // Informações adicionais preenchidas pelo admin ao aceitar
+  urgency     String? // Urgência (Baixa, Média, Alta)
+  difficulty  String? // Dificuldade (Baixa, Média, Difícil)
+  dueDate     String? // Prazo de entrega
+  technicalDescription String? @db.Text // Descrição técnica
+  observation String? @db.Text // Observações internas
+  freelancerId Int? // Freelancer atribuído (quando aceito)
+  freelancer  Prestador? @relation(fields: [freelancerId], references: [id])
+  
+  // Trabalho criado a partir desta solicitação (quando aceita)
+  workId      Int? @unique
+  work        Work? @relation(fields: [workId], references: [id])
+  
+  // Admin que processou a solicitação
+  processedBy Int? // ID do admin que aceitou/rejeitou
+  processedAt DateTime? // Data de processamento
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum ServiceRequestStatus {
+  PENDENTE    // Aguardando análise do admin
+  ACEITA      // Aceita pelo admin, trabalho criado
+  REJEITADA   // Rejeitada pelo admin
 }

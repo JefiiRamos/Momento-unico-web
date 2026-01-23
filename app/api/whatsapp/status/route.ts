@@ -21,7 +21,7 @@ export async function GET() {
         const status = await wppConnectClient.getConnectionStatus(sessionName);
 
         // Mapeia o connectionState do wppconnect para o formato esperado
-        const connectionState = status.connectionState || 'UNKNOWN';
+        const connectionState = (status.connectionState || 'UNKNOWN') as string;
         const isConnected = connectionState === 'CONNECTED';
 
         // Detecta se foi desconectado (incluindo frame desconectado)
@@ -29,7 +29,7 @@ export async function GET() {
             status.message?.includes('não está disponível') || 
             status.message?.includes('desconectado') ||
             status.message?.includes('foi desconectado') ||
-            status.connectionState === 'DISCONNECTED';
+            connectionState === 'DISCONNECTED';
 
         // Se o servidor não está disponível ou foi desconectado, retorna status desconectado amigável
         if (isDisconnected) {
@@ -41,7 +41,7 @@ export async function GET() {
         }
 
         // Se a sessão não existe (404 tratado), retorna desconectado
-        if (status.connectionState === 'DISCONNECTED' && status.message === 'Sessão não encontrada') {
+        if (connectionState === 'DISCONNECTED' && status.message === 'Sessão não encontrada') {
             return NextResponse.json({
                 connected: false,
                 status: 'disconnected',
@@ -51,7 +51,8 @@ export async function GET() {
 
         // Tenta obter QR Code do status se não tiver no response
         let qrCode = status.qrcode?.base64Image;
-        if (!qrCode && (connectionState === 'QRCODE' || connectionState === 'CREATING' || connectionState === 'QR_CODE')) {
+        const needsQRCode = connectionState === 'QRCODE' || connectionState === 'CREATING' || connectionState === 'QR_CODE';
+        if (!qrCode && needsQRCode) {
                 // Se estiver em estado QRCODE ou CREATING, tenta buscar o QR Code diretamente
                 try {
                     const qrResponse = await wppConnectClient.getQRCode(sessionName);
