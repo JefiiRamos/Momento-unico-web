@@ -99,13 +99,6 @@ export default function Sidebarclient() {
                     <Info size={18} /> Suporte
                 </Link>
 
-                <Link
-                    href="/chat-interno"
-                    className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
-                >
-                    <MessageSquare size={18} /> Chat Interno
-                </Link>
-
                 {/* <Link
                     href="/chat"
                     className="flex items-center gap-3 text-foreground hover:text-primary transition-colors border border-border rounded-lg px-4 py-3 hover:bg-accent/50 whitespace-nowrap"
