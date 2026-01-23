@@ -130,6 +130,51 @@ export default function WhatsAppConfigPage() {
         }
       };
       
+      // ✅ Função para fazer polling do QR code
+      const startQRCodePolling = () => {
+        let pollCount = 0;
+        const maxPolls = 60; // 5 minutos (60 * 5s)
+        
+        const pollInterval = setInterval(async () => {
+          pollCount++;
+          
+          if (pollCount > maxPolls) {
+            clearInterval(pollInterval);
+            toast.error("Tempo limite excedido. Tente novamente.");
+            setShowQRModal(false);
+            return;
+          }
+          
+          try {
+            const statusRes = await fetch("/api/whatsapp/status");
+            const statusData = await statusRes.json();
+            
+            if (statusData.qrCode) {
+              clearInterval(pollInterval);
+              setQrCodeUrl(statusData.qrCode);
+              setWhatsappStatus({ 
+                connected: false, 
+                status: "connecting", 
+                qrCode: statusData.qrCode 
+              });
+              toast.success("QR Code gerado! Escaneie com seu WhatsApp");
+              return;
+            }
+            
+            if (statusData.connected) {
+              clearInterval(pollInterval);
+              setWhatsappStatus({ connected: true, status: "connected" });
+              toast.success("WhatsApp conectado com sucesso!");
+              setShowQRModal(false);
+              checkConnection();
+              return;
+            }
+          } catch (pollError) {
+            // Ignora erros de polling, continua tentando
+            console.warn("Erro ao fazer polling do QR code:", pollError);
+          }
+        }, 5000); // Poll a cada 5 segundos
+      };
 
       const handleConnect = async () => {
         try {
@@ -137,35 +182,70 @@ export default function WhatsAppConfigPage() {
           setShowQRModal(true);
           setWhatsappStatus({ connected: false, status: "connecting" });
       
-          const res = await fetch("/api/whatsapp/connect", { method: "POST" });
-          const data = await res.json().catch(() => ({}));
-      
-          // 1) erro HTTP
-          if (!res.ok) {
-            throw new Error(data?.error || data?.message || "Erro ao iniciar conexão");
-          }
-      
-          // 2) backend respondeu 200 mas com ok:false
-          if (data?.ok === false) {
-            throw new Error(data?.message || "Não foi possível iniciar conexão agora");
-          }
-      
-          if (data.qrCode) {
-            setQrCodeUrl(data.qrCode);
-            setWhatsappStatus({ connected: false, status: "connecting", qrCode: data.qrCode });
-            toast.info("Escaneie o QR Code com seu WhatsApp");
-            return;
-          }
-      
-          if (data.creating) {
+          // ✅ Timeout maior para permitir criação de sessão
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minutos
+          
+          try {
+            const res = await fetch("/api/whatsapp/connect", { 
+              method: "POST",
+              signal: controller.signal 
+            });
+            clearTimeout(timeoutId);
+            
+            const data = await res.json().catch(() => ({}));
+        
+            // 1) erro HTTP (mas não timeout)
+            if (!res.ok && res.status !== 504) {
+              throw new Error(data?.error || data?.message || "Erro ao iniciar conexão");
+            }
+        
+            // 2) backend respondeu 200 mas com ok:false
+            if (data?.ok === false) {
+              throw new Error(data?.message || "Não foi possível iniciar conexão agora");
+            }
+        
+            if (data.qrCode) {
+              setQrCodeUrl(data.qrCode);
+              setWhatsappStatus({ connected: false, status: "connecting", qrCode: data.qrCode });
+              toast.info("Escaneie o QR Code com seu WhatsApp");
+              return;
+            }
+        
+            if (data.creating) {
+              toast.info("Aguardando QR Code...");
+              // ✅ Inicia polling para obter QR code
+              startQRCodePolling();
+              return;
+            }
+        
             toast.info("Aguardando QR Code...");
-            return;
+            // ✅ Inicia polling mesmo sem creating explícito
+            startQRCodePolling();
+          } catch (fetchError: any) {
+            clearTimeout(timeoutId);
+            
+            // ✅ Se for timeout ou 504, inicia polling
+            if (fetchError.name === 'AbortError' || 
+                fetchError.message?.includes('504') ||
+                fetchError.message?.includes('timeout')) {
+              toast.info("Aguardando QR Code... Isso pode levar alguns minutos.");
+              startQRCodePolling();
+              return;
+            }
+            
+            throw fetchError;
           }
-      
-          toast.info("Aguardando QR Code...");
         } catch (error) {
           console.error("Erro ao conectar:", error);
           const message = error instanceof Error ? error.message : "Erro ao conectar WhatsApp";
+      
+          // ✅ Se for timeout, não fecha o modal, apenas mostra mensagem
+          if (message.includes('timeout') || message.includes('504')) {
+            toast.info("Aguardando QR Code... Isso pode levar alguns minutos.");
+            startQRCodePolling();
+            return;
+          }
       
           setWhatsappStatus({ connected: false, status: "error", message });
           toast.error(message);
@@ -174,7 +254,6 @@ export default function WhatsAppConfigPage() {
           setConnecting(false);
         }
       };
-      
 
     const handleDisconnect = async () => {
         try {

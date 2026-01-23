@@ -4,6 +4,7 @@ import { getCurrentUserSessionName } from "@/lib/whatsapp-session-helper";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300; // ✅ 5 minutos para permitir criação de sessão e obtenção de QR code
 
 type ApiConnectResponse =
   | { ok: true; qrCode?: string; message: string; creating?: boolean }
@@ -91,16 +92,43 @@ export async function POST() {
     }
 
     // 2) Só cria sessão se realmente não estiver em creating/qrcode/connected
-    await wppConnectClient.createSession(sessionName);
+    try {
+      await wppConnectClient.createSession(sessionName);
+    } catch (createError: any) {
+      const createErrorMessage = createError?.message || '';
+      
+      // Se já está criando, não é erro
+      if (createErrorMessage.includes('já está sendo criada') || 
+          createErrorMessage.includes('already being created')) {
+        return NextResponse.json<ApiConnectResponse>(
+          { ok: true, creating: true, message: "Sessão já está sendo criada. Aguarde o QR Code..." },
+          { status: 200 }
+        );
+      }
+      
+      // Se for erro de timeout ou conexão, retorna creating para o frontend fazer polling
+      if (createErrorMessage.includes('timeout') || 
+          createErrorMessage.includes('TIMEOUT') ||
+          createErrorMessage.includes('504')) {
+        console.warn('[WhatsApp Connect] Timeout ao criar sessão. Retornando creating para polling.');
+        return NextResponse.json<ApiConnectResponse>(
+          { ok: true, creating: true, message: "Sessão sendo criada; o QR Code aparecerá em breve." },
+          { status: 200 }
+        );
+      }
+      
+      // Outros erros, propaga
+      throw createError;
+    }
 
     // Aguarda um pouco para a sessão iniciar
-    await sleep(1500);
+    await sleep(2000);
 
-    // 3) Tenta obter QR Code algumas vezes
+    // 3) Tenta obter QR Code algumas vezes (reduzido para evitar timeout)
     let qrResponse: any = null;
 
-    for (let i = 0; i < 10; i++) {
-      await sleep(1500);
+    for (let i = 0; i < 5; i++) {
+      await sleep(2000);
 
       try {
         // Tenta obter do endpoint getqrcode
@@ -201,6 +229,25 @@ export async function POST() {
       // O frontend pode tentar novamente automaticamente
       return NextResponse.json<ApiConnectResponse>(
         { ok: true, creating: true, message: "WhatsApp ainda está inicializando. Aguarde alguns segundos..." },
+        { status: 200 }
+      );
+    }
+
+    // ✅ Detecta erro de timeout (504 Gateway Timeout)
+    const isTimeout = 
+      errorMessage.includes("504") ||
+      errorMessage.includes("Gateway Timeout") ||
+      errorMessage.includes("timeout") ||
+      errorMessage.includes("TIMEOUT") ||
+      errorBody.includes("504") ||
+      errorBody.includes("Gateway Timeout") ||
+      errorBody.includes("timeout") ||
+      errorBody.includes("TIMEOUT");
+
+    if (isTimeout) {
+      console.warn("[WhatsApp Connect] Timeout detectado. Retornando creating para o frontend fazer polling.");
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: true, creating: true, message: "Sessão sendo criada; o QR Code aparecerá em breve. Aguarde..." },
         { status: 200 }
       );
     }
