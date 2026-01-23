@@ -177,6 +177,34 @@ export async function POST() {
         { status: 200 }
       );
     }
+
+    // ✅ Detecta erro "WPP is not defined" ou "Invalid WID" ou "sendIq called before startComms"
+    const errorString = JSON.stringify(error || {});
+    const isWppNotReady = 
+      errorMessage.includes("WPP is not defined") ||
+      errorMessage.includes("Invalid WID") ||
+      errorMessage.includes("sendIq called before startComms") ||
+      errorMessage.includes("sendiq called before startComms") ||
+      errorBody.includes("WPP is not defined") ||
+      errorBody.includes("Invalid WID") ||
+      errorBody.includes("sendIq called before startComms") ||
+      errorBody.includes("sendiq called before startComms") ||
+      errorString.includes("WPP is not defined") ||
+      errorString.includes("Invalid WID") ||
+      errorString.includes("sendIq called before startComms") ||
+      errorString.includes("sendiq called before startComms");
+
+    // ✅ Tratamento para erros de WPP não pronto ou comms não inicializado
+    if (isWppNotReady) {
+      console.warn("[WhatsApp Connect] WPP ainda não está pronto. Aguarde alguns segundos e tente novamente.");
+      // Retorna 200 em vez de 500 para não quebrar o frontend
+      // O frontend pode tentar novamente automaticamente
+      return NextResponse.json<ApiConnectResponse>(
+        { ok: true, creating: true, message: "WhatsApp ainda está inicializando. Aguarde alguns segundos..." },
+        { status: 200 }
+      );
+    }
+
     console.error("Erro ao conectar:", error);
 
     // Não retornar 500 para estados transitórios do WPPConnect; mas aqui é erro “real”

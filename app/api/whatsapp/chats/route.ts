@@ -219,6 +219,33 @@ export async function GET() {
       );
     }
 
+    // ✅ Detecta erro "WPP is not defined" ou "Invalid WID" ou "sendIq called before startComms"
+    const errorString = JSON.stringify(error || {});
+    const isWppNotReady = 
+      errorMessage.includes("WPP is not defined") ||
+      errorMessage.includes("Invalid WID") ||
+      errorMessage.includes("sendIq called before startComms") ||
+      errorMessage.includes("sendiq called before startComms") ||
+      errorBody.includes("WPP is not defined") ||
+      errorBody.includes("Invalid WID") ||
+      errorBody.includes("sendIq called before startComms") ||
+      errorBody.includes("sendiq called before startComms") ||
+      errorString.includes("WPP is not defined") ||
+      errorString.includes("Invalid WID") ||
+      errorString.includes("sendIq called before startComms") ||
+      errorString.includes("sendiq called before startComms");
+
+    // Se for erro de WPP não pronto, retorna vazio (200) para não quebrar UI
+    if (isWppNotReady) {
+      return NextResponse.json(
+        {
+          chats: [],
+          message: "WhatsApp ainda está inicializando. Aguarde alguns segundos...",
+        },
+        { status: 200 }
+      );
+    }
+
     // Se for erro de timeout/conexão com WPPConnect, devolve vazio (200) pra não quebrar UI
     if (
       errorMessage.includes("UND_ERR_CONNECT_TIMEOUT") ||
