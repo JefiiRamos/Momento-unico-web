@@ -93,18 +93,24 @@ function extractText(msg: any): string {
 
 export async function POST(req: Request) {
   try {
+    console.log("📨 [INCOMING] ===== WEBHOOK RECEBIDO =====");
+    console.log("📨 [INCOMING] Headers recebidos:", Object.fromEntries(req.headers.entries()));
     requireWebhookToken(req);
 
     const payload = await req.json();
     
-    // Log para debug
-    console.log("📨 Webhook recebido:", {
+    // Log detalhado para debug
+    console.log("📨 [INCOMING] Webhook recebido:", {
       event: payload?.event,
       session: payload?.session || payload?.sessionName,
       hasMessage: !!payload?.message,
       messageType: payload?.message?.type,
       messageChatId: payload?.message?.chatId,
       messageFrom: payload?.message?.from,
+      messageTo: payload?.message?.to,
+      messageFromMe: payload?.message?.fromMe,
+      messageBody: payload?.message?.body?.substring(0, 50),
+      messageContent: payload?.message?.content?.substring(0, 50),
     });
 
     // ✅ Formato real: { event, session, message }
@@ -124,6 +130,7 @@ export async function POST(req: Request) {
       fromMe,
       hasText: !!text,
       textPreview: text?.substring(0, 50),
+      sessionName,
     });
 
     if (!chatId || !messageId) {
@@ -153,29 +160,30 @@ export async function POST(req: Request) {
 
     // 1) Nunca responder mensagens enviadas por você (evita loop)
     if (fromMe) {
-      console.log("⏭️ Mensagem ignorada: enviada por você");
+      console.log("⏭️ [INCOMING] Mensagem ignorada: enviada por você");
       return NextResponse.json({ ok: true, skipped: "fromMe" });
     }
 
     // 2) Ignorar mensagens vazias/mídia sem texto (por enquanto)
     if (!text) {
-      console.log("⏭️ Mensagem ignorada: sem texto");
+      console.log("⏭️ [INCOMING] Mensagem ignorada: sem texto");
       return NextResponse.json({ ok: true, skipped: "empty" });
     }
     
-    console.log(`💬 Processando mensagem de ${chatId}: "${text.substring(0, 50)}..."`);
+    console.log(`💬 [INCOMING] Processando mensagem de ${chatId}: "${text.substring(0, 50)}..."`);
 
     // ✅ IMPORTANTE: Responde imediatamente para evitar timeout do webhook
     // O processamento continua em background
     const processMessage = async () => {
       try {
         // 3) Checar se IA está habilitada para esse chat
-        // Normaliza o chatId para garantir formato consistente
+        // ✅ Preserva o formato original do chatId (@c.us, @g.us, @lid, @Lid, etc.)
+        // Mesma lógica do frontend getChatKey
         const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
         
-        console.log(`🔍 Buscando configuração IA para chatId: ${normalizedChatId} (original: ${chatId})`);
+        console.log(`🔍 [IA] Buscando configuração IA para chatId: ${normalizedChatId} (original: ${chatId})`);
         
-        // Tenta buscar com o chatId normalizado primeiro (com timeout)
+        // ✅ Tenta buscar com o chatId exato primeiro (preserva @g.us, @lid, etc.)
         let settings = await Promise.race([
           prisma.whatsAppChatSettings.findUnique({
             where: { chatId: normalizedChatId },
@@ -183,10 +191,16 @@ export async function POST(req: Request) {
           new Promise<any>((_, reject) =>
             setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
           ),
-        ]).catch(() => null);
+        ]).catch((err) => {
+          console.error(`❌ [IA] Erro ao buscar settings com ${normalizedChatId}:`, err);
+          return null;
+        });
+        
+        console.log(`🔍 [IA] Resultado busca 1 (${normalizedChatId}):`, settings ? `✅ encontrado (aiEnabled=${settings.aiEnabled})` : '❌ não encontrado');
         
         // Se não encontrou, tenta com o formato original (com timeout)
         if (!settings && chatId !== normalizedChatId) {
+          console.log(`🔍 [IA] Tentando busca 2 com formato original: ${chatId}`);
           settings = await Promise.race([
             prisma.whatsAppChatSettings.findUnique({
               where: { chatId },
@@ -194,14 +208,34 @@ export async function POST(req: Request) {
             new Promise<any>((_, reject) =>
               setTimeout(() => reject(new Error("DB_TIMEOUT")), 2000)
             ),
-          ]).catch(() => null);
+          ]).catch((err) => {
+            console.error(`❌ [IA] Erro ao buscar settings com ${chatId}:`, err);
+            return null;
+          });
+          console.log(`🔍 [IA] Resultado busca 2 (${chatId}):`, settings ? `✅ encontrado` : '❌ não encontrado');
         }
         
-        // Se ainda não encontrou, tenta apenas uma variação (otimizado)
+        // ✅ Se ainda não encontrou, tenta variações comuns (@c.us, @g.us, @lid)
         if (!settings) {
-          const variant = chatId.includes('@c.us') ? chatId : `${chatId}@c.us`;
-          if (variant !== chatId && variant !== normalizedChatId) {
-            settings = await Promise.race([
+          console.log(`🔍 [IA] Tentando busca 3 com variações...`);
+          const variants: string[] = [];
+          
+          // Se já tem @, tenta variações do mesmo número
+          if (normalizedChatId.includes('@')) {
+            const baseNumber = normalizedChatId.split('@')[0];
+            variants.push(`${baseNumber}@c.us`, `${baseNumber}@g.us`, `${baseNumber}@lid`, `${baseNumber}@Lid`);
+          } else {
+            // Se não tem @, tenta adicionar @c.us
+            variants.push(`${normalizedChatId}@c.us`);
+          }
+          
+          // Remove duplicatas
+          const uniqueVariants = [...new Set(variants)].filter(v => v !== chatId && v !== normalizedChatId);
+          
+          console.log(`🔍 [IA] Tentando ${uniqueVariants.length} variações:`, uniqueVariants);
+          
+          for (const variant of uniqueVariants) {
+            const found = await Promise.race([
               prisma.whatsAppChatSettings.findUnique({
                 where: { chatId: variant },
               }),
@@ -210,26 +244,35 @@ export async function POST(req: Request) {
               ),
             ]).catch(() => null);
             
-            if (settings) {
-              console.log(`✅ Encontrado com variação: ${variant}`);
+            if (found) {
+              console.log(`✅ [IA] Encontrado com variação: ${variant} → normalizando para ${normalizedChatId}`);
+              settings = found;
               // Atualiza para o formato normalizado (sem await para não bloquear)
               prisma.whatsAppChatSettings.update({
                 where: { chatId: variant },
                 data: { chatId: normalizedChatId },
               }).catch(() => {}); // Ignora erro de atualização
               settings.chatId = normalizedChatId;
+              break;
             }
           }
         }
         
         if (!settings) {
-          console.log(`⚠️ Nenhuma configuração encontrada para chatId: ${chatId} (normalizado: ${normalizedChatId})`);
-          console.log(`💡 Dica: Ative a IA para este chat usando o botão IA:ON`);
+          console.log(`⚠️ [IA] Nenhuma configuração encontrada para chatId: ${chatId} (normalizado: ${normalizedChatId})`);
+          console.log(`💡 [IA] Dica: Ative a IA para este chat usando o botão IA:ON`);
+          console.log(`💡 [IA] Verifique se existe registro no banco com chatId igual a: ${normalizedChatId}`);
           return; // Retorna do processamento
         }
         
+        console.log(`✅ [IA] Configuração encontrada:`, {
+          chatId: settings.chatId,
+          aiEnabled: settings.aiEnabled,
+          normalizedChatId,
+        });
+        
         if (!settings.aiEnabled) {
-          console.log(`⚠️ IA desabilitada para chatId: ${normalizedChatId}`);
+          console.log(`⚠️ [IA] IA desabilitada para chatId: ${normalizedChatId}`);
           return; // Retorna do processamento
         }
 

@@ -5,14 +5,14 @@ import { getServerSession } from "next-auth";
 
 /**
  * Normaliza o chatId para garantir formato consistente
- * Garante que sempre tenha @c.us, @g.us ou @lid no final
+ * Preserva @c.us, @g.us, @lid, @Lid - mesma lógica do frontend getChatKey
  */
 function normalizeChatId(chatId: string): string {
   if (!chatId) return "";
   
   const trimmed = String(chatId).trim();
   
-  // Se já tem @, retorna como está
+  // Se já tem @, retorna como está (pode ser @c.us, @g.us, @lid, @Lid, etc.)
   if (trimmed.includes('@')) {
     return trimmed;
   }

@@ -680,15 +680,16 @@ function ChatContent() {
             let lastPollTime = 0;
             const pollMessages = () => {
                 const now = Date.now();
-                // ✅ Evita polling muito frequente (mínimo 200ms entre requisições)
-                if (now - lastPollTime < 200) {
+                // ✅ Evita polling muito frequente (mínimo 300ms entre requisições)
+                if (now - lastPollTime < 300) {
                     return;
                 }
                 lastPollTime = now;
                 
                 if (selectedConversation) {
                     const currentChat = selectedConversation;
-                    // ✅ Não bloqueia - permite polling contínuo mesmo se houver requisição em andamento
+                    // ✅ Permite polling contínuo para atualização em tempo real
+                    // Não bloqueia completamente - permite verificação constante
                     loadMessages(currentChat, true).catch((err) => {
                         // Log silencioso para não poluir o console
                         if (process.env.NODE_ENV === 'development') {
@@ -698,23 +699,9 @@ function ChatContent() {
                 }
             };
 
-            // ✅ Polling base: 400ms para verificação constante e em tempo real
-            messagesPollingIntervalRef.current = setInterval(pollMessages, 400);
-            
-            // ✅ Polling adicional ULTRA-RÁPIDO quando há atividade recente
-            // Verifica a cada 200ms se houve mensagem recebida nos últimos 20 segundos
-            const fastPollingCheck = setInterval(() => {
-                const now = Date.now();
-                const timeSinceLastInbound = now - lastInboundMessageTimeRef.current;
-                
-                // Se houve mensagem recebida nos últimos 20 segundos, faz polling extra
-                if (timeSinceLastInbound < 20000 && selectedConversation) {
-                    pollMessages();
-                }
-            }, 200);
-            
-            // Armazena referência para limpeza
-            (messagesPollingIntervalRef as any).fastCheck = fastPollingCheck;
+            // ✅ Polling base: 800ms para verificação constante e em tempo real
+            messagesPollingIntervalRef.current = setInterval(pollMessages, 800);
+
         } else {
             // Se não há conversa selecionada, limpa as mensagens
             setMessages([]);
@@ -1147,14 +1134,19 @@ function ChatContent() {
         }
         
         // ✅ Bloqueia primeira carga se já estiver carregando
-        if (isLoadingMessagesRef.current && !isPolling) {
+        // ✅ Em polling, permite múltiplas requisições para atualização em tempo real
+        if (!isPolling && isLoadingMessagesRef.current) return;
+        
+        // ✅ Em polling, não bloqueia completamente - permite verificação contínua
+        if (isPolling && isLoadingMessagesRef.current) {
+            // Aguarda um pouco e tenta novamente
             return;
         }
         
+        isLoadingMessagesRef.current = true;
+
         try {
-            if (!isPolling || !isLoadingMessagesRef.current) {
-                isLoadingMessagesRef.current = true;
-            }
+
             
             // Busca a conversa
             // ✅ Agora conversationId JÁ é o chatId real (@c.us/@g.us/@lid)
@@ -1176,8 +1168,13 @@ function ChatContent() {
             
             const cursor = lastCursorByChatRef.current[normalizedChatId] || 0;
             const afterParam = isPolling && cursor > 0 ? `&after=${cursor}` : "";
-            // ✅ Aumenta amount para buscar mais mensagens (sem filtro de horário)
-            const url = `/api/whatsapp/messages?chatId=${encodeURIComponent(normalizedChatId)}&amount=500${afterParam}`;
+            // ✅ Limita para 5 mensagens para carregamento rápido
+            const amount = 5;
+
+            const url =
+                `/api/whatsapp/messages?chatId=${encodeURIComponent(normalizedChatId)}` +
+                `&amount=${amount}${afterParam}`;
+
             
             console.log(`[Chat] 🔄 Buscando mensagens: ${normalizedChatId} (polling: ${isPolling})`);
             
@@ -1210,9 +1207,10 @@ function ChatContent() {
             console.log(`[Chat] ✅ Recebidas ${data.messages.length} mensagens do WPPConnect`);
             
             // Atualiza cursor
-            if (data?.cursor && typeof data.cursor === "number") {
+              if (data?.hasNewMessages && typeof data.cursor === "number") {
                 lastCursorByChatRef.current[normalizedChatId] = data.cursor;
-            }
+              }
+              
             
             // Em polling, retorna se não há mensagens novas
             if (isPolling && data.messages.length === 0) {
@@ -1314,7 +1312,7 @@ function ChatContent() {
                         return;
                     }
                     
-                    // Merge com mensagens existentes
+                    // Merge com mensagens existentes - ATUALIZAÇÃO EM TEMPO REAL
                     setMessages((prev) => {
                         if (selectedConversation !== conversationId) {
                             return prev;
@@ -1330,6 +1328,8 @@ function ChatContent() {
                             return prev;
                         }
                         
+                        console.log(`[Chat] 🔔 ${onlyNew.length} nova(s) mensagem(ns) recebida(s) em tempo real!`);
+                        
                         const merged = [...prev, ...onlyNew].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
                         const uniqueMessages = merged.filter((msg, index, self) => index === self.findIndex((m) => m.id === msg.id));
                         
@@ -1337,10 +1337,14 @@ function ChatContent() {
                             lastCursorByChatRef.current[normalizedChatId] = data.cursor;
                         }
                         
-                        if (isUserAtBottomRef.current && onlyNew.length > 0) {
-                            requestAnimationFrame(() => {
-                                setTimeout(() => scrollToBottom(), 50);
-                            });
+                        // ✅ Scroll automático quando novas mensagens chegarem (se usuário estiver no final)
+                        if (onlyNew.length > 0) {
+                            // Pequeno delay para garantir que o DOM foi atualizado
+                            setTimeout(() => {
+                                if (isUserAtBottomRef.current) {
+                                    scrollToBottom();
+                                }
+                            }, 100);
                         }
                         
                         return uniqueMessages;
@@ -1398,9 +1402,7 @@ function ChatContent() {
         } finally {
             // ✅ Libera o bloqueio rapidamente para permitir próximo polling
             // Usa timeout mínimo para garantir que a requisição terminou
-            setTimeout(() => {
-                isLoadingMessagesRef.current = false;
-            }, isPolling ? 50 : 0); // Em polling, libera mais rápido
+            isLoadingMessagesRef.current = false;
         }
     };
 
@@ -1412,9 +1414,8 @@ function ChatContent() {
             const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
             if (!conv) return;
 
-            // ✅ Usa o ID completo do chat (pode ser @c.us, @g.us ou @lid)
-            const chatId = conv.participantId || conv.id;
-            const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+            // ✅ Usa getChatKey para garantir formato consistente (@c.us, @g.us, @lid, etc.)
+            const normalizedChatId = getChatKey(conv);
 
             // Envia a mensagem via API
             const res = await fetch('/api/whatsapp/messages', {
@@ -1504,19 +1505,11 @@ function ChatContent() {
 
             // ✅ Recarrega mensagens imediatamente para pegar a mensagem confirmada do servidor
             setTimeout(() => {
-                if (selectedConversation) {
-                    // Reseta o cursor para buscar todas as mensagens recentes
-                    const conv = conversations.find((c) => getChatKey(c) === selectedConversation);
-                    if (conv) {
-                        const chatIdForReload = conv.participantId || conv.id;
-                        const normalizedChatIdForReload = chatIdForReload.includes('@') ? chatIdForReload : `${chatIdForReload}@c.us`;
-                        lastCursorByChatRef.current[normalizedChatIdForReload] = 0;
-                    }
-                    loadMessages(selectedConversation, false).catch(() => {
-                        // Ignora erros silenciosamente
-                    });
-                }
-            }, 300);
+                if (!selectedConversation) return;
+              
+                // ✅ Não reseta cursor; puxa apenas as novas mensagens (after=cursor)
+                loadMessages(selectedConversation, true).catch(() => {});
+              }, 300);
 
             // ✅ Atualiza lista de conversas
             setTimeout(() => {

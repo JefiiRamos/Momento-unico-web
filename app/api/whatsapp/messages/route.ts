@@ -24,18 +24,25 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
     // ✅ Aumenta quantidade padrão para buscar mais mensagens
-    const amount = parseInt(searchParams.get("amount") || "500", 10);
+    const amount = parseInt(searchParams.get("amount") || "80", 10);
+
 
     // ✅ NOVO: cursor de polling (timestamp em ms)
     const afterRaw = searchParams.get("after");
     const after = afterRaw ? Number(afterRaw) : 0; // ms
+
+    // ✅ Remove filtro de minutos - busca todas as mensagens
+    // const minutes = parseInt(searchParams.get("minutes") || "60", 10);
+    // const hoursAgo = Math.max(1, Math.ceil(minutes / 60));
+    const hoursAgo = 999999; // Valor alto para não aplicar filtro de tempo
+
 
     if (!chatId) {
       return NextResponse.json({ error: "chatId é obrigatório" }, { status: 400 });
     }
 
     // ✅ Evita erro de comms
-    const conn = await wppConnectClient.getConnectionStatus(sessionName);
+    /* const conn = await wppConnectClient.getConnectionStatus(sessionName);
     if (!conn?.status || conn.connectionState !== "CONNECTED") {
       return NextResponse.json(
         {
@@ -46,10 +53,11 @@ export async function GET(req: Request) {
         },
         { status: 200 }
       );
-    }
+    } */
 
     // ✅ Normaliza o chatId para garantir formato consistente
-    const normalizedChatId = chatId.includes('@') ? chatId : `${chatId}@c.us`;
+    const normalizedChatId = chatId; // já vem @c.us/@g.us/@lid do frontend
+
     
     console.log(`[API Messages] ===== INÍCIO DA REQUISIÇÃO =====`);
     console.log(`[API Messages] Parâmetros recebidos:`, {
@@ -67,16 +75,21 @@ export async function GET(req: Request) {
     
     try {
       // ✅ Busca TODAS as mensagens sem filtro de horário
-      // Passa um valor muito alto para que o backend não aplique filtro de timestamp
-      const hoursAgo = 999999; // Valor alto para buscar todas as mensagens
-      
-      console.log(`[API Messages] Buscando TODAS as mensagens para ${normalizedChatId}, amount: ${amount} (sem filtro de horário)`);
+      console.log(
+        `[API Messages] Buscando TODAS as mensagens (sem filtro de tempo) para ${normalizedChatId}, amount: ${amount}`
+      );
       
       const historyStartTime = Date.now();
-      history = await wppConnectClient.getChatHistory(normalizedChatId, amount, sessionName, hoursAgo);
+      history = await wppConnectClient.getChatHistory(
+        normalizedChatId,
+        amount,
+        sessionName,
+        hoursAgo
+      );
       const historyDuration = Date.now() - historyStartTime;
       
       console.log(`[API Messages] WPPConnect respondeu em ${historyDuration}ms`);
+      
       
       // ✅ WPPConnect retorna { status: true, messages: [...] } ou { status: false, message: "..." }
       msgs = (history as any)?.messages ?? (history as any)?.data ?? [];
@@ -204,18 +217,31 @@ export async function GET(req: Request) {
     const sorted = [...messagesForThisChat].sort((a, b) => toMs(a) - toMs(b));
 
     // ✅ Filtra apenas mensagens novas (depois do cursor) se for polling
-    const filtered = after > 0 
-      ? sorted.filter((m) => {
-          const msgTime = toMs(m);
-          return msgTime > after;
-        })
-      : sorted;
+    // Se não for polling (after = 0), retorna apenas as últimas 5 mensagens
+    let filtered: any[];
+    if (after > 0) {
+      // Polling: apenas mensagens novas após o cursor
+      filtered = sorted.filter((m) => {
+        const msgTime = toMs(m);
+        return msgTime > after;
+      });
+      console.log(`[API Messages] Polling: ${filtered.length} mensagens novas após cursor ${after}`);
+    } else {
+      // Primeira carga: retorna apenas as últimas 5 mensagens (mais recentes)
+      filtered = sorted.slice(-5);
+      console.log(`[API Messages] Primeira carga: retornando as últimas ${filtered.length} mensagens (de ${sorted.length} total)`);
+    }
+
 
     // ✅ Cursor: timestamp (ms) da última mensagem
+    // ✅ Se não veio nada novo, NÃO avance o cursor para Date.now().
+    
+    // Mantém o cursor atual (after). Só avança quando realmente há mensagem nova.
     const nextCursor =
-      filtered.length > 0 
-        ? toMs(filtered[filtered.length - 1]) 
-        : (after || Date.now());
+    filtered.length > 0
+      ? toMs(filtered[filtered.length - 1])
+      : after;
+
 
     console.log(`[API Messages] ===== FIM DA REQUISIÇÃO =====`);
     console.log(`[API Messages] Retornando ${filtered.length} mensagens, cursor: ${nextCursor}`);
@@ -508,6 +534,7 @@ export async function POST(req: Request) {
         }
         throw sendError;
       }
+      
     }
 
     if (result?.status) {
