@@ -149,10 +149,24 @@ export async function POST(req: Request) {
       ]);
     } catch (error: any) {
       console.warn("⚠️ [PROCESS-AI] IA timeout ou erro, usando resposta padrão:", error.message);
-      replyRaw = "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+      // Saudação variável baseada no horário
+      const hour = new Date().getHours();
+      let greeting = "Olá";
+      if (hour >= 5 && hour < 12) greeting = "Bom dia";
+      else if (hour >= 12 && hour < 18) greeting = "Boa tarde";
+      else greeting = "Boa noite";
+      replyRaw = `${greeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
     }
 
-    const reply = (replyRaw || "").trim() || "Entendi. Você pode me passar mais detalhes para eu te ajudar?";
+    // Fallback também com saudação variável
+    const hour = new Date().getHours();
+    let fallbackGreeting = "Olá";
+    if (hour >= 5 && hour < 12) fallbackGreeting = "Bom dia";
+    else if (hour >= 12 && hour < 18) fallbackGreeting = "Boa tarde";
+    else fallbackGreeting = "Boa noite";
+    const fallbackMessage = `${fallbackGreeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
+    
+    const reply = (replyRaw || "").trim() || fallbackMessage;
 
     const aiResponseTime = Date.now() - startTime;
     console.log(`⏱️ [PROCESS-AI] Tempo de resposta da IA: ${aiResponseTime}ms`);

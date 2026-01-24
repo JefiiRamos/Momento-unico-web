@@ -170,11 +170,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, skipped: "empty" });
     }
     
-    console.log(`💬 [INCOMING] Processando mensagem de ${chatId}: "${text.substring(0, 50)}..."`);
+    console.log(`💬 [INCOMING] Mensagem recebida de ${chatId}: "${text.substring(0, 50)}..."`);
 
-    // ✅ IMPORTANTE: Responde imediatamente para evitar timeout do webhook
-    // O processamento continua em background
-    const processMessage = async () => {
+    // ✅ DESATIVADO: O processamento de IA agora é feito APENAS pelo frontend via /api/whatsapp/process-ai
+    // Isso evita duplicação de respostas (webhook + frontend processando a mesma mensagem)
+    // O webhook apenas registra a mensagem recebida, o frontend detecta e dispara a IA
+    
+    console.log(`📝 [INCOMING] Webhook registrou mensagem. IA será processada pelo frontend.`);
+    
+    // Responde imediatamente (202 Accepted)
+    return NextResponse.json({ 
+      ok: true, 
+      accepted: true,
+      message: "Mensagem recebida. IA será processada pelo frontend."
+    }, { status: 202 });
+
+    // ========== CÓDIGO DE IA DESATIVADO - INÍCIO ==========
+    // O código abaixo foi desativado para evitar duplicação
+    // O frontend agora é responsável por processar a IA via /api/whatsapp/process-ai
+    /*
+    const processMessage_DISABLED = async () => {
       try {
         // 3) Checar se IA está habilitada para esse chat
         // ✅ Preserva o formato original do chatId (@c.us, @g.us, @lid, @Lid, etc.)
@@ -353,12 +368,26 @@ export async function POST(req: Request) {
         } catch (error: any) {
           // Se timeout ou erro, usa resposta padrão rápida
           console.warn("IA timeout ou erro, usando resposta padrão:", error.message);
-          replyRaw = "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+          // Saudação variável baseada no horário
+          const hour = new Date().getHours();
+          let greeting = "Olá";
+          if (hour >= 5 && hour < 12) greeting = "Bom dia";
+          else if (hour >= 12 && hour < 18) greeting = "Boa tarde";
+          else greeting = "Boa noite";
+          replyRaw = `${greeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
         }
 
+        // Fallback também com saudação variável
+        const hourFallback = new Date().getHours();
+        let fallbackGreeting = "Olá";
+        if (hourFallback >= 5 && hourFallback < 12) fallbackGreeting = "Bom dia";
+        else if (hourFallback >= 12 && hourFallback < 18) fallbackGreeting = "Boa tarde";
+        else fallbackGreeting = "Boa noite";
+        const fallbackMessage = `${fallbackGreeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
+        
         const reply =
           (replyRaw || "").trim() ||
-          "Entendi. Você pode me passar mais detalhes para eu te ajudar?";
+          fallbackMessage;
 
         const aiResponseTime = Date.now() - startTime;
         console.log(`⏱️ Tempo de resposta da IA: ${aiResponseTime}ms`);
@@ -392,21 +421,12 @@ export async function POST(req: Request) {
         console.log(`✅ Processamento completo para mensagem ${messageId}`);
       } catch (processError: any) {
         console.error("❌ Erro no processamento em background:", processError);
-        // Não re-lança o erro, apenas loga
       }
     };
+    processMessage_DISABLED();
+    */
+    // ========== CÓDIGO DE IA DESATIVADO - FIM ==========
 
-    // Inicia processamento em background (não espera)
-    processMessage().catch((err) => {
-      console.error("Erro ao iniciar processamento em background:", err);
-    });
-
-    // Responde imediatamente (202 Accepted)
-    return NextResponse.json({ 
-      ok: true, 
-      accepted: true,
-      message: "Mensagem recebida e sendo processada"
-    }, { status: 202 });
   } catch (e: any) {
     if (e?.message === "UNAUTHORIZED") {
       return NextResponse.json({ ok: false, error: "Não autorizado" }, { status: 401 });

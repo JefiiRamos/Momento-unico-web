@@ -84,11 +84,24 @@ export async function generateAiReply({
   contactName,
   messageHistory = [],
 }: GenerateAiReplyArgs): Promise<string> {
+  const client = getOpenAiClient();
 
-  if (!messageHistory || messageHistory.length === 0) {
+  // ✅ Verifica se é a PRIMEIRA interação verificando se há poucas mensagens no histórico
+  // E se a mensagem do usuário parece ser uma saudação/primeiro contato
+  const isGreetingMessage = isGreeting(userMessage);
+  const hasRecentAiResponse = messageHistory.filter(msg => msg.role === "assistant").length > 0;
+  const totalMessages = messageHistory.length;
+  
+  // Considera primeira interação se:
+  // - Não há respostas da IA no histórico OU
+  // - Histórico tem poucas mensagens (< 3) E a mensagem atual é uma saudação
+  const isFirstInteraction = !hasRecentAiResponse || (totalMessages < 3 && isGreetingMessage);
+  
+  if (isFirstInteraction && isGreetingMessage) {
+    // É a primeira interação com saudação - envia mensagem de boas-vindas
+    console.log(`🎉 [AI] Primeira interação detectada - enviando boas-vindas`);
     return getWelcomeMessage();
   }
-  const client = getOpenAiClient();
 
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
@@ -277,16 +290,16 @@ export async function generateAiReply({
 
     return (
       text ||
-      "Perfeito! Me conta rapidinho: você quer agendar um ensaio ou tirar uma dúvida sobre valores?"
+      getWelcomeMessage()
     );
   } catch (error: any) {
     clearTimeout(timeoutId);
 
     if (error?.name === "AbortError" || error?.message?.includes("timeout")) {
-      return "Oi! Obrigado pela mensagem. Me diz como posso te ajudar por aqui?";
+      return getWelcomeMessage();
     }
 
     console.error("Erro ao gerar resposta da IA:", error);
-    return "Oi! Recebi sua mensagem. Me conta como posso te ajudar?";
+    return getWelcomeMessage();
   }
 }
