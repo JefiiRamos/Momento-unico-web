@@ -92,19 +92,32 @@ export async function generateAiReply({
 
   const totalMessages = messageHistory.length;
   
-  // ✅ Verifica se já demos a mensagem de boas-vindas correta (mencionando "parto" ou "DPP" ou "maternidade")
-  const hasCorrectWelcome = messageHistory.some((msg) => {
-    if (msg.role !== "assistant") return false;
+  // ✅ Conta quantas mensagens do assistant existem no histórico
+  const assistantMessages = messageHistory.filter((msg) => msg.role === "assistant");
+  const assistantCount = assistantMessages.length;
+  
+  // ✅ Verifica se já demos a mensagem de boas-vindas correta
+  // A mensagem correta DEVE mencionar "fotografia de parto" ou "DPP" ou "pré-agendamento"
+  const hasCorrectWelcome = assistantMessages.some((msg) => {
     const content = (msg.content || "").toLowerCase();
-    return content.includes("parto") || content.includes("dpp") || content.includes("maternidade") || content.includes("momento único");
+    // Verifica padrões específicos da nossa mensagem de boas-vindas
+    return (
+      content.includes("fotografia de parto") ||
+      content.includes("dpp") ||
+      content.includes("data prevista") ||
+      content.includes("pré-agendamento") ||
+      content.includes("hospital/maternidade")
+    );
   });
   
-  console.log(`🔍 [AI] Verificando boas-vindas - totalMessages: ${totalMessages}, hasCorrectWelcome: ${hasCorrectWelcome}`);
+  console.log(`🔍 [AI] chatId: ${chatId}, totalMessages: ${totalMessages}, assistantCount: ${assistantCount}, hasCorrectWelcome: ${hasCorrectWelcome}`);
   
-  // ✅ SEMPRE envia boas-vindas se nunca demos a mensagem correta sobre fotografia de parto
-  // Independente do tipo de mensagem do usuário (saudação ou não)
-  if (!hasCorrectWelcome) {
-    console.log(`🎉 [AI] Enviando boas-vindas (Parto) - primeira interação ou nunca demos boas-vindas correta`);
+  // ✅ SEMPRE envia boas-vindas se:
+  // 1. Nunca demos a mensagem correta sobre fotografia de parto, OU
+  // 2. É a primeira mensagem (sem histórico), OU
+  // 3. Temos poucas respostas do assistant (menos de 2) e nenhuma é a correta
+  if (!hasCorrectWelcome || assistantCount === 0) {
+    console.log(`🎉 [AI] Enviando boas-vindas (Parto) - hasCorrectWelcome: ${hasCorrectWelcome}, assistantCount: ${assistantCount}`);
     return getWelcomeMessage();
   }
 
