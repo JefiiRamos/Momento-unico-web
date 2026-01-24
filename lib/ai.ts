@@ -66,12 +66,28 @@ function isAskingPrice(text: string) {
  * Gera resposta da IA usando base de conhecimento (JSON).
  * Foco: atendimento humano + direcionamento para orçamento/agendamento.
  */
+function getWelcomeMessage() {
+  const hour = new Date().getHours();
+
+  let greeting = "Olá";
+  if (hour >= 5 && hour < 12) greeting = "Bom dia";
+  else if (hour >= 12 && hour < 18) greeting = "Boa tarde";
+  else greeting = "Boa noite";
+
+  return `${greeting}! Seja bem-vindo(a) ao Momento Único 📸✨  
+Como posso ajudar você hoje?`;
+}
+
 export async function generateAiReply({
   chatId,
   userMessage,
   contactName,
   messageHistory = [],
 }: GenerateAiReplyArgs): Promise<string> {
+
+  if (!messageHistory || messageHistory.length === 0) {
+    return getWelcomeMessage();
+  }
   const client = getOpenAiClient();
 
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
