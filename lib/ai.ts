@@ -181,7 +181,6 @@ export async function generateAiReply({
     "- Qual a data prevista do parto (DPP)?",
     "- Em qual hospital/maternidade vai ser?",
     "- É parto normal ou cesárea? (se já souber)",
-    "- Você já está internada ou ainda é previsto?",
     "- Quer garantir um pré-agendamento para ficar na lista de disponibilidade?",
   ].join("\n");
 
