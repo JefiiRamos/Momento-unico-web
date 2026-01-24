@@ -377,7 +377,7 @@ export async function GET() {
 
   // ✅ Filtrar apenas conversas das últimas 24 horas
   const HOURS_LIMIT = 24;
-  const MAX_CHATS = 50; // ✅ Aumentado para 50 para permitir mais conversas
+  const MAX_CHATS = 10; // ✅ Limitado a 10 conversas
   const now = Date.now();
   const hoursAgoMs = now - (HOURS_LIMIT * 60 * 60 * 1000);
 

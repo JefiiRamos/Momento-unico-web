@@ -794,8 +794,8 @@ function ChatContent() {
     }, [selectedImage]);
 
     const loadConversations = async (silent: boolean = false, retryCount: number = 0) => {
-        const MAX_RETRIES = 5; // ✅ Aumenta tentativas para 5
-        const RETRY_DELAY = 500; // ✅ Delay curto entre tentativas: 500ms
+        // ✅ SEM LIMITE de retries - o polling deve continuar SEMPRE
+        // O retry só é usado para logging
         
         try {
             // Só mostra loading na primeira carga, não nas atualizações de polling
@@ -864,21 +864,8 @@ function ChatContent() {
                         return;
                     }
                     
-                    // ✅ Se não recebeu chats e ainda tem tentativas, tenta novamente
-                    if (retryCount < MAX_RETRIES) {
-                        console.warn(`[Chat] Nenhum chat recebido (tentativa ${retryCount + 1}/${MAX_RETRIES}). Mensagem: ${data.message || 'N/A'}. Tentando novamente em ${RETRY_DELAY}ms...`);
-                        retryAttemptsRef.current = retryCount + 1;
-                        
-                        // ✅ Retry rápido
-                        setTimeout(() => {
-                            loadConversations(silent, retryCount + 1);
-                        }, RETRY_DELAY);
-                        return;
-                    } else {
-                        // ✅ Reset contador após todas as tentativas
-                        retryAttemptsRef.current = 0;
-                        console.warn(`[Chat] Nenhum chat recebido após ${retryCount + 1} tentativas. Mensagem: ${data.message || 'N/A'}`);
-                    }
+                    // ✅ Se não recebeu chats, apenas loga (o polling vai continuar automaticamente)
+                    console.warn(`[Chat] Nenhum chat recebido. Mensagem: ${data.message || 'N/A'}. O polling vai continuar...`);
                 }
                 
                 if (!silent || chatsArray.length > 0) {
@@ -1059,37 +1046,9 @@ function ChatContent() {
     };
 
     const handlePollingError = () => {
-        consecutiveErrorsRef.current += 1;
-        
-        // ✅ Backoff menos agressivo: só aumenta intervalo após muitos erros
-        if (consecutiveErrorsRef.current >= 5) {
-            // Backoff exponencial: 1s -> 2s -> 5s -> 10s (máximo menor)
-            const newInterval = Math.min(
-                currentPollingIntervalRef.current * 2,
-                10000 // ✅ Máximo reduzido para 10 segundos (mais rápido)
-            );
-            
-            // Só atualiza se realmente mudou
-            if (newInterval !== currentPollingIntervalRef.current) {
-                currentPollingIntervalRef.current = newInterval;
-                
-                // Reinicia o polling com o novo intervalo
-                if (pollingIntervalRef.current) {
-                    clearInterval(pollingIntervalRef.current);
-                    pollingIntervalRef.current = setInterval(() => {
-                        loadConversations(true);
-                    }, currentPollingIntervalRef.current);
-                }
-            }
-            
-            // Reset contador após ajustar intervalo
-            consecutiveErrorsRef.current = 0;
-        } else {
-            // ✅ Se poucos erros, tenta novamente rapidamente
-            setTimeout(() => {
-                loadConversations(true, 0);
-            }, 1000);
-        }
+        // ✅ Simplificado: apenas loga o erro, o polling vai continuar automaticamente
+        // O intervalo do polling é gerenciado pelo setInterval no useEffect
+        console.warn('[Chat] Erro ao buscar conversas, o polling vai continuar...');
     };
 
     // ✅ Filtra conversas baseado apenas na busca (removido filtro de arquivadas)
