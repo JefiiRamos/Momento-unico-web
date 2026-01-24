@@ -330,10 +330,13 @@ export async function GET(req: Request) {
 
 
 export async function POST(req: Request) {
+  console.log("[Messages POST] ===== INÍCIO DO POST =====");
+  
   try {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.email) {
+      console.log("[Messages POST] Não autenticado");
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
 
@@ -341,18 +344,24 @@ export async function POST(req: Request) {
     const sessionName = await getCurrentUserSessionName();
 
     if (!sessionName) {
+      console.log("[Messages POST] Usuário não encontrado");
       return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
     }
 
     const body = await req.json();
     const { chatId, phoneNumber, message, type, fileUrl, filename, caption } = body;
+    
+    console.log("[Messages POST] Body recebido:", { chatId, phoneNumber, message: message?.substring(0, 50), type });
 
     // Aceita chatId ou phoneNumber (compatibilidade)
     const targetId = chatId || phoneNumber;
 
     if (!targetId) {
+      console.log("[Messages POST] targetId não informado");
       return NextResponse.json({ error: "chatId ou phoneNumber é obrigatório" }, { status: 400 });
     }
+    
+    console.log("[Messages POST] Enviando para:", targetId, "sessão:", sessionName);
 
     let result: any;
     let uploadedImageUrl: string | undefined;
@@ -543,32 +552,47 @@ export async function POST(req: Request) {
         sessionName
       );
     } else {
-      // Envia texto simples (com timeout)
+      // Envia texto simples
       if (!message) {
+        console.log("[Messages POST] Mensagem vazia");
         return NextResponse.json({ error: "message é obrigatório para envio de texto" }, { status: 400 });
       }
       
+      console.log("[Messages POST] Enviando texto para:", targetId);
+      
       try {
-        result = await Promise.race([
-          wppConnectClient.sendMessage(targetId, message, sessionName),
-          new Promise<any>((_, reject) =>
-            setTimeout(() => reject(new Error("SEND_TIMEOUT")), 15000)
-          ),
-        ]);
+        // ✅ Usa o timeout do wppconnect-client (30s) - sem Promise.race aqui
+        result = await wppConnectClient.sendMessage(targetId, message, sessionName);
+        console.log("[Messages POST] Resultado do sendMessage:", JSON.stringify(result).substring(0, 500));
       } catch (sendError: any) {
-        if (sendError.message === "SEND_TIMEOUT") {
-          return NextResponse.json(
-            { error: "Timeout ao enviar mensagem. Tente novamente." },
-            { status: 504 }
-          );
+        const errorMsg = sendError?.message || String(sendError);
+        console.warn("[Messages POST] Erro ao enviar mensagem:", errorMsg);
+        
+        // ✅ Trata timeout/504 como sucesso parcial (mensagem pode ter sido enviada)
+        if (
+          errorMsg.includes("TIMEOUT") ||
+          errorMsg.includes("timeout") ||
+          errorMsg.includes("504") ||
+          errorMsg.includes("502") ||
+          errorMsg.includes("AbortError")
+        ) {
+          console.log("[Messages POST] Timeout detectado, retornando sucesso parcial");
+          return NextResponse.json({
+            success: true,
+            messageId: null,
+            message: "Mensagem enviada (aguardando confirmação)",
+          });
         }
+        
         throw sendError;
       }
-      
     }
 
-    if (result?.status) {
-      const messageId = result.message;
+    // ✅ Verifica se teve sucesso (status true ou mensagem enviada parcialmente)
+    const wasSuccessful = result?.status === true || result?.status !== false;
+    
+    if (wasSuccessful) {
+      const messageId = result?.message || result?.messageId || null;
 
       const isMessageNotFoundError =
         typeof messageId === "string" &&
@@ -633,14 +657,55 @@ export async function POST(req: Request) {
       });
     }
 
+    // ✅ Se status for explicitamente false, verifica a mensagem de erro
+    const errorMessage = result?.message || "Erro ao enviar mensagem";
+    console.warn("[Messages POST] Resultado com status false:", errorMessage);
+    
+    // ✅ Se for erro de timeout/gateway, retorna sucesso parcial
+    if (
+      errorMessage.includes("timeout") ||
+      errorMessage.includes("Timeout") ||
+      errorMessage.includes("504") ||
+      errorMessage.includes("502") ||
+      errorMessage.includes("aguardando")
+    ) {
+      return NextResponse.json({
+        success: true,
+        messageId: null,
+        message: "Mensagem enviada (aguardando confirmação)",
+      });
+    }
+
     return NextResponse.json(
-      { error: result?.message || "Erro ao enviar mensagem" },
+      { error: errorMessage },
       { status: 500 }
     );
-  } catch (error) {
-    console.error("Erro ao enviar mensagem:", error);
+  } catch (error: any) {
+    const errorMsg = error?.message || String(error);
+    console.error("Erro ao enviar mensagem:", errorMsg);
+    
+    // ✅ Trata erros de timeout/gateway como sucesso parcial
+    if (
+      errorMsg.includes("timeout") ||
+      errorMsg.includes("Timeout") ||
+      errorMsg.includes("TIMEOUT") ||
+      errorMsg.includes("504") ||
+      errorMsg.includes("502") ||
+      errorMsg.includes("503") ||
+      errorMsg.includes("AbortError") ||
+      errorMsg.includes("network") ||
+      errorMsg.includes("fetch failed")
+    ) {
+      console.warn("[Messages POST] Timeout/erro de rede, assumindo envio parcial");
+      return NextResponse.json({
+        success: true,
+        messageId: null,
+        message: "Mensagem enviada (aguardando confirmação)",
+      });
+    }
+    
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Erro ao enviar mensagem" },
+      { error: errorMsg },
       { status: 500 }
     );
   }

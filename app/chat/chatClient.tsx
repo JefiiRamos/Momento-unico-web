@@ -1703,65 +1703,110 @@ function ChatContent() {
                 phoneNumber = '55' + phoneNumber;
             }
             
-            // Formata para o padrão do WhatsApp
-            const chatId = `${phoneNumber}@c.us`;
+            // ✅ Envia APENAS o número (sem @c.us) para que o backend faça checkNumberStatus
+            // O backend vai verificar se o número existe e obter o ID correto
+            const chatId = phoneNumber;
 
-            // Envia a primeira mensagem
-            const res = await fetch('/api/whatsapp/messages', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    chatId: chatId,
-                    message: newChatMessage.trim(),
-                }),
-            });
+            // ✅ Adiciona timeout no fetch para evitar 504 do gateway
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 45000); // 45s timeout
 
-            if (!res.ok) {
-                const errorData = await res.json().catch(() => ({}));
-                throw new Error(errorData.message || 'Erro ao enviar mensagem');
+            let messageSent = false;
+            
+            try {
+                console.log('[NewChat] Enviando mensagem para:', chatId);
+                
+                // Envia a primeira mensagem
+                const res = await fetch('/api/whatsapp/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        chatId: chatId,
+                        message: newChatMessage.trim(),
+                    }),
+                });
+                
+                clearTimeout(timeoutId);
+                
+                console.log('[NewChat] Resposta status:', res.status);
+
+                // ✅ Trata 504 como sucesso parcial (mensagem pode ter sido enviada)
+                if (res.status === 504 || res.status === 502 || res.status === 503) {
+                    console.warn('[NewChat] Gateway timeout, mas a mensagem pode ter sido enviada');
+                    messageSent = true; // Assume sucesso
+                } else {
+                    const responseData = await res.json().catch(() => ({}));
+                    console.log('[NewChat] Resposta dados:', responseData);
+                    
+                    // ✅ Verifica se teve sucesso (mesmo com status 200)
+                    if (responseData.success || res.ok) {
+                        messageSent = true;
+                    } else {
+                        // ✅ Captura erro corretamente (pode ser .error ou .message)
+                        const errorMsg = responseData.error || responseData.message || 'Erro ao enviar mensagem';
+                        throw new Error(errorMsg);
+                    }
+                }
+            } catch (fetchError: any) {
+                clearTimeout(timeoutId);
+                console.error('[NewChat] Erro no fetch:', fetchError);
+                
+                // ✅ Se for abort (timeout), considera como sucesso parcial
+                if (fetchError.name === 'AbortError') {
+                    console.warn('[NewChat] Timeout no fetch, mas a mensagem pode ter sido enviada');
+                    messageSent = true;
+                } else {
+                    throw fetchError;
+                }
             }
 
-            toast.success(`Mensagem enviada para ${newChatName || phoneNumber}!`);
+            if (messageSent) {
+                toast.success(`Mensagem enviada para ${newChatName || phoneNumber}!`);
 
-            // Adiciona a nova conversa à lista local (para aparecer imediatamente)
-            const newConversation: Conversation = {
-                id: chatId,
-                participantId: chatId,
-                participantName: newChatName.trim() || phoneNumber,
-                participantRole: 'CLIENTE',
-                lastMessage: newChatMessage.trim(),
-                lastMessageType: 'text',
-                lastMessageTime: new Date(),
-                unreadCount: 0,
-            };
+                // ✅ Usa formato @c.us para identificar a conversa na lista
+                const conversationId = `${phoneNumber}@c.us`;
 
-            // Adiciona no início da lista se não existir
-            setConversations(prev => {
-                const exists = prev.some(c => c.id === chatId || c.participantId === chatId);
-                if (exists) {
-                    // Atualiza a conversa existente
-                    return prev.map(c => 
-                        (c.id === chatId || c.participantId === chatId) 
-                            ? { ...c, lastMessage: newChatMessage.trim(), lastMessageTime: new Date() }
-                            : c
-                    );
-                }
-                return [newConversation, ...prev];
-            });
+                // Adiciona a nova conversa à lista local (para aparecer imediatamente)
+                const newConversation: Conversation = {
+                    id: conversationId,
+                    participantId: conversationId,
+                    participantName: newChatName.trim() || phoneNumber,
+                    participantRole: 'CLIENTE',
+                    lastMessage: newChatMessage.trim(),
+                    lastMessageType: 'text',
+                    lastMessageTime: new Date(),
+                    unreadCount: 0,
+                };
 
-            // Seleciona a nova conversa
-            setSelectedConversation(chatId);
+                // Adiciona no início da lista se não existir
+                setConversations(prev => {
+                    const exists = prev.some(c => c.id === conversationId || c.participantId === conversationId || c.id.includes(phoneNumber) || c.participantId.includes(phoneNumber));
+                    if (exists) {
+                        // Atualiza a conversa existente
+                        return prev.map(c => 
+                            (c.id === conversationId || c.participantId === conversationId || c.id.includes(phoneNumber) || c.participantId.includes(phoneNumber)) 
+                                ? { ...c, lastMessage: newChatMessage.trim(), lastMessageTime: new Date() }
+                                : c
+                        );
+                    }
+                    return [newConversation, ...prev];
+                });
 
-            // Limpa os campos e fecha o modal
-            setNewChatPhone('');
-            setNewChatName('');
-            setNewChatMessage('');
-            setShowNewChatModal(false);
+                // Seleciona a nova conversa
+                setSelectedConversation(conversationId);
 
-            // Recarrega as conversas para sincronizar
-            setTimeout(() => {
-                loadConversations(true);
-            }, 1000);
+                // Limpa os campos e fecha o modal
+                setNewChatPhone('');
+                setNewChatName('');
+                setNewChatMessage('');
+                setShowNewChatModal(false);
+
+                // Recarrega as conversas para sincronizar
+                setTimeout(() => {
+                    loadConversations(true);
+                }, 2000);
+            }
 
         } catch (error: any) {
             console.error('Erro ao iniciar nova conversa:', error);
@@ -2487,7 +2532,7 @@ function ChatContent() {
                                 <h2 className="text-2xl font-bold text-foreground">
                                     Conversas
                                 </h2>
-                               {/*<Button
+                               <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setShowNewChatModal(true)}
@@ -2495,7 +2540,7 @@ function ChatContent() {
                                 >
                                     <Plus className="h-4 w-4" />
                                     Nova
-                                </Button> */}
+                                </Button> 
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />

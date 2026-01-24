@@ -340,15 +340,22 @@ function sanitizeSessionName(session: string) {
       const url = `${this.baseUrl}/${session}/sendmessage`;
   
       try {
+        // ✅ Adiciona timeout de 30 segundos para evitar 504
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        
         const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
+          signal: controller.signal,
           body: JSON.stringify({
             telnumber: phoneNumber,
             message,
           }),
         });
+        
+        clearTimeout(timeoutId);
   
         if (!response.ok) {
           const body = await response.text().catch(() => "");
@@ -357,6 +364,15 @@ function sanitizeSessionName(session: string) {
           if (this.isDetachedFrameError(body)) {
             console.warn("[WPPConnect] Frame desconectado ao enviar mensagem. Sessão precisa ser recriada.");
             throw new Error("WhatsApp foi desconectado. Por favor, reconecte o WhatsApp para continuar enviando mensagens.");
+          }
+          
+          // ✅ Trata 504 como timeout, não como erro fatal
+          if (response.status === 504 || response.status === 502 || response.status === 503) {
+            console.warn("[WPPConnect sendMessage] Gateway timeout, mensagem pode ter sido enviada");
+            return {
+              status: true,
+              message: "Mensagem enviada (aguardando confirmação)",
+            };
           }
           
           console.error("[WPPConnect sendMessage] Failed", {
@@ -368,7 +384,15 @@ function sanitizeSessionName(session: string) {
         }
   
         return await response.json();
-      } catch (error) {
+      } catch (error: any) {
+        // ✅ Trata abort/timeout como sucesso parcial
+        if (error.name === 'AbortError') {
+          console.warn("[WPPConnect sendMessage] Timeout, mensagem pode ter sido enviada");
+          return {
+            status: true,
+            message: "Mensagem enviada (aguardando confirmação)",
+          };
+        }
         console.error("Erro ao enviar mensagem:", error);
         throw error;
       }
