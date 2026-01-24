@@ -237,26 +237,23 @@ export async function GET(req: Request) {
       return msgTime >= sinceMs;
     });
 
-    // ✅ Implementa overlap de polling de 5s para evitar perder mensagens
-    const overlapMs = 5000; // 5 segundos de overlap
+    // ✅ Overlap apenas para BUSCA (proteção contra atraso do WPPConnect)
+    const overlapMs = 5000;
     const safeAfter = after > 0 ? Math.max(0, after - overlapMs) : 0;
 
-    // ✅ Filtra apenas mensagens novas (depois do cursor) se for polling
-    // Se não for polling (after = 0), retorna todas as mensagens da última 1 hora disponíveis
-    let filtered: any[];
-    if (after > 0) {
-      // Polling: apenas mensagens novas após o cursor (com overlap de 5s)
-      // ✅ Usa > safeAfter (não >=) para evitar duplicatas, mas com overlap para garantir que não perde mensagens
-      filtered = withinHourWindow.filter((m) => {
-        const msgTime = toMs(m);
-        return msgTime > safeAfter;
-      });
-      console.log(`[API Messages] Polling: ${filtered.length} mensagens novas após cursor ${after} (safeAfter: ${safeAfter}, de ${withinHourWindow.length} na janela de 1h)`);
-    } else {
-      // Primeira carga: retorna todas as mensagens da última 1 hora disponíveis
-      filtered = withinHourWindow;
-      console.log(`[API Messages] Primeira carga: retornando ${filtered.length} mensagens da última ${hoursAgo} hora(s)`);
-    }
+    // 1) Busca com overlap (não retorna ainda)
+    const fetched = after > 0
+      ? withinHourWindow.filter((m) => toMs(m) > safeAfter)
+      : withinHourWindow;
+
+    // 2) Retorno FINAL: somente mensagens realmente novas
+    const filtered = after > 0
+      ? fetched.filter((m) => toMs(m) > after)
+      : fetched;
+
+    console.log(
+      `[API Messages] Polling=${after > 0} fetched=${fetched.length} returned=${filtered.length} after=${after} safeAfter=${safeAfter}`
+    );
 
 
     // ✅ Cursor: timestamp (ms) da última mensagem observada na janela de 1 hora

@@ -267,6 +267,8 @@ model WhatsAppAiReplyLog {
   messageId     String   @unique // id da mensagem recebida (WPPConnect)
   chatId        String
   repliedAt     DateTime @default(now())
+
+  @@unique([chatId, messageId])
 }
 
 model SupportTicket {

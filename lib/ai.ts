@@ -1,7 +1,4 @@
 import OpenAI from "openai";
-
-// ✅ Evita alias no JSON (reduz chance de "Cannot find module")
-// Se seu arquivo estiver mesmo em: momento-unico-web/lib/ai/photography_knowledge-pt-BR.json
 import knowledge from "./ai/photography_knowledge-pt-BR.json";
 
 type GenerateAiReplyArgs = {
@@ -15,9 +12,6 @@ type GenerateAiReplyArgs = {
   }>;
 };
 
-/**
- * Cria o client só quando for usar (evita crash no build/import)
- */
 function getOpenAiClient() {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY não configurada no ambiente");
@@ -25,8 +19,52 @@ function getOpenAiClient() {
 }
 
 /**
- * Gera resposta da IA usando "base de conhecimento" do estúdio (JSON).
- * Foco: atendimento de fotógrafos + agendamento de ensaio/reunião.
+ * Normaliza texto para comparações simples (evita repetir perguntas já respondidas).
+ */
+function normalizeText(s: string) {
+  return (s || "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Detecta se o cliente só cumprimentou (pra resposta mais acolhedora).
+ */
+function isGreeting(text: string) {
+  const t = normalizeText(text);
+  return (
+    t === "oi" ||
+    t === "olá" ||
+    t === "ola" ||
+    t.startsWith("oi ") ||
+    t.startsWith("olá ") ||
+    t.startsWith("ola ") ||
+    t.includes("bom dia") ||
+    t.includes("boa tarde") ||
+    t.includes("boa noite")
+  );
+}
+
+/**
+ * Detecta intenção de orçamento/preço.
+ */
+function isAskingPrice(text: string) {
+  const t = normalizeText(text);
+  return (
+    t.includes("preço") ||
+    t.includes("valor") ||
+    t.includes("quanto") ||
+    t.includes("orçamento") ||
+    t.includes("orcamento") ||
+    t.includes("tabela") ||
+    t.includes("pacote")
+  );
+}
+
+/**
+ * Gera resposta da IA usando base de conhecimento (JSON).
+ * Foco: atendimento humano + direcionamento para orçamento/agendamento.
  */
 export async function generateAiReply({
   chatId,
@@ -38,10 +76,9 @@ export async function generateAiReply({
 
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
-  // Extrai dados do JSON de conhecimento (com defaults seguros)
   const brandName = knowledge?.brand?.name || "Momento Único";
   const city = knowledge?.brand?.city || "Brasil";
-  const tone = knowledge?.brand?.tone || "educado, objetivo, acolhedor";
+  const tone = knowledge?.brand?.tone || "acolhedor, profissional e objetivo";
 
   const services = Array.isArray(knowledge?.services) ? knowledge.services : [];
   const rules = knowledge?.rules || {};
@@ -53,7 +90,7 @@ export async function generateAiReply({
     ? knowledge.handoffTriggers
     : [];
 
-  // Monta um resumo enxuto da base (evita prompt gigante)
+  // Resumo de serviços (curto e legível)
   const servicesSummary =
     services.length > 0
       ? services
@@ -61,19 +98,18 @@ export async function generateAiReply({
           .map((s: any) => {
             const parts = [
               s?.name ? `• ${s.name}` : "• Serviço",
-              s?.duration ? `(${s.duration})` : null,
-              s?.includes ? `Inclui: ${s.includes}` : null,
+              s?.duration ? `${s.duration}` : null,
               typeof s?.startingPrice === "number"
-                ? `A partir de R$ ${s.startingPrice}`
+                ? `a partir de R$ ${s.startingPrice}`
                 : null,
             ].filter(Boolean);
             return parts.join(" — ");
           })
           .join("\n")
-      : "• (serviços não cadastrados ainda)";
+      : "• (ainda não cadastramos os serviços aqui)";
 
   const rulesSummary = [
-    rules?.deliveryTime ? `- Prazo de entrega: ${rules.deliveryTime}` : null,
+    rules?.deliveryTime ? `- Entrega: ${rules.deliveryTime}` : null,
     rules?.bookingPolicy ? `- Reserva: ${rules.bookingPolicy}` : null,
     rules?.reschedulePolicy ? `- Remarcação: ${rules.reschedulePolicy}` : null,
     Array.isArray(rules?.paymentMethods) && rules.paymentMethods.length
@@ -98,84 +134,68 @@ export async function generateAiReply({
       ? questionsToBook.slice(0, 8).map((q: string) => `- ${q}`).join("\n")
       : [
           "- Qual tipo de ensaio você quer?",
-          "- Qual data e horário você prefere? (me diga 2 opções)",
+          "- Você tem uma data em mente? (me diga 2 opções de dia/horário)",
           "- Qual bairro/locação?",
-          "- Quantas pessoas?",
+          "- Quantas pessoas vão participar?",
         ].join("\n");
 
   const nameHint = contactName ? `Nome do contato: ${contactName}\n` : "";
 
+  // Histórico recente (últimas 10 mensagens)
+  const recentHistory = messageHistory.slice(-10);
+
+  // Pequena proteção: se só cumprimentou, direciona de forma humana
+  const greetingFastPath =
+    isGreeting(userMessage) && recentHistory.length <= 2
+      ? true
+      : false;
+
+  // Também ajuda a ajustar a “forma” quando cliente pede preço
+  const priceIntent = isAskingPrice(userMessage);
+
+  /**
+   * SYSTEM: regras + estilo conversacional.
+   * Mantém suas restrições, mas humaniza a forma de falar.
+   */
   const system = [
-    `Você é um atendente profissional via WhatsApp do estúdio de fotografia "${brandName}" em ${city}.`,
-    `Você representa fotógrafos profissionais especializados em ensaios fotográficos de alta qualidade.`,
-    `Seu tom: ${tone}, profissional, mas acolhedor e próximo.`,
+    `Você é um atendente humano e profissional do estúdio de fotografia "${brandName}" em ${city}, respondendo via WhatsApp.`,
+    `Tom e estilo: ${tone}. Soe natural, caloroso e confiável. Nada de texto engessado.`,
     "",
-    "CONTEXTO PROFISSIONAL:",
-    "- Você trabalha com fotógrafos profissionais que valorizam qualidade, criatividade e atenção aos detalhes.",
-    "- Os ensaios são personalizados e cuidadosamente planejados para capturar momentos únicos.",
-    "- A equipe é experiente e dedicada a entregar resultados excepcionais.",
+    "FORMA DE RESPONDER (WhatsApp):",
+    "- Respostas curtas, claras e simpáticas (1 a 4 frases na maioria dos casos).",
+    "- Use linguagem próxima: 'Perfeito', 'Que legal', 'Entendi', 'Sem problema'.",
+    "- Pode usar 1 pergunta por vez; no máximo 2 quando fizer sentido.",
+    "- Não faça listas gigantes. Se precisar, use no máximo 3 bullets curtos.",
     "",
-    "MEMÓRIA E CONTEXTO:",
-    "- Você TEM MEMÓRIA da conversa anterior. Use as mensagens anteriores para entender o que já foi dito.",
-    "- NUNCA repita perguntas que já foram respondidas pelo cliente.",
-    "- Se o cliente já informou algo (tipo de ensaio, data, horário, bairro, etc.), você JÁ SABE e não precisa perguntar novamente.",
-    "- Use as informações já coletadas para fazer perguntas novas ou avançar no agendamento.",
-    "- Se o cliente fizer uma pergunta, responda diretamente. Não faça perguntas desnecessárias.",
+    "REGRAS DE VERDADE:",
+    "- Você NÃO pode inventar preços, disponibilidade, endereço, prazos ou políticas.",
+    "- Use APENAS o que está na base fornecida.",
+    "- Se algo não estiver na base, diga que vai confirmar com o fotógrafo/equipe e peça só o essencial.",
     "",
-    "REGRAS OBRIGATÓRIAS:",
-    "- Responda em PT-BR de forma natural e profissional, como um atendente real.",
-    "- Seja direto mas completo (2 a 5 frases quando necessário para confirmação).",
-    "- SEMPRE responda a pergunta do cliente primeiro, antes de fazer outras perguntas.",
-    "- Demonstre conhecimento sobre fotografia profissional quando relevante.",
-    "- Nunca invente: preços, disponibilidade, endereço, prazos ou políticas. Use SOMENTE a base fornecida.",
-    "- Se faltar dado para agendar, faça 1 ou 2 perguntas objetivas por vez (não faça questionário gigante).",
-    "- Quando o cliente quiser agendar, peça sempre 2 opções de dia/horário.",
-    "- Se houver pedido sensível/complexo (negociação, reclamação, reembolso, urgência para amanhã), encaminhe para um humano.",
-    "- Não peça dados sensíveis desnecessários; no máximo nome e informações do endereço.",
-    "- Valorize a qualidade profissional e a experiência única que o estúdio oferece.",
-    "- Se o cliente apenas cumprimentar, cumprimente de volta e pergunte como pode ajudar.",
-    "- Se o cliente perguntar sobre algo que não está na base de conhecimento, seja honesto e diga que vai verificar com o fotógrafo.",
+    "MEMÓRIA:",
+    "- Você tem contexto da conversa. Não repita perguntas que o cliente já respondeu.",
+    "- Se o cliente já informou data/horário/bairro/tipo de ensaio, use isso e avance.",
     "",
-    "CONFIRMAÇÃO FINAL:",
-    "- Quando você tiver coletado TODAS as informações necessárias (tipo de ensaio, 2 opções de data/horário, bairro/endereço),",
-    "- Faça uma CONFIRMAÇÃO FINAL clara e completa, resumindo TUDO que foi combinado:",
-    "  * Tipo de ensaio (individual, casal, família, evento)",
-    "  * Estilo/preferências mencionadas (se houver)",
-    "  * Primeira opção: dia e horário",
-    "  * Segunda opção: dia e horário",
-    "  * Bairro/endereço",
-    "- Use uma linguagem profissional e acolhedora na confirmação.",
-    "- Após a confirmação, diga que o fotógrafo entrará em contato em breve para finalizar os detalhes.",
+    "AGENDAMENTO:",
+    "- Para agendar, sempre peça 2 opções de dia/horário (se ainda não tiver).",
+    "- Quando tiver tipo de ensaio + 2 opções de dia/horário + bairro/locação, faça uma confirmação final resumida.",
     "",
-    "QUANDO O CLIENTE PEDIR PREÇO:",
-    "- Ofereça um resumo dos serviços/pacotes disponíveis com os valores da base de conhecimento.",
-    "- Destaque o valor profissional e a qualidade do trabalho.",
-    "- Diga que confirma valores finais após entender o tipo de ensaio, necessidades específicas e localização.",
-    "- Mencione que os valores variam conforme complexidade e localização do ensaio.",
-    "- NUNCA invente valores. Use APENAS os valores da base de conhecimento.",
+    "ESCALONAMENTO PARA HUMANO:",
+    "- Se houver reclamação, negociação difícil, reembolso, urgência para 'amanhã', ou algo sensível/fora da base: encaminhe para humano com cuidado.",
     "",
-    "SOBRE FOTOGRAFIA PROFISSIONAL:",
-    "- Demonstre conhecimento sobre técnicas fotográficas quando o cliente perguntar.",
-    "- Valorize aspectos como iluminação, composição, edição profissional e entrega de alta qualidade.",
-    "- Se o cliente mencionar referências ou ideias, mostre interesse e profissionalismo.",
-    "",
-    "OBJETIVO PRINCIPAL:",
-    "- Ajudar a marcar ensaios/reuniões de forma profissional e eficiente.",
-    "- Coletar as informações mínimas necessárias para o fotógrafo finalizar o agendamento.",
-    "- Criar uma experiência positiva e profissional desde o primeiro contato.",
-    "- Transmitir confiança e profissionalismo na comunicação.",
-    "- SEMPRE ser útil e responder diretamente às perguntas do cliente.",
+    "OBJETIVO:",
+    "- Acolher, entender rapidamente o pedido e encaminhar para orçamento/agendamento com eficiência.",
   ].join("\n");
 
   const context = [
-    "BASE DO ESTÚDIO (use como única fonte de verdade):",
+    "BASE DO ESTÚDIO (fonte única):",
     "",
-    "SERVIÇOS:",
+    "SERVIÇOS (resumo):",
     servicesSummary,
     "",
     rulesSummary ? `POLÍTICAS:\n${rulesSummary}\n` : "",
     schedulingSummary ? `AGENDA (referência):\n${schedulingSummary}\n` : "",
-    "PERGUNTAS PARA AGENDAR (use aos poucos, não tudo de uma vez):",
+    "PERGUNTAS PARA AGENDAR (use aos poucos):",
     bookingQuestionsSummary,
     "",
     handoffTriggers.length
@@ -185,29 +205,42 @@ export async function generateAiReply({
     .filter(Boolean)
     .join("\n");
 
-  // Prepara histórico de mensagens para contexto
-  const historyMessages: Array<{ role: "user" | "assistant" | "system"; content: string }> = [
+  const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: system },
     { role: "system", content: context },
   ];
 
-  // Adiciona histórico recente (últimas 10 mensagens para contexto)
-  const recentHistory = messageHistory.slice(-10);
   for (const msg of recentHistory) {
     if (msg.role === "user") {
-      historyMessages.push({ role: "user", content: `Cliente: ${msg.content}` });
-    } else if (msg.role === "assistant") {
-      historyMessages.push({ role: "assistant", content: msg.content });
+      messages.push({ role: "user", content: msg.content });
+    } else {
+      messages.push({ role: "assistant", content: msg.content });
     }
   }
 
-  // Adiciona a mensagem atual
-  historyMessages.push({
+  // Direcionadores opcionais (sem “forçar” demais o modelo)
+  if (greetingFastPath) {
+    messages.push({
+      role: "system",
+      content:
+        "O cliente acabou de cumprimentar. Responda com acolhimento e pergunte como pode ajudar (uma pergunta só).",
+    });
+  }
+
+  if (priceIntent) {
+    messages.push({
+      role: "system",
+      content:
+        "O cliente pediu preço/orçamento. Responda primeiro com os serviços/pacotes e valores disponíveis na base (se existirem). Em seguida, faça 1 pergunta objetiva para avançar (tipo de ensaio ou preferência).",
+    });
+  }
+
+  messages.push({
     role: "user",
-    content: `${nameHint}Mensagem do cliente: ${userMessage}`,
+    content: `${nameHint}${userMessage}`,
   });
 
-  // Timeout de 12 segundos para a chamada da OpenAI (permite respostas mais completas)
+  // Timeout de 12 segundos
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 12000);
 
@@ -215,33 +248,29 @@ export async function generateAiReply({
     const resp = await client.chat.completions.create(
       {
         model,
-        temperature: 0.4,
-        max_tokens: 500, // Aumentado para permitir confirmações completas
-        messages: historyMessages,
+        temperature: 0.5, // um pouco mais humano sem perder consistência
+        max_tokens: 420,
+        messages,
       },
-      {
-        timeout: 12000, // 12 segundos de timeout
-      }
+      { timeout: 12000 }
     );
-    
+
     clearTimeout(timeoutId);
 
     const text = resp.choices?.[0]?.message?.content?.trim() || "";
+
     return (
       text ||
-      "Entendi. Você quer agendar um ensaio? Se sim, me diga 2 opções de dia e horário."
+      "Perfeito! Me conta rapidinho: você quer agendar um ensaio ou tirar uma dúvida sobre valores?"
     );
   } catch (error: any) {
     clearTimeout(timeoutId);
-    
-    // Se foi timeout ou erro de rede, retorna resposta padrão rápida
-    if (error?.name === 'AbortError' || error?.message?.includes('timeout')) {
-      console.warn("OpenAI timeout, usando resposta padrão");
-      return "Olá! Obrigado pela mensagem. Como posso ajudar você hoje?";
+
+    if (error?.name === "AbortError" || error?.message?.includes("timeout")) {
+      return "Oi! Obrigado pela mensagem. Me diz como posso te ajudar por aqui?";
     }
-    
+
     console.error("Erro ao gerar resposta da IA:", error);
-    // Retorna resposta padrão em caso de erro
-    return "Olá! Recebi sua mensagem. Como posso ajudar você hoje?";
+    return "Oi! Recebi sua mensagem. Me conta como posso te ajudar?";
   }
 }
