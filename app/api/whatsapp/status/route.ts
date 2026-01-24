@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { wppConnectClient } from "@/lib/wppconnect-client";
 import { getCurrentUserSessionName } from "@/lib/whatsapp-session-helper";
 
-// Next.js (route handlers) — limite de execução (ajuste conforme seu host)
-export const maxDuration = 10;
+// Next.js (route handlers) — limite de execução aumentado para dar tempo ao WPPConnect
+export const maxDuration = 30;
 
 /**
  * CACHE + DEDUPE
@@ -16,8 +16,8 @@ type CachedStatus = {
   expiresAt: number;
 };
 
-const STATUS_TTL_MS = 10_000; // 10s
-const WPP_TIMEOUT_MS = 6_500; // menor que 8s para evitar bater no 504 do nginx
+const STATUS_TTL_MS = 5_000; // 5s - cache mais curto para atualizações mais frequentes
+const WPP_TIMEOUT_MS = 15_000; // 15s - aumentado para dar mais tempo ao WPPConnect
 
 const statusCache = new Map<string, CachedStatus>();
 const inFlight = new Map<string, Promise<any>>();
@@ -170,15 +170,18 @@ export async function GET() {
 
     if (!qrCode && needsQRCode) {
       try {
-        // essa chamada também pode ser lenta; mas como é condicional já ajuda bastante
+        // Tenta obter QR Code com timeout maior
+        console.log(`[WhatsApp Status] Buscando QR Code para ${sessionName}...`);
         const qrResponse = await withTimeout(
           wppConnectClient.getQRCode(sessionName),
-          6_000
+          12_000 // 12s para dar tempo ao WPPConnect
         );
         if (qrResponse?.qrcode?.base64Image) {
           qrCode = qrResponse.qrcode.base64Image;
+          console.log(`[WhatsApp Status] QR Code obtido com sucesso para ${sessionName}`);
         }
-      } catch {
+      } catch (qrError) {
+        console.warn(`[WhatsApp Status] Erro ao buscar QR Code:`, qrError);
         // ignora — QR pode não estar pronto ainda
       }
     }

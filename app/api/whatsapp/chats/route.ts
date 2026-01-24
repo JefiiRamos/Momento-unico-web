@@ -16,8 +16,9 @@ type CachedChats = {
   expiresAt: number;
 };
 
-const CHATS_TTL_MS = 5_000;       // 5s (pode subir para 10s se quiser)
-const WPP_TIMEOUT_MS = 8_000;     // 8s (mantém compatível com seu ambiente)
+const CHATS_TTL_MS = 3_000;       // 3s - cache curto para atualizações frequentes
+const MAX_RETRIES = 3;            // Máximo de tentativas
+const RETRY_DELAY_MS = 1_000;     // 1s entre tentativas
 
 const chatsCache = new Map<string, CachedChats>();
 const inFlight = new Map<string, Promise<any>>();
@@ -26,45 +27,81 @@ function isExpired(entry: CachedChats) {
   return Date.now() > entry.expiresAt;
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  const timeoutPromise = new Promise<T>((_, reject) => {
-    setTimeout(() => reject(new Error("TIMEOUT")), timeoutMs);
-  });
-  return await Promise.race([promise, timeoutPromise]);
-}
+// Função de delay para retry
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function listChatsSafe(sessionName: string): Promise<any> {
   // 1) Cache válido
   const cached = chatsCache.get(sessionName);
   if (cached && !isExpired(cached)) {
+    console.log(`[WhatsApp Chats] Usando cache para ${sessionName}`);
     return cached.payload;
   }
 
   // 2) Deduplica chamadas concorrentes
   const existing = inFlight.get(sessionName);
-  if (existing) return existing;
+  if (existing) {
+    console.log(`[WhatsApp Chats] Reutilizando chamada em andamento para ${sessionName}`);
+    return existing;
+  }
 
-  // 3) Faz uma única chamada ao WPPConnect (com timeout)
+  // 3) Faz chamada ao WPPConnect com retry (SEM timeout local - deixa o servidor decidir)
   const p = (async () => {
-    try {
-      const payload = await withTimeout(
-        wppConnectClient.listChats(sessionName),
-        WPP_TIMEOUT_MS
-      );
+    let lastError: any = null;
+    
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        console.log(`[WhatsApp Chats] Tentativa ${attempt}/${MAX_RETRIES} para ${sessionName}`);
+        
+        const payload = await wppConnectClient.listChats(sessionName);
 
-      // salva cache
-      chatsCache.set(sessionName, {
-        payload,
-        expiresAt: Date.now() + CHATS_TTL_MS,
-      });
-
-      return payload;
-    } finally {
-      inFlight.delete(sessionName);
+        // Se retornou com sucesso, salva no cache
+        if (payload && (payload.status !== false || Array.isArray(payload.chats))) {
+          chatsCache.set(sessionName, {
+            payload,
+            expiresAt: Date.now() + CHATS_TTL_MS,
+          });
+          console.log(`[WhatsApp Chats] Sucesso na tentativa ${attempt}`);
+          return payload;
+        }
+        
+        // Se retornou mas sem sucesso, guarda o erro e tenta novamente
+        lastError = new Error(payload?.message || "Resposta inválida do WPPConnect");
+        console.warn(`[WhatsApp Chats] Tentativa ${attempt} falhou:`, payload?.message);
+        
+      } catch (error: any) {
+        lastError = error;
+        const errorMsg = error?.message || String(error);
+        console.warn(`[WhatsApp Chats] Erro na tentativa ${attempt}:`, errorMsg);
+        
+        // Se for erro de timeout/504, tenta novamente
+        if (errorMsg.includes("504") || errorMsg.includes("timeout") || errorMsg.includes("TIMEOUT")) {
+          console.log(`[WhatsApp Chats] Timeout detectado, tentando novamente...`);
+        }
+      }
+      
+      // Aguarda antes da próxima tentativa (exceto na última)
+      if (attempt < MAX_RETRIES) {
+        await delay(RETRY_DELAY_MS);
+      }
     }
+    
+    // Todas as tentativas falharam - retorna lista vazia em vez de erro
+    console.warn(`[WhatsApp Chats] Todas as ${MAX_RETRIES} tentativas falharam para ${sessionName}`);
+    return {
+      status: false,
+      chats: [],
+      message: lastError?.message || "Não foi possível buscar conversas. O servidor pode estar ocupado.",
+    };
   })();
 
   inFlight.set(sessionName, p);
+  
+  // Limpa inFlight após conclusão
+  p.finally(() => {
+    inFlight.delete(sessionName);
+  });
+  
   return p;
 }
 
@@ -81,31 +118,22 @@ export async function GET() {
       return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
     }
 
-    // ✅ NÃO chama getConnectionStatus aqui (isso estava gerando 504)
-    // Apenas tenta listar chats; se WPPConnect estiver indisponível, retorna vazio (200).
+    // ✅ Busca chats com retry automático
+    // Não falha no timeout - retorna vazio e permite que o frontend continue tentando
     let chatsResponse: any;
     try {
       console.log(`[WhatsApp Chats] Buscando chats para sessão: ${sessionName}`);
       chatsResponse = await listChatsSafe(sessionName);
     } catch (err: any) {
       const msg = err instanceof Error ? err.message : String(err);
-
-      if (msg === "TIMEOUT" || msg.toLowerCase().includes("timeout")) {
-        console.warn(`[WhatsApp Chats] Timeout ao listar chats para ${sessionName}`);
-        return NextResponse.json(
-          {
-            chats: [],
-            message: "Timeout ao buscar conversas. O servidor pode estar sobrecarregado.",
-          },
-          { status: 200 }
-        );
-      }
-
-      console.warn(`[WhatsApp Chats] Falha ao listar chats (${sessionName}):`, err);
+      console.warn(`[WhatsApp Chats] Erro ao listar chats (${sessionName}):`, msg);
+      
+      // Sempre retorna 200 com lista vazia para que o frontend continue tentando
       return NextResponse.json(
         {
           chats: [],
-          message: "WPPConnect indisponível no momento. Tente novamente.",
+          retry: true, // Indica que o frontend deve tentar novamente
+          message: "Buscando conversas... Aguarde um momento.",
         },
         { status: 200 }
       );
@@ -347,39 +375,54 @@ export async function GET() {
 };
 
 
-  const sortedChats = formattedChats.sort(
-    (a: any, b: any) => {
-      if (!a.lastMessageTime && !b.lastMessageTime) return 0;
-      if (!a.lastMessageTime) return 1;
-      if (!b.lastMessageTime) return -1;
+  // ✅ Filtrar apenas conversas das últimas 24 horas
+  const HOURS_LIMIT = 24;
+  const MAX_CHATS = 10;
+  const now = Date.now();
+  const hoursAgoMs = now - (HOURS_LIMIT * 60 * 60 * 1000);
 
-      try {
-        const timeA =
-          a.lastMessageTime instanceof Date
-            ? a.lastMessageTime.getTime()
-            : typeof (a.lastMessageTime as any) === "number"
-            ? ((a.lastMessageTime as any) > 1000000000000
-                ? (a.lastMessageTime as any)
-                : (a.lastMessageTime as any) * 1000)
-            : new Date(a.lastMessageTime as any).getTime();
-
-        const timeB =
-          b.lastMessageTime instanceof Date
-            ? b.lastMessageTime.getTime()
-            : typeof (b.lastMessageTime as any) === "number"
-            ? ((b.lastMessageTime as any) > 1000000000000
-                ? (b.lastMessageTime as any)
-                : (b.lastMessageTime as any) * 1000)
-            : new Date(b.lastMessageTime as any).getTime();
-
-        return timeB - timeA;
-      } catch {
-        return 0;
+  const getTimeMs = (chat: any): number => {
+    if (!chat.lastMessageTime) return 0;
+    try {
+      if (chat.lastMessageTime instanceof Date) {
+        return chat.lastMessageTime.getTime();
       }
-    });
+      if (typeof chat.lastMessageTime === "number") {
+        return chat.lastMessageTime > 1000000000000
+          ? chat.lastMessageTime
+          : chat.lastMessageTime * 1000;
+      }
+      return new Date(chat.lastMessageTime).getTime();
+    } catch {
+      return 0;
+    }
+  };
 
-    console.log(`[WhatsApp Chats] Retornando ${sortedChats.length} conversas`);
-    return NextResponse.json({ chats: sortedChats }, { status: 200 });
+  // Filtra chats das últimas horas
+  const recentChats = formattedChats.filter((chat: any) => {
+    const chatTime = getTimeMs(chat);
+    // Se não tiver timestamp, inclui mesmo assim (pode ser chat novo)
+    if (chatTime === 0) return true;
+    return chatTime >= hoursAgoMs;
+  });
+
+  // Ordena por mais recente
+  const sortedChats = recentChats.sort((a: any, b: any) => {
+    const timeA = getTimeMs(a);
+    const timeB = getTimeMs(b);
+    
+    if (timeA === 0 && timeB === 0) return 0;
+    if (timeA === 0) return 1;
+    if (timeB === 0) return -1;
+    
+    return timeB - timeA;
+  });
+
+  // ✅ Limita às últimas 10 conversas
+  const limitedChats = sortedChats.slice(0, MAX_CHATS);
+
+    console.log(`[WhatsApp Chats] Total: ${formattedChats.length}, Recentes (${HOURS_LIMIT}h): ${recentChats.length}, Retornando: ${limitedChats.length} conversas`);
+    return NextResponse.json({ chats: limitedChats }, { status: 200 });
   } catch (error: any) {
     const errorMessage = error instanceof Error ? error.message : "Erro ao buscar conversas";
     const errorBody = error?.body || error?.message || "";

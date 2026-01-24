@@ -32,6 +32,36 @@ type WhatsAppStatus = {
     message?: string;
 };
 
+// Estados que indicam DESCONECTADO (não tentar conectar)
+const DISCONNECTED_STATES = [
+    'UNLAUNCHED',
+    'DISCONNECTED',
+    'NOTLOGGED',
+    'UNPAIRED',
+    'UNPAIRED_IDLE',
+];
+
+// Estados que indicam CONECTANDO (processo de conexão em andamento)
+const CONNECTING_STATES = [
+    'OPENING',
+    'PAIRING',
+    'QRCODE',
+];
+
+// Função para verificar se é um estado de desconectado
+const isDisconnectedState = (message?: string): boolean => {
+    if (!message) return false;
+    const upperMessage = message.toUpperCase().trim();
+    return DISCONNECTED_STATES.some(state => upperMessage.includes(state));
+};
+
+// Função para verificar se é um estado de conexão em andamento
+const isConnectingState = (message?: string): boolean => {
+    if (!message) return false;
+    const upperMessage = message.toUpperCase().trim();
+    return CONNECTING_STATES.some(state => upperMessage.includes(state));
+};
+
 export default function WhatsAppConfigPage() {
     const [whatsappStatus, setWhatsappStatus] = useState<WhatsAppStatus>({
         connected: false,
@@ -44,6 +74,7 @@ export default function WhatsAppConfigPage() {
     const [userRole, setUserRole] = useState<string | null>(null);
     const [loadingRole, setLoadingRole] = useState(true);
     const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false);
+    const [syncToastShown, setSyncToastShown] = useState(false); // Controla se o toast de sincronização já foi mostrado
 
     useEffect(() => {
         const fetchUserRole = async () => {
@@ -116,6 +147,14 @@ export default function WhatsAppConfigPage() {
             if (data.connected) {
               setShowQRModal(false);
               setQrCodeUrl(null);
+              
+              // Toast de sincronização quando já está conectado (ao carregar a página)
+              if (!syncToastShown) {
+                setSyncToastShown(true);
+                toast.info("📱 Mantenha esta aba e o WhatsApp abertos para sincronizar as mensagens corretamente.", {
+                  autoClose: 8000,
+                });
+              }
             }
           }
         } catch (error) {
@@ -133,7 +172,7 @@ export default function WhatsAppConfigPage() {
       // ✅ Função para fazer polling do QR code
       const startQRCodePolling = () => {
         let pollCount = 0;
-        const maxPolls = 60; // 5 minutos (60 * 5s)
+        const maxPolls = 120; // 4 minutos (120 * 2s)
         
         const pollInterval = setInterval(async () => {
           pollCount++;
@@ -146,8 +185,16 @@ export default function WhatsAppConfigPage() {
           }
           
           try {
-            const statusRes = await fetch("/api/whatsapp/status");
+            console.log(`[QR Polling] Tentativa ${pollCount}/${maxPolls}...`);
+            const statusRes = await fetch("/api/whatsapp/status", { cache: 'no-store' });
             const statusData = await statusRes.json();
+            
+            console.log(`[QR Polling] Resposta:`, {
+              hasQrCode: !!statusData.qrCode,
+              connected: statusData.connected,
+              status: statusData.status,
+              connectionState: statusData.connectionState,
+            });
             
             if (statusData.qrCode) {
               clearInterval(pollInterval);
@@ -165,6 +212,17 @@ export default function WhatsAppConfigPage() {
               clearInterval(pollInterval);
               setWhatsappStatus({ connected: true, status: "connected" });
               toast.success("WhatsApp conectado com sucesso!");
+              
+              // Toast de sincronização - só mostra uma vez
+              if (!syncToastShown) {
+                setSyncToastShown(true);
+                setTimeout(() => {
+                  toast.info("📱 Mantenha esta aba e o WhatsApp abertos para sincronizar as mensagens corretamente.", {
+                    autoClose: 10000, // 10 segundos
+                  });
+                }, 1500); // Aguarda 1.5s após o toast de sucesso
+              }
+              
               setShowQRModal(false);
               checkConnection();
               return;
@@ -173,7 +231,7 @@ export default function WhatsAppConfigPage() {
             // Ignora erros de polling, continua tentando
             console.warn("Erro ao fazer polling do QR code:", pollError);
           }
-        }, 5000); // Poll a cada 5 segundos
+        }, 2000); // Poll a cada 2 segundos (mais rápido)
       };
 
       const handleConnect = async () => {
@@ -181,6 +239,11 @@ export default function WhatsAppConfigPage() {
           setConnecting(true);
           setShowQRModal(true);
           setWhatsappStatus({ connected: false, status: "connecting" });
+          
+          // Toast amigável imediato
+          toast.info("🔄 Um momento, estamos conectando você ao WhatsApp...", {
+            autoClose: 5000
+          });
       
           // ✅ Timeout maior para permitir criação de sessão
           const controller = new AbortController();
@@ -280,36 +343,33 @@ export default function WhatsAppConfigPage() {
     };
 
     const getStatusBadge = () => {
-        switch (whatsappStatus.status) {
-            case 'connected':
-                return (
-                    <Badge className="bg-green-500 hover:bg-green-600">
-                        <CheckCircle2 className="h-3 w-3 mr-1" />
-                        Conectado
-                    </Badge>
-                );
-            case 'connecting':
-                return (
-                    <Badge className="bg-yellow-500 hover:bg-yellow-600">
-                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                        Conectando...
-                    </Badge>
-                );
-            case 'error':
-                return (
-                    <Badge className="bg-red-500 hover:bg-red-600">
-                        <XCircle className="h-3 w-3 mr-1" />
-                        Erro
-                    </Badge>
-                );
-            default:
-                return (
-                    <Badge variant="outline">
-                        <XCircle className="h-3 w-3 mr-1" />
-                        Desconectado
-                    </Badge>
-                );
+        // 1. Se está realmente conectado, mostra Conectado
+        if (whatsappStatus.connected || whatsappStatus.status === 'connected') {
+            return (
+                <Badge className="bg-green-500 hover:bg-green-600">
+                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                    Conectado
+                </Badge>
+            );
         }
+        
+        // 2. Mostra "Conectando..." APENAS quando o modal do QR Code está aberto
+        if (showQRModal) {
+            return (
+                <Badge className="bg-yellow-500 hover:bg-yellow-600">
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    Conectando...
+                </Badge>
+            );
+        }
+        
+        // 3. Default: Desconectado
+        return (
+            <Badge variant="outline">
+                <XCircle className="h-3 w-3 mr-1" />
+                Desconectado
+            </Badge>
+        );
     };
 
     const getSidebar = () => {
@@ -463,12 +523,13 @@ export default function WhatsAppConfigPage() {
                                     </div>
                                 )}
 
-                                {whatsappStatus.status === 'error' && whatsappStatus.message && (
-                                    <Alert variant="destructive">
-                                        <AlertCircle className="h-4 w-4" />
-                                        <AlertTitle>Erro</AlertTitle>
+                                {/* Mostra mensagem amigável apenas quando o modal do QR está aberto */}
+                                {showQRModal && !whatsappStatus.connected && (
+                                    <Alert className="border-primary/50 bg-primary/5">
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                        <AlertTitle className="text-primary">Conectando...</AlertTitle>
                                         <AlertDescription>
-                                            {whatsappStatus.message}
+                                            Um momento, estamos conectando você ao WhatsApp.
                                         </AlertDescription>
                                     </Alert>
                                 )}

@@ -10,7 +10,16 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Search, Send, Phone, Video, MoreVertical, Paperclip, Smile, X, Download, File, Sparkles, Zap, AlertCircle } from 'lucide-react';
+import { Search, Send, Phone, Video, MoreVertical, Paperclip, Smile, X, Download, File, Sparkles, Zap, AlertCircle, Plus, MessageSquarePlus, User } from 'lucide-react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale/pt-BR';
 import Sidebar from '../sidebar/page';
@@ -419,6 +428,13 @@ function ChatContent() {
     const [uploadingFile, setUploadingFile] = useState(false); // Controla upload de arquivo
     const [selectedImage, setSelectedImage] = useState<string | null>(null); // Imagem selecionada para visualização em tela cheia
 
+    // ======= NOVA CONVERSA =======
+    const [showNewChatModal, setShowNewChatModal] = useState(false);
+    const [newChatPhone, setNewChatPhone] = useState('');
+    const [newChatName, setNewChatName] = useState('');
+    const [newChatMessage, setNewChatMessage] = useState('');
+    const [startingNewChat, setStartingNewChat] = useState(false);
+
         // ======= MODO IA (por conversa) =======
         const [aiModeByChat, setAiModeByChat] = useState<Record<string, boolean>>({});
         const [isTogglingAI, setIsTogglingAI] = useState(false);
@@ -819,6 +835,15 @@ function ChatContent() {
                 
                 // ✅ Garante que chats é um array
                 const chatsArray = Array.isArray(data.chats) ? data.chats : [];
+                
+                // ✅ Se o servidor pediu para tentar novamente, faz retry
+                if (data.retry === true && chatsArray.length === 0) {
+                    console.log(`[Chat] Servidor pediu retry. Tentando novamente em 2s...`);
+                    setTimeout(() => {
+                        loadConversations(true, 0); // Silencioso, reseta contador
+                    }, 2000);
+                    return;
+                }
                 
                 // ✅ Se recebeu chats, processa normalmente
                 if (chatsArray.length > 0) {
@@ -1655,6 +1680,124 @@ function ChatContent() {
         }
     };
 
+    // ======= INICIAR NOVA CONVERSA =======
+    const handleStartNewChat = async () => {
+        // Validação básica
+        if (!newChatPhone.trim()) {
+            toast.error('Por favor, informe o número de telefone');
+            return;
+        }
+        if (!newChatMessage.trim()) {
+            toast.error('Por favor, escreva uma mensagem inicial');
+            return;
+        }
+
+        try {
+            setStartingNewChat(true);
+
+            // Formata o número de telefone (remove caracteres não numéricos)
+            let phoneNumber = newChatPhone.replace(/\D/g, '');
+            
+            // Adiciona código do país se não tiver (assume Brasil)
+            if (!phoneNumber.startsWith('55') && phoneNumber.length <= 11) {
+                phoneNumber = '55' + phoneNumber;
+            }
+            
+            // Formata para o padrão do WhatsApp
+            const chatId = `${phoneNumber}@c.us`;
+
+            // Envia a primeira mensagem
+            const res = await fetch('/api/whatsapp/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chatId: chatId,
+                    message: newChatMessage.trim(),
+                }),
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Erro ao enviar mensagem');
+            }
+
+            toast.success(`Mensagem enviada para ${newChatName || phoneNumber}!`);
+
+            // Adiciona a nova conversa à lista local (para aparecer imediatamente)
+            const newConversation: Conversation = {
+                id: chatId,
+                participantId: chatId,
+                participantName: newChatName.trim() || phoneNumber,
+                participantRole: 'CLIENTE',
+                lastMessage: newChatMessage.trim(),
+                lastMessageType: 'text',
+                lastMessageTime: new Date(),
+                unreadCount: 0,
+            };
+
+            // Adiciona no início da lista se não existir
+            setConversations(prev => {
+                const exists = prev.some(c => c.id === chatId || c.participantId === chatId);
+                if (exists) {
+                    // Atualiza a conversa existente
+                    return prev.map(c => 
+                        (c.id === chatId || c.participantId === chatId) 
+                            ? { ...c, lastMessage: newChatMessage.trim(), lastMessageTime: new Date() }
+                            : c
+                    );
+                }
+                return [newConversation, ...prev];
+            });
+
+            // Seleciona a nova conversa
+            setSelectedConversation(chatId);
+
+            // Limpa os campos e fecha o modal
+            setNewChatPhone('');
+            setNewChatName('');
+            setNewChatMessage('');
+            setShowNewChatModal(false);
+
+            // Recarrega as conversas para sincronizar
+            setTimeout(() => {
+                loadConversations(true);
+            }, 1000);
+
+        } catch (error: any) {
+            console.error('Erro ao iniciar nova conversa:', error);
+            toast.error(error.message || 'Erro ao iniciar conversa. Tente novamente.');
+        } finally {
+            setStartingNewChat(false);
+        }
+    };
+
+    // Função para formatar número de telefone enquanto digita
+    const formatPhoneInput = (value: string) => {
+        // Remove tudo que não é número
+        const numbers = value.replace(/\D/g, '');
+        
+        // Limita a 13 caracteres (55 + DDD + 9 dígitos)
+        const limited = numbers.slice(0, 13);
+        
+        // Formata: (XX) XXXXX-XXXX ou similar
+        if (limited.length <= 2) {
+            return limited;
+        } else if (limited.length <= 4) {
+            return `(${limited.slice(0, 2)}) ${limited.slice(2)}`;
+        } else if (limited.length <= 9) {
+            return `(${limited.slice(0, 2)}) ${limited.slice(2, 7)}-${limited.slice(7)}`;
+        } else {
+            // Com código do país
+            if (limited.startsWith('55')) {
+                const ddd = limited.slice(2, 4);
+                const firstPart = limited.slice(4, 9);
+                const secondPart = limited.slice(9);
+                return `+55 (${ddd}) ${firstPart}${secondPart ? '-' + secondPart : ''}`;
+            }
+            return `(${limited.slice(0, 2)}) ${limited.slice(2, 7)}-${limited.slice(7)}`;
+        }
+    };
+
     const handleSendMessage = async (fileUrl?: string, fileType?: 'image' | 'file', filename?: string) => {
         if ((!messageText.trim() && !fileUrl) || !selectedConversation) return;
 
@@ -2344,6 +2487,15 @@ function ChatContent() {
                                 <h2 className="text-2xl font-bold text-foreground">
                                     Conversas
                                 </h2>
+                               {/*<Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setShowNewChatModal(true)}
+                                    className="flex items-center gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Nova
+                                </Button> */}
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -2861,6 +3013,106 @@ function ChatContent() {
                     </div>
                 </div>
             )}
+
+            {/* Modal Nova Conversa */}
+            <Dialog open={showNewChatModal} onOpenChange={setShowNewChatModal}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <MessageSquarePlus className="h-5 w-5 text-primary" />
+                            Nova Conversa
+                        </DialogTitle>
+                        <DialogDescription>
+                            Inicie uma conversa com um novo contato pelo WhatsApp
+                        </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4 py-4">
+                        {/* Número de telefone */}
+                        <div className="space-y-2">
+                            <Label htmlFor="phone" className="flex items-center gap-2">
+                                <Phone className="h-4 w-4" />
+                                Número de Telefone *
+                            </Label>
+                            <Input
+                                id="phone"
+                                placeholder="(11) 99999-9999"
+                                value={newChatPhone}
+                                onChange={(e) => setNewChatPhone(formatPhoneInput(e.target.value))}
+                                className="font-mono"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Digite o número com DDD. O código do país (55) será adicionado automaticamente.
+                            </p>
+                        </div>
+
+                        {/* Nome do contato */}
+                        <div className="space-y-2">
+                            <Label htmlFor="name" className="flex items-center gap-2">
+                                <User className="h-4 w-4" />
+                                Nome do Contato (opcional)
+                            </Label>
+                            <Input
+                                id="name"
+                                placeholder="Ex: João Silva"
+                                value={newChatName}
+                                onChange={(e) => setNewChatName(e.target.value)}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Este nome será usado para identificar a conversa.
+                            </p>
+                        </div>
+
+                        {/* Primeira mensagem */}
+                        <div className="space-y-2">
+                            <Label htmlFor="message" className="flex items-center gap-2">
+                                <Send className="h-4 w-4" />
+                                Mensagem Inicial *
+                            </Label>
+                            <Textarea
+                                id="message"
+                                placeholder="Olá! Gostaria de falar sobre..."
+                                value={newChatMessage}
+                                onChange={(e) => setNewChatMessage(e.target.value)}
+                                rows={3}
+                                className="resize-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setShowNewChatModal(false);
+                                setNewChatPhone('');
+                                setNewChatName('');
+                                setNewChatMessage('');
+                            }}
+                            disabled={startingNewChat}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            onClick={handleStartNewChat}
+                            disabled={startingNewChat || !newChatPhone.trim() || !newChatMessage.trim()}
+                            className="flex items-center gap-2"
+                        >
+                            {startingNewChat ? (
+                                <>
+                                    <div className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                                    Enviando...
+                                </>
+                            ) : (
+                                <>
+                                    <Send className="h-4 w-4" />
+                                    Iniciar Conversa
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
