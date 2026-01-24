@@ -90,37 +90,21 @@ export async function generateAiReply({
 }: GenerateAiReplyArgs): Promise<string> {
   const client = getOpenAiClient();
 
-  // ✅ Verifica se é a PRIMEIRA interação ou se precisa de boas-vindas
-  const isGreetingMessage = isGreeting(userMessage);
   const totalMessages = messageHistory.length;
   
-  // Verifica se já demos a mensagem de boas-vindas correta (mencionando "parto" ou "DPP")
+  // ✅ Verifica se já demos a mensagem de boas-vindas correta (mencionando "parto" ou "DPP" ou "maternidade")
   const hasCorrectWelcome = messageHistory.some((msg) => {
     if (msg.role !== "assistant") return false;
     const content = (msg.content || "").toLowerCase();
-    return content.includes("parto") || content.includes("dpp") || content.includes("maternidade");
+    return content.includes("parto") || content.includes("dpp") || content.includes("maternidade") || content.includes("momento único");
   });
   
-  // Verifica se há mensagens recentes (últimas 24h)
-  const now = Date.now();
-  const oneDayAgo = now - 24 * 60 * 60 * 1000;
-  const recentMessages = messageHistory.filter((msg) => {
-    const ts = msg.timestamp || 0;
-    return ts > oneDayAgo;
-  });
+  console.log(`🔍 [AI] Verificando boas-vindas - totalMessages: ${totalMessages}, hasCorrectWelcome: ${hasCorrectWelcome}`);
   
-  // É primeira interação se:
-  // 1. Não há histórico, OU
-  // 2. Não há mensagens recentes (conversa abandonada há mais de 24h), OU
-  // 3. Nunca demos a mensagem de boas-vindas correta (sobre parto)
-  const isFirstInteraction =
-    totalMessages === 0 ||
-    recentMessages.length === 0 ||
-    (!hasCorrectWelcome && totalMessages < 5);
-
-  // Saudação + (primeira interação OU nunca demos boas-vindas corretas) => manda boas-vindas focada em parto
-  if (isGreetingMessage && (isFirstInteraction || !hasCorrectWelcome)) {
-    console.log(`🎉 [AI] Enviando boas-vindas (Parto) - isFirstInteraction: ${isFirstInteraction}, hasCorrectWelcome: ${hasCorrectWelcome}, totalMessages: ${totalMessages}`);
+  // ✅ SEMPRE envia boas-vindas se nunca demos a mensagem correta sobre fotografia de parto
+  // Independente do tipo de mensagem do usuário (saudação ou não)
+  if (!hasCorrectWelcome) {
+    console.log(`🎉 [AI] Enviando boas-vindas (Parto) - primeira interação ou nunca demos boas-vindas correta`);
     return getWelcomeMessage();
   }
 
