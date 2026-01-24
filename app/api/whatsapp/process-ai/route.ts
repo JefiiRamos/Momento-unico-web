@@ -149,22 +149,32 @@ export async function POST(req: Request) {
       ]);
     } catch (error: any) {
       console.warn("⚠️ [PROCESS-AI] IA timeout ou erro, usando resposta padrão:", error.message);
-      // Saudação variável baseada no horário
+      // ✅ Usa a mensagem de boas-vindas correta (fotografia de parto)
       const hour = new Date().getHours();
       let greeting = "Olá";
       if (hour >= 5 && hour < 12) greeting = "Bom dia";
       else if (hour >= 12 && hour < 18) greeting = "Boa tarde";
       else greeting = "Boa noite";
-      replyRaw = `${greeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
+      replyRaw = `${greeting}! Seja bem-vinda ao Momento Único 📸✨
+
+Eu trabalho com fotografia de parto.
+Qual a data prevista (DPP) do seu parto e em qual hospital/maternidade vai ser?
+
+Você tem interesse em registrar o parto? Se quiser, já posso deixar um pré-agendamento e te explico como funciona.`;
     }
 
-    // Fallback também com saudação variável
+    // ✅ Fallback com mensagem de boas-vindas correta (fotografia de parto)
     const hour = new Date().getHours();
     let fallbackGreeting = "Olá";
     if (hour >= 5 && hour < 12) fallbackGreeting = "Bom dia";
     else if (hour >= 12 && hour < 18) fallbackGreeting = "Boa tarde";
     else fallbackGreeting = "Boa noite";
-    const fallbackMessage = `${fallbackGreeting}! Seja bem-vindo(a) ao Momento Único 📸✨\nComo posso ajudar você hoje?`;
+    const fallbackMessage = `${fallbackGreeting}! Seja bem-vinda ao Momento Único 📸✨
+
+Eu trabalho com fotografia de parto.
+Qual a data prevista (DPP) do seu parto e em qual hospital/maternidade vai ser?
+
+Você tem interesse em registrar o parto? Se quiser, já posso deixar um pré-agendamento e te explico como funciona.`;
     
     const reply = (replyRaw || "").trim() || fallbackMessage;
 

@@ -113,8 +113,26 @@ export async function GET(req: Request) {
 
         const userMessage = (lastInbound.body || "").toString().trim();
 
-        // gera resposta com OpenAI
-        const replyRaw = await generateAiReply({ chatId, userMessage });
+        // ✅ Monta histórico para a IA ter contexto
+        let messageHistory: Array<{ role: "user" | "assistant"; content: string; timestamp?: number }> = [];
+        for (const msg of msgs) {
+          const msgText = (msg?.body || msg?.text || msg?.content || msg?.caption || "").toString().trim();
+          const msgTimestamp = msg?.timestamp || msg?.t || 0;
+          const msgIsFromMe = isFromMe(msg);
+          
+          if (msgText && msgTimestamp) {
+            messageHistory.push({
+              role: msgIsFromMe ? "assistant" : "user",
+              content: msgText,
+              timestamp: typeof msgTimestamp === "number" ? msgTimestamp * 1000 : msgTimestamp,
+            });
+          }
+        }
+        // Ordena por timestamp
+        messageHistory.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+        // gera resposta com OpenAI (passando histórico)
+        const replyRaw = await generateAiReply({ chatId, userMessage, messageHistory });
         const reply = safeReply(replyRaw);
 
         // envia resposta via WPPConnect
