@@ -300,7 +300,7 @@ function DashboardContent() {
                 </div>
 
                 {/* ✅ STATS */}
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
                     <Card>
                         <CardHeader className="flex justify-between flex-row">
                             <CardTitle className="text-sm">
@@ -315,7 +315,7 @@ function DashboardContent() {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                  {/*  <Card>
                         <CardHeader className="flex justify-between flex-row">
                             <CardTitle className="text-sm">
                                 Avaliação Média
@@ -327,7 +327,7 @@ function DashboardContent() {
                                 {rating} ⭐ {ratingEmoji}
                             </div>
                         </CardContent>
-                    </Card>
+                    </Card> */}
 
                     <Card>
                         <CardHeader className="flex justify-between flex-row">

@@ -8,18 +8,18 @@ export async function GET() {
     try {
         const session = await getServerSession(authOptions);
 
-        if (!session?.user?.email) {
+        if (!session?.user?.id) {
             return NextResponse.json(
                 { error: 'Não autenticado' },
                 { status: 401 }
             );
         }
 
-        console.log('🔍 [PROFILE FREELANCER] Buscando perfil para email:', session.user.email);
+        console.log('🔍 [PROFILE FREELANCER] Buscando perfil para ID:', session.user.id);
 
-        // Buscar o usuário pelo email
+        // Buscar o usuário pelo ID (mais confiável que email, pois não muda)
         const user = await prisma.user.findUnique({
-            where: { email: session.user.email },
+            where: { id: parseInt(session.user.id as string) },
         });
 
         if (!user) {
@@ -103,16 +103,16 @@ export async function PUT(req: Request) {
     try {
         const session = await getServerSession(authOptions);
 
-        if (!session?.user?.email) {
+        if (!session?.user?.id) {
             return NextResponse.json(
                 { error: 'Não autenticado' },
                 { status: 401 }
             );
         }
 
-        // Buscar o usuário pelo email
+        // Buscar o usuário pelo ID (mais confiável que email, pois não muda)
         const user = await prisma.user.findUnique({
-            where: { email: session.user.email },
+            where: { id: parseInt(session.user.id as string) },
         });
 
         if (!user) {

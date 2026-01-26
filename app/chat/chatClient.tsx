@@ -2513,15 +2513,11 @@ function ChatContent() {
                         </div>
 
                         <div className="flex-1 overflow-y-auto bg-background/30">
-                            {loading ? (
-                                <div className="flex justify-center py-12">
+                            {loading || filteredConversations.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-12 gap-3">
                                     <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                                </div>
-                            ) : filteredConversations.length === 0 ? (
-                                <div className="p-8 text-center text-muted-foreground">
-                                    <p className="font-medium">Nenhuma conversa encontrada</p>
-                                    <p className="text-sm mt-2 text-muted-foreground/70">
-                                        Suas conversas aparecerão aqui
+                                    <p className="text-sm text-muted-foreground">
+                                        Buscando conversas...
                                     </p>
                                 </div>
                             ) : (

@@ -122,13 +122,13 @@ export async function POST() {
     }
 
     // Aguarda um pouco para a sessão iniciar
-    await sleep(2000);
+    await sleep(1000);
 
-    // 3) Tenta obter QR Code algumas vezes (reduzido para evitar timeout)
+    // 3) Tenta obter QR Code rapidamente (2 tentativas apenas, frontend faz polling)
     let qrResponse: any = null;
 
-    for (let i = 0; i < 5; i++) {
-      await sleep(2000);
+    for (let i = 0; i < 2; i++) {
+      await sleep(1000);
 
       try {
         // Tenta obter do endpoint getqrcode
@@ -157,7 +157,7 @@ export async function POST() {
           break;
         }
       } catch {
-        // ignora e tenta novamente
+        // ignora - frontend fará polling
       }
     }
 
@@ -173,9 +173,9 @@ export async function POST() {
       );
     }
 
-    // Se não veio QR ainda, mantém criando (sem 500)
+    // Retorna imediatamente para frontend fazer polling (mais rápido)
     return NextResponse.json<ApiConnectResponse>(
-      { ok: true, creating: true, message: "Sessão sendo criada; o QR Code aparecerá em breve." },
+      { ok: true, creating: true, message: "Aguarde, QR Code sendo gerado..." },
       { status: 200 }
     );
   } catch (error: any) {

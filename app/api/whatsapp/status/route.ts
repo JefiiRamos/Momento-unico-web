@@ -16,8 +16,8 @@ type CachedStatus = {
   expiresAt: number;
 };
 
-const STATUS_TTL_MS = 5_000; // 5s - cache mais curto para atualizações mais frequentes
-const WPP_TIMEOUT_MS = 15_000; // 15s - aumentado para dar mais tempo ao WPPConnect
+const STATUS_TTL_MS = 1_000; // 1s - cache muito curto para QR code aparecer rápido
+const WPP_TIMEOUT_MS = 10_000; // 10s - timeout otimizado
 
 const statusCache = new Map<string, CachedStatus>();
 const inFlight = new Map<string, Promise<any>>();
@@ -170,19 +170,16 @@ export async function GET() {
 
     if (!qrCode && needsQRCode) {
       try {
-        // Tenta obter QR Code com timeout maior
-        console.log(`[WhatsApp Status] Buscando QR Code para ${sessionName}...`);
+        // Tenta obter QR Code com timeout curto para resposta rápida
         const qrResponse = await withTimeout(
           wppConnectClient.getQRCode(sessionName),
-          12_000 // 12s para dar tempo ao WPPConnect
+          5_000 // 5s - timeout curto para não bloquear
         );
         if (qrResponse?.qrcode?.base64Image) {
           qrCode = qrResponse.qrcode.base64Image;
-          console.log(`[WhatsApp Status] QR Code obtido com sucesso para ${sessionName}`);
         }
-      } catch (qrError) {
-        console.warn(`[WhatsApp Status] Erro ao buscar QR Code:`, qrError);
-        // ignora — QR pode não estar pronto ainda
+      } catch {
+        // ignora — QR pode não estar pronto ainda, próximo poll tentará
       }
     }
 

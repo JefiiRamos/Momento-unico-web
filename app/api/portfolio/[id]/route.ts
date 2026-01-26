@@ -11,7 +11,7 @@ export async function PUT(
     try {
         const session = await getServerSession(authOptions);
 
-        if (!session?.user?.email) {
+        if (!session?.user?.id) {
             return NextResponse.json(
                 { error: 'Não autenticado' },
                 { status: 401 }
@@ -28,9 +28,9 @@ export async function PUT(
             );
         }
 
-        // Buscar o usuário pelo email
+        // Buscar o usuário pelo ID (mais confiável que email, pois não muda)
         const user = await prisma.user.findUnique({
-            where: { email: session.user.email },
+            where: { id: parseInt(session.user.id as string) },
         });
 
         if (!user) {
@@ -96,7 +96,7 @@ export async function DELETE(
     try {
         const session = await getServerSession(authOptions);
 
-        if (!session?.user?.email) {
+        if (!session?.user?.id) {
             return NextResponse.json(
                 { error: 'Não autenticado' },
                 { status: 401 }
@@ -113,9 +113,9 @@ export async function DELETE(
             );
         }
 
-        // Buscar o usuário pelo email
+        // Buscar o usuário pelo ID (mais confiável que email, pois não muda)
         const user = await prisma.user.findUnique({
-            where: { email: session.user.email },
+            where: { id: parseInt(session.user.id as string) },
         });
 
         if (!user) {

@@ -148,14 +148,21 @@ function ProfileFreelaContent() {
       const res = await fetch('/api/portfolio');
       
       if (!res.ok) {
+        // Se for 404 ou outro erro, inicializar com array vazio
+        if (res.status === 404) {
+          setPortfolios([]);
+          return;
+        }
         throw new Error('Erro ao carregar portfólio');
       }
 
       const data = await res.json();
-      setPortfolios(data);
+      setPortfolios(data || []);
     } catch (error) {
       console.error('Erro ao carregar portfólio:', error);
       toast.error('Erro ao carregar portfólio');
+      // Garantir que o estado seja um array vazio em caso de erro
+      setPortfolios([]);
     } finally {
       setLoadingPortfolio(false);
     }
@@ -318,9 +325,26 @@ function ProfileFreelaContent() {
         throw new Error(errorData.error || 'Erro ao salvar perfil');
       }
 
+      const updatedData = await res.json();
+      
+      // Atualizar estado local com os dados retornados pela API
+      setProfile((prevProfile) => ({
+        ...prevProfile,
+        name: updatedData.name || prevProfile.name,
+        email: updatedData.email || prevProfile.email,
+        phone: updatedData.phone || prevProfile.phone,
+        companyName: updatedData.companyName || prevProfile.companyName,
+        bio: updatedData.bio || prevProfile.bio,
+        address: updatedData.address || prevProfile.address,
+        city: updatedData.city || prevProfile.city,
+        state: updatedData.state || prevProfile.state,
+        zipCode: updatedData.zipCode || prevProfile.zipCode,
+        website: updatedData.website || prevProfile.website,
+        equipments: updatedData.equipments || prevProfile.equipments,
+      }));
+
       toast.success('Perfil atualizado com sucesso!');
       setIsEditing(false);
-      await loadProfile();
     } catch (error: any) {
       console.error('Erro ao salvar perfil:', error);
       toast.error(error.message || 'Erro ao salvar alterações');
@@ -986,6 +1010,9 @@ function ProfileFreelaContent() {
         {/* Modal para Visualizar Post */}
         <Dialog open={showViewPortfolio} onOpenChange={setShowViewPortfolio}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Visualizar Post do Portfólio</DialogTitle>
+            </DialogHeader>
             {selectedPortfolio && (
               <div className="grid md:grid-cols-2">
                 <div className="relative aspect-square md:aspect-auto md:h-[600px] bg-black">

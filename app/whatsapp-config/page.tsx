@@ -169,32 +169,27 @@ export default function WhatsAppConfigPage() {
         }
       };
       
-      // ✅ Função para fazer polling do QR code
+      // ✅ Função para fazer polling do QR code (sem limite de tempo, polling rápido)
       const startQRCodePolling = () => {
         let pollCount = 0;
-        const maxPolls = 120; // 4 minutos (120 * 2s)
+        let isPolling = false; // Evita chamadas sobrepostas
         
-        const pollInterval = setInterval(async () => {
+        const poll = async () => {
+          if (isPolling) return;
+          isPolling = true;
           pollCount++;
           
-          if (pollCount > maxPolls) {
-            clearInterval(pollInterval);
-            toast.error("Tempo limite excedido. Tente novamente.");
-            setShowQRModal(false);
-            return;
-          }
-          
           try {
-            console.log(`[QR Polling] Tentativa ${pollCount}/${maxPolls}...`);
-            const statusRes = await fetch("/api/whatsapp/status", { cache: 'no-store' });
-            const statusData = await statusRes.json();
+            // Log menos verboso (a cada 10 tentativas)
+            if (pollCount % 10 === 1) {
+              console.log(`[QR Polling] Tentativa ${pollCount}...`);
+            }
             
-            console.log(`[QR Polling] Resposta:`, {
-              hasQrCode: !!statusData.qrCode,
-              connected: statusData.connected,
-              status: statusData.status,
-              connectionState: statusData.connectionState,
+            const statusRes = await fetch("/api/whatsapp/status", { 
+              cache: 'no-store',
+              headers: { 'Cache-Control': 'no-cache' }
             });
+            const statusData = await statusRes.json();
             
             if (statusData.qrCode) {
               clearInterval(pollInterval);
@@ -218,9 +213,9 @@ export default function WhatsAppConfigPage() {
                 setSyncToastShown(true);
                 setTimeout(() => {
                   toast.info("📱 Mantenha esta aba e o WhatsApp abertos para sincronizar as mensagens corretamente.", {
-                    autoClose: 10000, // 10 segundos
+                    autoClose: 10000,
                   });
-                }, 1500); // Aguarda 1.5s após o toast de sucesso
+                }, 1500);
               }
               
               setShowQRModal(false);
@@ -229,9 +224,16 @@ export default function WhatsAppConfigPage() {
             }
           } catch (pollError) {
             // Ignora erros de polling, continua tentando
-            console.warn("Erro ao fazer polling do QR code:", pollError);
+          } finally {
+            isPolling = false;
           }
-        }, 2000); // Poll a cada 2 segundos (mais rápido)
+        };
+        
+        // Polling mais rápido: 1 segundo
+        const pollInterval = setInterval(poll, 1000);
+        
+        // Executa imediatamente a primeira vez
+        poll();
       };
 
       const handleConnect = async () => {
@@ -245,16 +247,10 @@ export default function WhatsAppConfigPage() {
             autoClose: 5000
           });
       
-          // ✅ Timeout maior para permitir criação de sessão
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minutos
-          
           try {
             const res = await fetch("/api/whatsapp/connect", { 
-              method: "POST",
-              signal: controller.signal 
+              method: "POST"
             });
-            clearTimeout(timeoutId);
             
             const data = await res.json().catch(() => ({}));
         
@@ -286,13 +282,11 @@ export default function WhatsAppConfigPage() {
             // ✅ Inicia polling mesmo sem creating explícito
             startQRCodePolling();
           } catch (fetchError: any) {
-            clearTimeout(timeoutId);
-            
-            // ✅ Se for timeout ou 504, inicia polling
-            if (fetchError.name === 'AbortError' || 
-                fetchError.message?.includes('504') ||
-                fetchError.message?.includes('timeout')) {
-              toast.info("Aguardando QR Code... Isso pode levar alguns minutos.");
+            // ✅ Se for 504 ou erro de rede, inicia polling
+            if (fetchError.message?.includes('504') ||
+                fetchError.message?.includes('timeout') ||
+                fetchError.message?.includes('fetch')) {
+              toast.info("Aguardando QR Code...");
               startQRCodePolling();
               return;
             }

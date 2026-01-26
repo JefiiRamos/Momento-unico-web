@@ -324,11 +324,25 @@ function ProfileClientContent() {
         throw new Error(errorData.error || 'Erro ao salvar perfil');
       }
 
+      const updatedData = await res.json();
+      
+      // Atualizar estado local com os dados retornados pela API
+      setProfile((prevProfile) => ({
+        ...prevProfile,
+        name: updatedData.name || prevProfile.name,
+        email: updatedData.email || prevProfile.email,
+        phone: updatedData.phone || prevProfile.phone,
+        companyName: updatedData.companyName || prevProfile.companyName,
+        bio: updatedData.bio || prevProfile.bio,
+        address: updatedData.address || prevProfile.address,
+        city: updatedData.city || prevProfile.city,
+        state: updatedData.state || prevProfile.state,
+        zipCode: updatedData.zipCode || prevProfile.zipCode,
+        website: updatedData.website || prevProfile.website,
+      }));
+
       toast.success('Perfil atualizado com sucesso!');
       setIsEditing(false);
-      
-      // Recarregar dados para garantir sincronização
-      await loadProfile();
     } catch (error: any) {
       console.error('Erro ao salvar perfil:', error);
       toast.error(error.message || 'Erro ao salvar alterações');
